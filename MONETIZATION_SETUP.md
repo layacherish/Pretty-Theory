@@ -4,9 +4,13 @@ This file describes what is built and what must be connected before money can be
 
 ## Monetization model
 1. Keep core beauty guides, basic questionnaire, and starter routine free.
-2. Offer Pretty Theory Plus as an optional subscription. The app currently displays a proposed $4.99/month price as a concept only; it does not charge users.
+2. Monetize free users with clearly labeled ads (for example, Google AdMob) after the app is approved and the ad SDK/ad unit IDs are configured.
 3. Add affiliate product recommendations only after joining retailer/affiliate programs and receiving approved tracking URLs. Clearly disclose commissions next to each link, for example: "We may earn a commission if you buy through this link."
-4. Consider clearly labeled brand sponsorships after the app has real users and an audience.
+4. Offer Pretty Theory Plus as an optional subscription. The app currently displays a proposed $4.99/month price as a concept only; it does not charge users.
+5. Consider clearly labeled brand sponsorships after the app has real users and an audience.
+
+## Free-user revenue (ads + affiliate)
+The app now contains clearly marked ad/sponsor placement areas and an affiliate disclosure in the product guide. These are layout placeholders only: they do not serve ads, contain tracking URLs, or generate revenue yet. To activate ads, create an AdMob account, register the iOS and Android apps, create ad units, configure the official React Native Google Mobile Ads SDK with its Expo config plugin, and build a development/production app. Never use test ad IDs in production or click your own live ads. To activate affiliate revenue, join a program such as an eligible retailer network, obtain approval, add real tracked product URLs, and keep the commission disclosure visible beside each link.
 
 ## Subscription setup
 RevenueCat supports subscription management for Expo/React Native across iOS, Android, and web. Its Expo guide requires a development build for real native purchases; Expo Go can only preview/mock purchase flows. Web billing is configured separately and uses Stripe through RevenueCat Billing.
@@ -41,5 +45,5 @@ FTC guidance: https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-g
 Apple's Developer Program currently lists a $99 USD annual membership for App Store distribution. Google Play has its own developer account and policy requirements. Store approval, tax/payment setup, privacy disclosures, and support contact details are also required. Building and previewing can start before paying those publishing fees.
 
 ## Current status
-- Built: front-end app screens, local questionnaire, routine checklist, library, makeup education, product-type guide, Premium concept paywall.
-- Not connected: real subscriptions/payments, account authentication/cloud sync, affiliate networks/product tracking, AI image analysis, analytics, published iOS/Android binaries.
+- Built: front-end app screens, local questionnaire, routine checklist, library, makeup education, product-type guide, Premium concept paywall, free-tier ad/sponsor placeholders, and affiliate disclosure.
+- Not connected: live ad network/ad units, real subscriptions/payments, account authentication/cloud sync, affiliate networks/tracking URLs, AI image analysis, analytics, published iOS/Android binaries.
