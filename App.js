@@ -46,6 +46,7 @@ function ActionCard({ icon, title, detail, onPress, light }) {
 
 export default function App() {
   const [tab, setTab] = useState("Home");
+  const [webPage, setWebPage] = useState("Home");
   const [scanStep, setScanStep] = useState(0);
   const [skinType, setSkinType] = useState("Not sure yet");
   const [concerns, setConcerns] = useState([]);
@@ -157,6 +158,52 @@ export default function App() {
   const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium};
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Scan","◎"],["Library","▤"],["Profile","♡"]];
+
+  const webNav = ["Home", "Explore", "Skin Guide", "Product Guide", "About"];
+  const webCards = [
+    {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
+    {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
+    {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
+  ];
+  const WebSite = () => <View style={w.site}>
+    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text></View>
+    <View style={w.header}>
+      <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
+      <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item}</Text></Pressable>)}</View>
+      <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore beauty ↗</Text></Pressable>
+    </View>
+    <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
+      {webPage==="Home" && <>
+        <View style={w.hero}>
+          <View style={w.heroCopy}>
+            <Text style={w.kicker}>THE BEAUTY SPACE YOU'VE BEEN LOOKING FOR</Text>
+            <Text style={w.heroTitle}>Beauty, but make it <Text style={{fontStyle:"italic",color:C.rose}}>make sense.</Text></Text>
+            <Text style={w.heroBody}>Skincare, makeup, lashes, brows, and affordable beauty finds — thoughtful guidance for every version of you.</Text>
+            <View style={w.heroActions}><Pressable style={w.primaryButton} onPress={()=>setWebPage("Explore")}><Text style={w.primaryButtonText}>Explore Pretty Theory →</Text></Pressable><Pressable style={w.secondaryButton} onPress={()=>setWebPage("Skin Guide")}><Text style={w.secondaryButtonText}>Start with skincare</Text></Pressable></View>
+            <Text style={w.heroFoot}>YOUR BEAUTY. YOUR BUDGET. YOUR WAY.</Text>
+          </View>
+          <View style={w.heroArt}>
+            <View style={w.artOrb}><Text style={w.artSpark}>✦</Text><Text style={w.artWord}>THE BEAUTY EDIT</Text><Text style={w.artScript}>feel good{ "\n" }in your skin</Text></View>
+            <View style={w.artCaption}><Text style={w.artCaptionText}>A LITTLE MORE YOU. A LOT MORE CONFIDENT.</Text></View>
+          </View>
+        </View>
+        <View style={w.introBand}><Text style={w.introBandText}>LESS GUESSWORK. MORE GOOD BEAUTY DAYS.</Text><Text style={w.introBandSub}>A beauty resource made to help you learn before you buy.</Text></View>
+        <View style={w.section}><Text style={w.sectionKicker}>EXPLORE YOUR BEAUTY</Text><Text style={w.sectionTitle}>A little bit of everything.</Text><Text style={w.sectionLead}>The beauty topics you love, gathered in one thoughtful space.</Text>
+          <View style={w.cardGrid}>{webCards.map((card,i)=><Pressable key={card.title} style={w.topicCard} onPress={()=>setWebPage(i===0?"Skin Guide":"Explore")}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.textLink}>Explore the edit ↗</Text></Pressable>)}</View>
+        </View>
+        <View style={w.featureBand}><View style={w.featureText}><Text style={w.sectionKicker}>PRETTY SCAN</Text><Text style={w.featureTitle}>Get to know your skin, one question at a time.</Text><Text style={w.featureCopy}>Our starter skin profile helps you reflect on how your skin feels, what you'd like to focus on, and what fits your budget. It's educational guidance — not a diagnosis or photo-based AI scan.</Text><Pressable style={w.lightButtonWeb} onPress={()=>setWebPage("Skin Guide")}><Text style={w.lightButtonWebText}>Explore the skin guide →</Text></Pressable></View><View style={w.featureSeal}><Text style={w.sealStar}>✧</Text><Text style={w.sealText}>YOUR{ "\n"}SKIN{ "\n"}STORY</Text></View></View>
+        <View style={w.section}><Text style={w.sectionKicker}>BEAUTY ON A BUDGET</Text><Text style={w.sectionTitle}>Good care doesn't have to cost a lot.</Text><Text style={w.sectionLead}>Learn what to look for in everyday essentials before spending your money.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Product Guide")}><Text style={w.primaryButtonText}>Browse the product guide →</Text></Pressable></View>
+        <View style={w.appTease}><Text style={w.sectionKicker}>A LITTLE SOMETHING MORE</Text><Text style={w.appTitle}>Pretty Theory is going places.</Text><Text style={w.appCopy}>We're building toward an app experience for iPhone and Android. Follow along for launch updates — the website is just the beginning.</Text><Text style={w.comingSoon}>APP EXPERIENCE · COMING SOON</Text></View>
+      </>}
+      {webPage==="Explore" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={w.sectionTitle}>Explore beauty, your way.</Text><Text style={w.sectionLead}>Choose a topic and start with the basics. We're growing this library with practical, approachable guides.</Text><View style={w.cardGrid}>{[...webCards,{eyebrow:"HAIR & BODY",title:"Everyday care, head to toe",copy:"Simple habits for hair, body care, and feeling put together."},{eyebrow:"NAILS",title:"A little care goes a long way",copy:"At-home nail care basics and ways to keep things neat."},{eyebrow:"BEAUTY BASICS",title:"Learn before you shop",copy:"Understand product types, labels, and the role of common ingredients."}].map((card,i)=><View key={card.title} style={w.topicCard}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.cardStatus}>GUIDE COLLECTION · GROWING</Text></View>)}</View></View>}
+      {webPage==="Skin Guide" && <View style={w.section}><Text style={w.sectionKicker}>SKINCARE, WITHOUT THE OVERWHELM</Text><Text style={w.sectionTitle}>Start simple. Learn as you go.</Text><Text style={w.sectionLead}>A gentle starting point for building a skincare routine around your skin's needs and your budget.</Text><View style={w.guidePanel}><Text style={w.guideHeading}>THE THREE EVERYDAY BASICS</Text>{[["01","Cleanse","Choose a gentle cleanser that leaves your skin comfortable, not tight."],["02","Moisturize","Look for a moisturizer with a texture you enjoy and will use consistently."],["03","Protect","Use broad-spectrum SPF 30 or higher during the day; reapply as directed on the label."]].map(([n,t,d])=><View key={n} style={w.guideRow}><Text style={w.guideNumber}>{n}</Text><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>A note on skin concerns</Text><Text style={w.noteCopy}>Skin type and concerns can change. Introduce new products gradually, patch-test when appropriate, and stop using anything that causes irritation. Persistent or painful symptoms deserve advice from a qualified clinician.</Text></View><Text style={w.smallHeading}>COMMON TOPICS TO LEARN ABOUT</Text><View style={w.tagWrap}>{["Dryness","Oiliness","Combination skin","Skin barrier","Uneven-looking tone","Sensitive-feeling skin"].map(t=><Text key={t} style={w.tag}>{t}</Text>)}</View></View>}
+      {webPage==="Product Guide" && <View style={w.section}><Text style={w.sectionKicker}>SHOP SMARTER</Text><Text style={w.sectionTitle}>Know what you're looking for.</Text><Text style={w.sectionLead}>These are product categories to compare — not paid placements, verified endorsements, or live affiliate listings.</Text>{[["GENTLE CLEANSER","A simple cleanser that removes daily buildup without leaving skin feeling stripped."],["MOISTURIZER","Compare texture and ingredients; glycerin and ceramides are common options to learn about."],["SUNSCREEN SPF 30+","Look for broad-spectrum protection and a formula you'll comfortably wear."],["OPTIONAL SERUM","Choose based on a specific goal, and introduce one active ingredient at a time."]].map(([t,d],i)=><View key={t} style={w.productGuideRow}><Text style={w.guideNumber}>0{i+1}</Text><View style={{flex:1}}><Text style={w.topicNumber}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View><Text style={w.priceHint}>COMPARE</Text></View>)}<View style={w.notePanel}><Text style={w.noteTitle}>Our product promise</Text><Text style={w.noteCopy}>We'll label affiliate links and sponsored placements clearly. We won't call a product dermatologist- or aesthetician-approved unless that endorsement is real and verified.</Text></View></View>}
+      {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, hair, body, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
+      <View style={w.footer}><View><Text style={w.footerLogo}>Pretty Theory ✦</Text><Text style={w.footerLine}>BEAUTY, MADE PERSONAL.</Text></View><Text style={w.footerCopy}>Thoughtful beauty education. Affordable discovery. More confidence in every routine.</Text><Text style={w.footerFine}>Educational content only. Not medical advice. Product availability, prices, and suitability vary. Affiliate and sponsored relationships will be disclosed when active.</Text><Text style={w.footerFine}>© 2026 Pretty Theory</Text></View>
+    </ScrollView>
+  </View>;
+
+  if (Platform.OS === "web") return <WebSite />;
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
     <Header/>
@@ -256,4 +303,88 @@ const s = StyleSheet.create({
   tabSelected:{color:C.wine},
   tabText:{fontSize:10,color:C.muted},
   tabTextSelected:{color:C.wine,fontWeight:"700"}
+});
+
+const w = StyleSheet.create({
+  site:{flex:1,backgroundColor:C.cream},
+  topNotice:{backgroundColor:C.deep,paddingVertical:8,alignItems:"center"},
+  topNoticeText:{color:"#EAD9D7",fontSize:9,letterSpacing:2,fontWeight:"700"},
+  header:{backgroundColor:C.cream,paddingHorizontal:24,paddingVertical:18,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:14},
+  logo:{fontSize:27,color:C.wine,fontFamily:"Georgia",fontStyle:"italic"},
+  logoTag:{fontSize:8,color:C.muted,letterSpacing:2,marginTop:3},
+  nav:{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:4},
+  navButton:{paddingVertical:9,paddingHorizontal:10},
+  navText:{fontSize:11,color:C.muted},
+  navTextActive:{color:C.wine,fontWeight:"700"},
+  headerCta:{backgroundColor:C.wine,borderRadius:22,paddingVertical:11,paddingHorizontal:15},
+  headerCtaText:{fontSize:11,color:C.white,fontWeight:"700"},
+  webScroll:{flex:1},
+  webContent:{paddingBottom:0},
+  hero:{maxWidth:1120,width:"100%",alignSelf:"center",paddingHorizontal:26,paddingVertical:54,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:30},
+  heroCopy:{flex:1,minWidth:260,maxWidth:560},
+  kicker:{fontSize:9,letterSpacing:2.4,color:C.rose,fontWeight:"700",marginBottom:17},
+  heroTitle:{fontSize:48,lineHeight:56,color:C.wine,fontFamily:"Georgia",marginBottom:17},
+  heroBody:{fontSize:15,lineHeight:25,color:C.muted,maxWidth:480,marginBottom:22},
+  heroActions:{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:10},
+  primaryButton:{backgroundColor:C.wine,borderRadius:24,paddingVertical:14,paddingHorizontal:19,alignSelf:"flex-start"},
+  primaryButtonText:{fontSize:12,color:C.white,fontWeight:"700"},
+  secondaryButton:{borderWidth:1,borderColor:C.wine,borderRadius:24,paddingVertical:13,paddingHorizontal:17},
+  secondaryButtonText:{fontSize:12,color:C.wine,fontWeight:"700"},
+  heroFoot:{fontSize:8,letterSpacing:2,color:C.rose,marginTop:24,fontWeight:"700"},
+  heroArt:{width:300,height:300,maxWidth:"100%",backgroundColor:C.blush,borderRadius:150,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#D8B9B8"},
+  artOrb:{width:240,height:240,borderRadius:120,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#D7AEB3"},
+  artSpark:{fontSize:32,color:"#E9C8C9",marginBottom:9},
+  artWord:{fontSize:9,letterSpacing:3,color:"#E9C8C9"},
+  artScript:{fontSize:30,lineHeight:36,color:C.cream,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:12},
+  artCaption:{position:"absolute",bottom:17,backgroundColor:C.cream,paddingVertical:8,paddingHorizontal:13,borderRadius:20},
+  artCaptionText:{fontSize:7,letterSpacing:1.5,color:C.wine,fontWeight:"700"},
+  introBand:{backgroundColor:C.deep,paddingVertical:25,paddingHorizontal:20,alignItems:"center"},
+  introBandText:{fontSize:10,letterSpacing:2.5,color:"#E9C8C9",fontWeight:"700",textAlign:"center"},
+  introBandSub:{fontSize:12,color:C.cream,marginTop:7,textAlign:"center"},
+  section:{maxWidth:1120,width:"100%",alignSelf:"center",paddingHorizontal:26,paddingVertical:52},
+  sectionKicker:{fontSize:9,letterSpacing:2.5,color:C.rose,fontWeight:"700",marginBottom:12},
+  sectionTitle:{fontSize:36,lineHeight:43,color:C.wine,fontFamily:"Georgia",marginBottom:12},
+  sectionLead:{fontSize:14,lineHeight:23,color:C.muted,maxWidth:650,marginBottom:25},
+  cardGrid:{flexDirection:"row",flexWrap:"wrap",gap:14},
+  topicCard:{flexGrow:1,flexBasis:260,minWidth:220,backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.line,padding:22,minHeight:190},
+  topicNumber:{fontSize:9,letterSpacing:1.8,color:C.rose,fontWeight:"700",marginBottom:15},
+  topicTitle:{fontSize:22,lineHeight:28,color:C.wine,fontFamily:"Georgia",marginBottom:9},
+  topicCopy:{fontSize:12,lineHeight:20,color:C.muted,marginBottom:16},
+  textLink:{fontSize:11,color:C.burgundy,fontWeight:"700"},
+  featureBand:{backgroundColor:C.wine,paddingHorizontal:26,paddingVertical:40,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:24},
+  featureText:{flex:1,minWidth:240,maxWidth:700},
+  featureTitle:{fontSize:32,lineHeight:39,color:C.cream,fontFamily:"Georgia",marginBottom:12},
+  featureCopy:{fontSize:13,lineHeight:22,color:"#F0DFDE",maxWidth:620,marginBottom:20},
+  lightButtonWeb:{backgroundColor:C.blush,borderRadius:22,paddingVertical:13,paddingHorizontal:17,alignSelf:"flex-start"},
+  lightButtonWebText:{fontSize:11,color:C.deep,fontWeight:"700"},
+  featureSeal:{width:150,height:150,borderRadius:75,borderWidth:1,borderColor:"#D8AEB3",alignItems:"center",justifyContent:"center",marginHorizontal:22},
+  sealStar:{fontSize:28,color:"#E9C8C9"},
+  sealText:{fontSize:12,lineHeight:17,letterSpacing:2,color:C.cream,textAlign:"center",fontWeight:"700"},
+  appTease:{backgroundColor:C.pale,paddingVertical:45,paddingHorizontal:26,alignItems:"center"},
+  appTitle:{fontSize:32,color:C.wine,fontFamily:"Georgia",textAlign:"center",marginBottom:10},
+  appCopy:{fontSize:13,lineHeight:22,color:C.muted,maxWidth:600,textAlign:"center"},
+  comingSoon:{fontSize:9,letterSpacing:2,color:C.rose,fontWeight:"800",marginTop:20},
+  footer:{backgroundColor:C.deep,paddingHorizontal:26,paddingVertical:34,gap:12},
+  footerLogo:{fontSize:25,color:C.cream,fontFamily:"Georgia",fontStyle:"italic"},
+  footerLine:{fontSize:8,letterSpacing:2,color:"#D9B9B8",marginTop:4},
+  footerCopy:{fontSize:12,lineHeight:19,color:"#EBDADD",maxWidth:600},
+  footerFine:{fontSize:9,lineHeight:15,color:"#C8AEB2",maxWidth:720},
+  guidePanel:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:22,marginBottom:18},
+  guideHeading:{fontSize:9,letterSpacing:2,color:C.rose,fontWeight:"800",marginBottom:12},
+  guideRow:{flexDirection:"row",gap:15,paddingVertical:17,borderBottomWidth:1,borderBottomColor:C.line},
+  guideNumber:{fontSize:17,color:C.rose,fontFamily:"Georgia",width:34},
+  guideTitle:{fontSize:18,color:C.wine,fontFamily:"Georgia",marginBottom:5},
+  guideCopy:{fontSize:12,lineHeight:20,color:C.muted,flex:1},
+  notePanel:{backgroundColor:C.pale,borderRadius:16,padding:20,marginTop:12},
+  noteTitle:{fontSize:17,color:C.wine,fontFamily:"Georgia",marginBottom:8},
+  noteCopy:{fontSize:12,lineHeight:20,color:C.muted},
+  smallHeading:{fontSize:9,letterSpacing:2,color:C.rose,fontWeight:"800",marginTop:28,marginBottom:13},
+  tagWrap:{flexDirection:"row",flexWrap:"wrap",gap:8},
+  tag:{fontSize:11,color:C.wine,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,paddingVertical:9,paddingHorizontal:13},
+  productGuideRow:{flexDirection:"row",alignItems:"center",gap:14,paddingVertical:18,borderBottomWidth:1,borderBottomColor:C.line},
+  priceHint:{fontSize:8,letterSpacing:1,color:C.rose,fontWeight:"800"},
+  cardStatus:{fontSize:8,letterSpacing:1.3,color:C.rose,fontWeight:"800",marginTop:8},
+  aboutCard:{backgroundColor:C.deep,borderRadius:20,padding:25,marginTop:10},
+  aboutQuote:{fontSize:28,lineHeight:36,color:C.cream,fontFamily:"Georgia",fontStyle:"italic",marginBottom:18},
+  aboutCopy:{fontSize:13,lineHeight:22,color:"#EBDADD"}
 });
