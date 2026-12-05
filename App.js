@@ -847,7 +847,7 @@ export default function App() {
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home", "Explore", "Community", "Mimi's Studio", "Pretty Scan", "Membership", "Profile"];
+  const webNav = ["Home", "Explore", "Community", "Mimi's Studio", "Pretty Scan", "Membership", "Account"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -901,15 +901,15 @@ export default function App() {
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
           <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
-          <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore ↗</Text></Pressable>
+          <Pressable style={w.headerCta} onPress={()=>setWebPage("Account")}><Text style={w.headerCtaText}>Join free ♡</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={w.mobileNavScroll} contentContainerStyle={w.mobileNavContent}>
-          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>{if(item==="Profile"){setCommunityView("My profile");setWebPage("Community");}else{if(item==="Community")setCommunityView("Feed");setWebPage(item);}}} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
+          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>{if(item==="Community")setCommunityView("Feed");setWebPage(item);}} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
         </ScrollView>
       </> : <>
         <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
         <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
-        <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore beauty ↗</Text></Pressable>
+        <Pressable style={w.headerCta} onPress={()=>setWebPage("Account")}><Text style={w.headerCtaText}>Join free ♡</Text></Pressable>
       </>}
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
@@ -963,7 +963,7 @@ export default function App() {
               <Text style={{fontSize:10,color:C.ink,fontWeight:"700",textAlign:"center"}}>{label}</Text>
             </Pressable>)}
           </ScrollView>
-          <View style={[w.guidePanel,{marginTop:2,marginBottom:18}]}>
+          <View style={{backgroundColor:C.deep,borderRadius:20,padding:20,marginBottom:18}}><Text style={{fontSize:9,letterSpacing:2,color:"#EAD9D7",fontWeight:"800",marginBottom:8}}>NEW HERE?</Text><Text style={{fontSize:25,lineHeight:31,color:C.cream,fontFamily:"Georgia",marginBottom:8}}>See how Pretty Theory works.</Text><Text style={{fontSize:13,lineHeight:21,color:"#EAD9D7",marginBottom:15}}>Take a peek at sample profiles, a sample scan, beauty routines, and Mimi's lessons before you join.</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}><Pressable onPress={()=>{setDemoView("overview");setWebPage("Demo");}} style={{backgroundColor:C.blush,borderRadius:22,paddingVertical:12,paddingHorizontal:16}}><Text style={{fontSize:12,color:C.deep,fontWeight:"800"}}>Try the demo →</Text></Pressable><Pressable onPress={()=>setWebPage("Account")} style={{borderWidth:1,borderColor:C.blush,borderRadius:22,paddingVertical:12,paddingHorizontal:16}}><Text style={{fontSize:12,color:C.cream,fontWeight:"800"}}>Create account ♡</Text></Pressable></View></View><View style={[w.guidePanel,{marginTop:2,marginBottom:18}]>
             <Text style={w.guideHeading}>VIP TOOL SPOTLIGHT</Text>
             <Text style={w.topicTitle}>Meet Pretty Check</Text>
             <Text style={w.topicCopy}>Already own skincare or makeup? VIP members can upload a product photo and get simple feedback based on their skin profile or complexion.</Text>
@@ -1001,6 +1001,14 @@ export default function App() {
               {["Skin Guide","Makeup","Makeup Map","Feature Match","Lashes & Brows","Body Care","Nails","Beauty Playground","Product Guide","Event Edit","Membership"].map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:22,paddingVertical:10,paddingHorizontal:13}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{item}  ›</Text></Pressable>)}
             </View>
           </View>
+        <View style={{backgroundColor:C.pale,borderRadius:20,borderWidth:1,borderColor:C.line,padding:20,marginTop:24}}>
+          <Text style={w.sectionKicker}>THE PRETTY THEORY LIST</Text><Text style={w.topicTitle}>A little beauty mail, only when there is something lovely to share.</Text><Text style={w.topicCopy}>Get occasional launch news, new feature announcements, and beginner-friendly beauty updates. Email only — no spam.</Text>
+          <TextInput value={updatesName} onChangeText={setUpdatesName} placeholder="First name (optional)" placeholderTextColor={C.muted} style={{borderWidth:1,borderColor:C.line,borderRadius:12,padding:13,color:C.ink,backgroundColor:C.white,marginBottom:10}}/>
+          <TextInput value={updatesEmail} onChangeText={setUpdatesEmail} placeholder="Email address" placeholderTextColor={C.muted} autoCapitalize="none" keyboardType="email-address" style={{borderWidth:1,borderColor:C.line,borderRadius:12,padding:13,color:C.ink,backgroundColor:C.white,marginBottom:12}}/>
+          <Pressable onPress={()=>setUpdatesConsent(!updatesConsent)} style={{flexDirection:"row",alignItems:"flex-start",gap:9,marginBottom:14}}><Text style={{fontSize:18,color:C.wine}}>{updatesConsent?"☑":"□"}</Text><Text style={[w.guideCopy,{flex:1}]}>Yes, I want occasional Pretty Theory emails about launch news, new features, and beauty updates. I can unsubscribe anytime.</Text></Pressable>
+          <Pressable disabled={updatesBusy} onPress={handleUpdatesSubmit} style={[w.primaryButton,{opacity:updatesBusy?0.6:1}]}><Text style={w.primaryButtonText}>{updatesBusy?"Adding you…":"Sign me up →"}</Text></Pressable>
+          {!!updatesNotice && <Text style={[w.guideCopy,{marginTop:12}]}>{updatesNotice}</Text>}
+        </View>
         </View>
       </>}
       {webPage==="Explore" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
