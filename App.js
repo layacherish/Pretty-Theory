@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
-  SafeAreaView, View, Text, ScrollView, Pressable, TextInput,
+  SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
   StyleSheet, StatusBar, Platform
 } from "react-native";
 
@@ -89,7 +89,7 @@ export default function App() {
         <Text style={s.heroKicker}>✧ PRETTY SCAN</Text>
         <Text style={s.scanTitle}>Get to know your skin</Text>
         <Text style={s.scanDesc}>Answer a few questions to build a routine that feels right for you.</Text>
-        <View style={s.lightButton}><Text style={s.lightButtonText}>Start your skin profile  →</Text></View>
+        <View style={s.lightButton}><Text style={s.lightButtonText}>Start Pretty Scan  →</Text></View>
       </View>
       <View style={s.faceArt}><Text style={{fontSize:52}}>✧</Text><Text style={{fontSize:25}}>◡</Text><Text style={{fontSize:12,letterSpacing:2}}>SKIN</Text></View>
     </Pressable>
@@ -214,7 +214,7 @@ export default function App() {
           <Text style={w.guideHeading}>01 · YOUR PHOTO</Text>
           <Pressable style={w.uploadBox} onPress={()=>{const el=document.getElementById("pretty-skin-photo");if(el)el.click();}}><Text style={w.uploadTitle}>{skinPhoto?"Change your photo":"＋ Upload a skin photo"}</Text><Text style={w.guideCopy}>Use even daylight, no filters, and no makeup. Image stays in this session until you leave or refresh.</Text></Pressable>
           {typeof document!=="undefined"&&React.createElement("input",{id:"pretty-skin-photo",type:"file",accept:"image/png,image/jpeg,image/webp",capture:"user",style:{display:"none"},onChange:e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>3*1024*1024){setSkinAnalysisError("Choose an image smaller than 3 MB.");return;}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||"");setSkinPhoto(data);setSkinPhotoData(data);setSkinAnalysis("");setSkinAnalysisError("");};reader.readAsDataURL(file);}})}
-          {skinPhoto?<Text style={w.photoReady}>Photo selected ✓</Text>:null}
+          {skinPhoto?<><Image source={{uri:skinPhoto}} style={w.photoPreview} resizeMode="contain"/><Text style={w.photoReady}>Photo selected ✓</Text></>:null}
           <Text style={w.guideHeading}>02 · HOW DOES YOUR SKIN FEEL?</Text><View style={w.tagWrap}>{["Oily or shiny","Dry or tight","Combination","Balanced","Not sure yet"].map(v=><Pressable key={v} onPress={()=>setWebSkinType(v)} style={[w.tag,webSkinType===v&&w.selectedTag]}><Text style={[w.tagText,webSkinType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
           <Text style={w.guideHeading}>03 · WHAT WOULD YOU LIKE HELP WITH?</Text><View style={w.tagWrap}>{["Breakouts","Dryness","Oiliness","Uneven tone","Texture","Sensitivity","Redness","Dark spots"].map(v=><Pressable key={v} onPress={()=>setWebSkinConcerns(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])} style={[w.tag,webSkinConcerns.includes(v)&&w.selectedTag]}><Text style={[w.tagText,webSkinConcerns.includes(v)&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
           <Text style={w.guideHeading}>04 · YOUR BUDGET</Text><View style={w.tagWrap}>{["Under $15","Under $25","$25–$50","Flexible"].map(v=><Pressable key={v} onPress={()=>setWebSkinBudget(v)} style={[w.tag,webSkinBudget===v&&w.selectedTag]}><Text style={[w.tagText,webSkinBudget===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
@@ -457,6 +457,7 @@ const w = StyleSheet.create({
   uploadBox:{borderWidth:1,borderStyle:"dashed",borderColor:C.rose,borderRadius:14,padding:20,marginBottom:16,backgroundColor:C.pale},
   uploadTitle:{fontSize:16,color:C.wine,fontFamily:"Georgia",marginBottom:7},
   photoReady:{fontSize:11,color:"#276749",fontWeight:"700",marginBottom:14},
+  photoPreview:{width:"100%",height:190,backgroundColor:C.pale,borderRadius:14,marginBottom:10},
   errorText:{fontSize:12,color:"#9B2C2C",marginTop:12},
   selectedTag:{backgroundColor:C.wine,borderColor:C.wine},
   tagText:{fontSize:11,color:C.wine},
