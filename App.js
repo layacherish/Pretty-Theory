@@ -920,19 +920,19 @@ export default function App() {
               value: birthMonth,
               "aria-label": "Birth month",
               onChange: event => { setBirthMonth(event.target.value); setAgeGateMessage(""); },
-              style: { flex: 1, minWidth: 0, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthMonth ? C.ink : "#8F7D7D", fontSize: 14 }
+              flex: 1, minWidth: 0, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthMonth ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
             }, [React.createElement("option", {key:"", value:""}, "Month"), ...["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},label))])}
             {React.createElement("select", {
               value: birthDay,
               "aria-label": "Birth day",
               onChange: event => { setBirthDay(event.target.value); setAgeGateMessage(""); },
-              style: { width: 76, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthDay ? C.ink : "#8F7D7D", fontSize: 14 }
+              width: 76, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthDay ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
             }, [React.createElement("option", {key:"", value:""}, "Day"), ...Array.from({length:31},(_,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},String(index+1)))])}
             {React.createElement("select", {
               value: birthYear,
               "aria-label": "Birth year",
               onChange: event => { setBirthYear(event.target.value); setAgeGateMessage(""); },
-              style: { width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14 }
+              width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
             }, [React.createElement("option", {key:"", value:""}, "Year"), ...Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return React.createElement("option",{key:String(year),value:String(year)},String(year));})])}
           </View>
         </View> : <TextInput
