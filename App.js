@@ -84,6 +84,8 @@ export default function App() {
   const [reminderMessage, setReminderMessage] = useState("");
   const [skinBuddyStep, setSkinBuddyStep] = useState(0);
   const [makeupBuddyStep, setMakeupBuddyStep] = useState(0);
+  const [mimiCategory, setMimiCategory] = useState("Skin care");
+  const [mimiStep, setMimiStep] = useState(0);
 
   useEffect(() => {
     if (!remindersEnabled || Platform.OS !== "web" || typeof window === "undefined") return;
@@ -252,6 +254,15 @@ export default function App() {
     ["Eyes & brows, doll","Do your brows, mascara, and any eyeshadow or liner look from your tutorial."],
     ["Lips then lock it in 💋","Finish with lip color. Powder or setting spray is optional; use what suits your finish."]
   ];
+  const speakMimi = (message) => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const line = new SpeechSynthesisUtterance(message);
+    line.rate = 0.94;
+    line.pitch = 1.02;
+    line.volume = 0.72;
+    window.speechSynthesis.speak(line);
+  };
   const mimiLessons = {
     "Skin care":[["Wash your hands","Clean hands help keep dirt and germs away from your face."],["Cleanse gently","Wet your face, use a gentle cleanser with your fingertips, then rinse. No hard scrubbing."],["Moisturize","Smooth on a moisturizer that feels comfortable. You do not need a lot."],["Sunscreen in the morning","Use broad-spectrum SPF 30+ as the last skincare step. Reapply as the label says."]],
     "Makeup":[["Prep your skin","Start with comfortable, moisturized skin. In daytime, sunscreen goes before makeup."],["Add your base","Use a little foundation or skin tint. Blend outward; add more only where you want it."],["Concealer is optional","Tap a small amount where you want extra coverage. Blend the edges."],["Add color","Try blush, bronzer, mascara, and a lip product. Skip anything you don't want."]],
@@ -471,7 +482,7 @@ export default function App() {
         <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={88}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR CALM BEAUTY COMPANION</Text></View></View><Text style={w.mimiBubble}>“Hey! Tell me what we're working on. I'll show you one little step at a time. No pressure, no complicated beauty words.”</Text></View>
         <Text style={w.sectionTitle}>What are we learning today?</Text>
         <View style={w.tagWrap}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pressable key={item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}} style={[w.tag,mimiCategory===item&&w.selectedTag]}><Text style={[w.tagText,mimiCategory===item&&w.selectedTagText]}>{item}</Text></Pressable>)}</View>
-        <View style={w.guidePanel}><Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · MINI LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
+        <View style={w.guidePanel}><Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · MINI LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><Pressable style={w.mimiBack} onPress={()=>speakMimi((mimiLessons[mimiCategory])[mimiStep][0]+". "+(mimiLessons[mimiCategory])[mimiStep][1])}><Text style={w.mimiBackText}>▶ Hear Mimi explain this step</Text></Pressable><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
         <Text style={w.sectionTitle}>Watch and learn</Text><Text style={w.sectionLead}>Real demonstrations from beauty educators. Mimi's notes tell you what to look for.</Text>
         <View style={w.videoCard}><View style={w.videoFrame}>{React.createElement("iframe",{title:"Simple skincare routine by dermatologist",src:"https://www.youtube-nocookie.com/embed/DUBrDEtmdmM",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View><Text style={w.guideHeading}>SKIN CARE · DERMATOLOGIST</Text><Text style={w.guideTitle}>A simple, science-backed skincare routine</Text><Text style={w.guideCopy}>Mimi says: watch for the basic order — cleanse, optional treatment, moisturize, then sunscreen in the morning.</Text></View>
         <View style={w.videoCard}><View style={w.videoFrame}>{React.createElement("iframe",{title:"Beginner makeup step by step",src:"https://www.youtube-nocookie.com/embed/imgklZ01gKk",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View><Text style={w.guideHeading}>MAKEUP · BEGINNER FRIENDLY</Text><Text style={w.guideTitle}>A full makeup routine, explained step by step</Text><Text style={w.guideCopy}>Mimi says: pause whenever you need. You do not need every product shown to create your own look.</Text></View>
