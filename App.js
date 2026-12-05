@@ -596,10 +596,10 @@ export default function App() {
           <Text style={w.guideHeading}>MIMI'S RECORDED GUIDES</Text>
           <Text style={w.topicCopy}>Play the recordings for each part of the Pretty Theory tour.</Text>
           {[
-            ["Skin Rituals","/audio/skin-rituals.mp3"],
-            ["The Velvet Lounge","/audio/velvet-lounge.mp3"],
-            ["Memberships","/audio/memberships.mp3"],
-            ["Closing message","/audio/closing.mp3"]
+            ["Skin Rituals","/skin-rituals.mp3"],
+            ["The Velvet Lounge","/velvet-lounge.mp3"],
+            ["Memberships","/memberships.mp3"],
+            ["Closing message","/closing.mp3"]
           ].map(([label,src])=><View key={src} style={w.productPick}>
             <Text style={w.topicTitle}>{label}</Text>
             {React.createElement("audio",{controls:true,preload:"none",src,style:{width:"100%",marginTop:8}})}
