@@ -77,14 +77,14 @@ export default function App() {
   const [updatesNotice, setUpdatesNotice] = useState("");
   const [demoView, setDemoView] = useState("overview");
   const [ageGateStatus, setAgeGateStatus] = useState(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return "checking";
+    if (typeof window === "undefined") return "checking";
     try {
       const saved = window.localStorage.getItem("pretty-theory-age-gate-v2");
       return saved === "allowed" || saved === "blocked" ? saved : "pending";
     } catch (_) { return "pending"; }
   });
   const [welcomeIntroSeen, setWelcomeIntroSeen] = useState(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return false;
+    if (typeof window === "undefined") return false;
     try { return window.localStorage.getItem("pretty-theory-welcome-seen-v1") === "yes"; }
     catch (_) { return false; }
   });
@@ -285,7 +285,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (typeof window !== "undefined") return;
     let active = true;
     const loadAgeGate = async () => {
       try {
@@ -309,13 +309,13 @@ export default function App() {
 
   const submitAgeGate = async () => {
     const parts = birthDateEntry.trim().split("/");
-    if (Platform.OS === "web" ? (!birthMonth || !birthDay || !birthYear) : (parts.length !== 3 || parts.some(part => !part.trim() || !Number.isInteger(Number(part))))) {
-      setAgeGateMessage(Platform.OS === "web" ? "Please choose your month, day, and year." : "Enter your birth date as MM/DD/YYYY.");
+    if (typeof window !== "undefined" ? (!birthMonth || !birthDay || !birthYear) : (parts.length !== 3 || parts.some(part => !part.trim() || !Number.isInteger(Number(part))))) {
+      setAgeGateMessage(typeof window !== "undefined" ? "Please choose your month, day, and year." : "Enter your birth date as MM/DD/YYYY.");
       return;
     }
-    const month = Number(Platform.OS === "web" ? birthMonth : parts[0]);
-    const day = Number(Platform.OS === "web" ? birthDay : parts[1]);
-    const year = Number(Platform.OS === "web" ? birthYear : parts[2]);
+    const month = Number(typeof window !== "undefined" ? birthMonth : parts[0]);
+    const day = Number(typeof window !== "undefined" ? birthDay : parts[1]);
+    const year = Number(typeof window !== "undefined" ? birthYear : parts[2]);
     const birthDate = new Date(year, month - 1, day);
     const today = new Date();
     if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day || birthDate > today || year < 1900) {
@@ -326,7 +326,7 @@ export default function App() {
     if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
     const result = age >= 13 ? "allowed" : "blocked";
     try {
-      if (Platform.OS === "web") window.localStorage.setItem("pretty-theory-age-gate-v2", result);
+      if (typeof window !== "undefined") window.localStorage.setItem("pretty-theory-age-gate-v2", result);
       else await AsyncStorage.setItem("pretty-theory-age-gate-v2", result);
     } catch (_) {}
     setBirthDateEntry("");
@@ -914,7 +914,7 @@ export default function App() {
       </> : <>
         <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
-        {Platform.OS === "web" ? <View style={{width:"100%",marginBottom:10}}>
+        {typeof window !== "undefined" ? <View style={{width:"100%",marginBottom:10}}>
           <View style={{flexDirection:"row",alignItems:"stretch",gap:8,width:"100%"}}>
             {React.createElement("select", {
               value: birthMonth,
