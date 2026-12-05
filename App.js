@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { createClient } from "@supabase/supabase-js";
 import {
-  SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
+  SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image, Modal,
   StyleSheet, StatusBar, Platform, useWindowDimensions
 } from "react-native";
 
@@ -925,18 +925,7 @@ export default function App() {
               <Text style={{color:C.rose,fontSize:12,marginLeft:3}}>▾</Text>
             </Pressable>)}
           </View>
-          {agePickerOpen ? <View style={{marginTop:8,maxHeight:190,borderRadius:12,backgroundColor:C.cream,borderWidth:1,borderColor:"#D8C8C4",overflow:"hidden"}}>
-            <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="always">
-              {(agePickerOpen==="month"
-                ? ["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>({label,value:String(index+1)}))
-                : agePickerOpen==="day"
-                  ? Array.from({length:31},(_,index)=>({label:String(index+1),value:String(index+1)}))
-                  : Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return {label:String(year),value:String(year)} })
-              ).map(option=><Pressable key={option.value} onPress={()=>{if(agePickerOpen==="month")setBirthMonth(option.value);else if(agePickerOpen==="day")setBirthDay(option.value);else setBirthYear(option.value);setAgePickerOpen("");setAgeGateMessage("");}} style={{minHeight:42,justifyContent:"center",paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#EFE5E1"}}>
-                <Text style={{color:C.ink,fontSize:15,textAlign:"center"}}>{option.label}</Text>
-              </Pressable>)}
-            </ScrollView>
-          </View> : null}
+
         </View> : <TextInput
           value={birthDateEntry}
           onChangeText={v=>{const digits=v.replace(/\\D/g,"").slice(0,8);const formatted=digits.length>4?`${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`:digits.length>2?`${digits.slice(0,2)}/${digits.slice(2)}`:digits;setBirthDateEntry(formatted);setAgeGateMessage("");}}
@@ -954,6 +943,27 @@ export default function App() {
       </>}
     </View>
     </ScrollView>
+    <Modal visible={!!agePickerOpen} transparent animationType="fade" onRequestClose={()=>setAgePickerOpen("")}>
+      <View style={{flex:1,backgroundColor:"rgba(35,12,20,0.58)",justifyContent:"center",alignItems:"center",padding:22}}>
+        <Pressable onPress={()=>setAgePickerOpen("")} style={{position:"absolute",top:0,bottom:0,left:0,right:0}} />
+        <View style={{width:"100%",maxWidth:360,maxHeight:"72%",backgroundColor:C.cream,borderRadius:20,padding:16,borderWidth:1,borderColor:"#D8C8C4"}}>
+          <Text style={{fontSize:19,fontFamily:"Georgia",color:C.deep,textAlign:"center",marginBottom:12}}>Select {agePickerOpen}</Text>
+          <ScrollView keyboardShouldPersistTaps="always">
+            {(agePickerOpen==="month"
+              ? ["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>({label,value:String(index+1)}))
+              : agePickerOpen==="day"
+                ? Array.from({length:31},(_,index)=>({label:String(index+1),value:String(index+1)}))
+                : Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return {label:String(year),value:String(year)} })
+            ).map(option=><Pressable key={option.value} onPress={()=>{if(agePickerOpen==="month")setBirthMonth(option.value);else if(agePickerOpen==="day")setBirthDay(option.value);else setBirthYear(option.value);setAgePickerOpen("");setAgeGateMessage("");}} style={{minHeight:46,justifyContent:"center",paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#EFE5E1"}}>
+              <Text style={{color:C.ink,fontSize:16,textAlign:"center"}}>{option.label}</Text>
+            </Pressable>)}
+          </ScrollView>
+          <Pressable onPress={()=>setAgePickerOpen("")} style={{marginTop:10,padding:12,alignItems:"center",backgroundColor:C.deep,borderRadius:12}}>
+            <Text style={{color:C.cream,fontWeight:"700"}}>Close</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   </SafeAreaView>;
 
   const WebSite = () => <View style={w.site}>
