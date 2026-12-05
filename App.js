@@ -58,8 +58,9 @@ function ActionCard({ icon, title, detail, onPress, light }) {
 export default function App() {
   const { width: viewportWidth } = useWindowDimensions();
   const isNarrowScreen = viewportWidth < 900;
+  const isVipInviteRoute = Platform.OS === "web" && typeof window !== "undefined" && window.location.pathname.split("?")[0].replace(/\\/+$/, "").toLowerCase() === "/vip-invite";
   const [tab, setTab] = useState("Home");
-  const [webPage, setWebPage] = useState(() => Platform.OS === "web" && typeof window !== "undefined" && window.location.pathname.replace(/\\/+$/, "").toLowerCase() === "/vip-invite" ? "VIP Invite" : "Home");
+  const [webPage, setWebPage] = useState(isVipInviteRoute ? "VIP Invite" : "Home");
   const [authMode, setAuthMode] = useState("signup");
   const [authUser, setAuthUser] = useState(null);
   const [authName, setAuthName] = useState("");
@@ -1231,8 +1232,9 @@ export default function App() {
     <View pointerEvents="none" style={w.mimiGlobal}><MimiMascot size={58}/></View>
   </View>;
 
-  if (ageGateStatus !== "allowed") return <AgeGateScreen />;
-  if (!welcomeIntroSeen) return <WelcomeIntroScreen />;
+  // The unlisted VIP invitation is an informational landing page; keep the 13+ age gate on the full site, but do not make invite recipients enter a birthday just to view the offer.
+  if (!isVipInviteRoute && ageGateStatus !== "allowed") return <AgeGateScreen />;
+  if (!isVipInviteRoute && !welcomeIntroSeen) return <WelcomeIntroScreen />;
   if (Platform.OS === "web") return <WebSite />;
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
