@@ -283,14 +283,281 @@ export default function App() {
     }
   };
   const mimiLessons = {
-    "Skin care":[["Wash your hands","Clean hands help keep dirt and germs away from your face."],["Cleanse gently","Wet your face, use a gentle cleanser with your fingertips, then rinse. No hard scrubbing."],["Moisturize","Smooth on a moisturizer that feels comfortable. You do not need a lot."],["Sunscreen in the morning","Use broad-spectrum SPF 30+ as the last skincare step. Reapply as the label says."]],
-    "Makeup":[["Prep your skin","Start with comfortable, moisturized skin. In daytime, sunscreen goes before makeup."],["Add your base","Use a little foundation or skin tint. Blend outward; add more only where you want it."],["Concealer is optional","Tap a small amount where you want extra coverage. Blend the edges."],["Add color","Try blush, bronzer, mascara, and a lip product. Skip anything you don't want."]],
-    "Lashes":[["Start clean","Remove old eye makeup gently. Keep tools clean and never share mascara."],["Curl before mascara","If you use a lash curler, use it on clean, dry lashes. Never tug."],["Apply mascara","Wipe off extra product and sweep from root to tip."]],
-    "Brows":[["Brush them up","Use a clean spoolie to see your natural brow shape."],["Fill only where needed","Use light, short strokes that look like tiny hairs."],["Set if you like","A clear or tinted brow gel is optional."]],
-    "Body":[["Keep your shower gentle","Use lukewarm water and a cleanser that doesn't leave skin feeling tight."],["Moisturize after","Apply body lotion after bathing while skin is slightly damp."],["Protect exposed skin","Use broad-spectrum SPF 30+ on exposed skin during the day."]],
-    "Nails":[["Clean and dry","Remove old polish and wash your hands. Dry nails before polish."],["Shape gently","File in one direction and avoid cutting living cuticle tissue."],["Finish with care","Use hand cream or cuticle oil. Wear gloves for cleaning chores."]],
-    "Fragrance":[["Start with a little","Try one spray first. You can always add more."],["Choose a spot","Apply to clean skin; avoid irritated or freshly shaved areas."],["Let it settle","Give the scent a moment to develop before layering another fragrance."]]
+    "Skin care": [
+      [
+        "01 · Cleanse like a pro",
+        "Wash your hands first. Wet your face with lukewarm water, then use a gentle face cleanser with clean fingertips for about 30–60 seconds. Rinse well and pat dry with a clean towel. Keep the pressure light; your skin should not feel squeaky or tight.",
+        "Mimi's studio tip: If you wear makeup or water-resistant sunscreen, remove it gently first with a suitable makeup remover, then cleanse. No rough washcloth scrubbing.",
+        "Lukewarm",
+        "Water that feels comfortably warm, never hot. Hot water can leave skin feeling dry or irritated."
+      ],
+      [
+        "02 · Soften with a warm cloth",
+        "Wet a clean, soft face cloth with comfortably warm water, squeeze it out, and rest it over your face for 30–60 seconds. This can make your at-home facial feel relaxing. Do not use boiling water, hot steam, or a hot towel.",
+        "Mimi's studio tip: This is for comfort, not for opening pores. Pores do not open and close like doors. Skip the cloth if warmth makes your skin red or uncomfortable.",
+        "Pores",
+        "Tiny openings in the skin where oil and sweat reach the surface."
+      ],
+      [
+        "03 · Choose gentle exfoliation — or skip it",
+        "Exfoliation removes some dead skin cells from the surface. It is optional, not a required facial step. If you already use a face exfoliant, follow its label exactly and do not add a scrub on top. Skip it if your skin is sore, peeling, sunburned, or irritated.",
+        "Mimi's studio tip: More exfoliation does not mean better results. Avoid rough scrubs, lemon juice, baking soda, and mixing several strong products. If you are new to skincare, it is completely fine to skip this step.",
+        "Exfoliate",
+        "To gently remove some dead skin cells from the skin's surface. It should never hurt or burn."
+      ],
+      [
+        "04 · Apply a mask that suits your skin",
+        "Choose one face mask made for your skin. A hydrating mask can feel comfortable when skin feels dry. A clay mask may suit an oily-feeling T-zone. Apply a thin, even layer away from your eyes and lips, then rinse or remove it exactly when the package says.",
+        "Mimi's studio tip: Do not wait for a clay mask to crack or feel painfully tight. A mask is an extra treat, not a replacement for your regular moisturizer.",
+        "T-zone",
+        "The forehead, nose, and chin — areas that may get oilier than the cheeks."
+      ],
+      [
+        "05 · Give your face a gentle massage",
+        "With clean hands, apply enough moisturizer or a face-safe massage product so your fingers glide without pulling. Use light strokes across the cheeks and forehead for 1–2 minutes. Avoid pressing on pimples, sore spots, or the delicate eye area.",
+        "Mimi's studio tip: You do not need a jade roller or expensive tool. Clean hands work. Stop if your skin feels sore, hot, or more red.",
+        "Slip",
+        "A smooth layer of product that helps fingers glide without tugging the skin."
+      ],
+      [
+        "06 · Seal in comfort and protect",
+        "Apply a moisturizer that feels comfortable for your skin. In the morning, finish with broad-spectrum SPF 30 or higher on exposed skin. Use enough to cover the face and neck, and reapply as the sunscreen label directs, especially outdoors.",
+        "Mimi's studio tip: If your facial is at night, moisturizer is your final step. If it is daytime, sunscreen goes last. Keep the rest of the day simple if your skin feels sensitive.",
+        "Broad-spectrum",
+        "Sunscreen protection that covers both UVA and UVB rays. SPF 30+ is a good daily starting point."
+      ]
+    ],
+    "Makeup": [
+      [
+        "01 · Prep your skin first",
+        "Start with clean hands and comfortable skin. Apply a light layer of moisturizer and let it settle. In the daytime, apply sunscreen before makeup and give it a moment to set. Use a primer only if you want one.",
+        "Mimi's studio tip: If your base keeps separating, try fewer layers and let each layer settle before adding the next. More product is not always better.",
+        "Primer",
+        "A makeup base that can help foundation apply more evenly. It is optional."
+      ],
+      [
+        "02 · Place your base where you want it",
+        "Apply a small amount of foundation or skin tint to the center of the face or areas where you want more even color. Blend outward with clean fingers, a clean sponge, or a clean brush. Add thin layers only where you want extra coverage.",
+        "Mimi's studio tip: Check your shade along the jaw in natural daylight. Blend down the jaw and check that your face and neck look balanced.",
+        "Skin tint",
+        "A lighter-feeling complexion product that gives less coverage than many foundations."
+      ],
+      [
+        "03 · Use concealer with a light hand",
+        "Place a small dot of concealer only where you want extra coverage, such as around the nose or under the eyes. Let it sit briefly if the formula allows, then tap the edges until they blend into your base.",
+        "Mimi's studio tip: Use less under the eyes than you think you need. Too much product can settle into fine lines or look heavy.",
+        "Coverage",
+        "How much of the natural skin is hidden by a makeup product. Light, medium, and full are common levels."
+      ],
+      [
+        "04 · Add cheek color and warmth",
+        "Apply cream blush or bronzer in a small amount and blend the edges. If you prefer powder products, use a soft brush and tap off extra product first. Build color slowly so you stay in control.",
+        "Mimi's studio tip: Smile softly to find the fuller part of your cheeks, then blend blush slightly upward. There is no one correct placement for every face.",
+        "Buildable",
+        "A product that can be applied in thin layers to make the color stronger little by little."
+      ],
+      [
+        "05 · Set only where you need it",
+        "If you get shiny, press a little setting powder onto areas such as the sides of the nose or forehead. Use a light mist of setting spray if you enjoy it. Let products dry before touching your face.",
+        "Mimi's studio tip: Powder is optional. Too much can make skin look dry, so keep the cheeks more natural if that is the finish you like.",
+        "Set",
+        "To help makeup stay in place. Powder or setting spray can help, but neither is required."
+      ],
+      [
+        "06 · Remove makeup gently",
+        "At the end of the day, use a makeup remover that suits your products, then wash with a gentle cleanser. Pay attention around the lash line and do not pull at your skin. Follow with moisturizer.",
+        "Mimi's studio tip: Do not sleep in makeup when you can avoid it. Clean brushes and sponges often, and never share eye makeup.",
+        "Double cleanse",
+        "Using a makeup remover first and a face cleanser after, when needed. It is not necessary for everyone."
+      ]
+    ],
+    "Lashes": [
+      [
+        "01 · Start with clean lashes and tools",
+        "Remove eye makeup gently and wash your hands. Check that your lash curler and mascara are clean and in good condition. Never share mascara, lash glue, or eye tools.",
+        "Mimi's studio tip: If your eye is red, itchy, swollen, or irritated, skip eye makeup until it feels normal. Do not apply products over an eye problem.",
+        "Lash line",
+        "The area where your eyelashes grow from the eyelid. Keep products out of the eye itself."
+      ],
+      [
+        "02 · Curl before mascara",
+        "If you use a lash curler, place it on clean, dry lashes. Look straight ahead, position it near the base without pinching skin, and gently press for a few seconds. Release before moving the tool.",
+        "Mimi's studio tip: Never pull or tug with a curler, and do not curl lashes after mascara has dried because lashes can stick and break.",
+        "Lash curler",
+        "A tool that gently bends natural lashes upward. It should never pinch or pull."
+      ],
+      [
+        "03 · Apply mascara in light coats",
+        "Wipe extra mascara from the wand at the tube opening. Look slightly down, place the brush near the lash roots without touching the eye, and sweep toward the tips. Let the first coat settle before adding another.",
+        "Mimi's studio tip: One or two thin coats usually look cleaner than several wet layers. Replace mascara based on the product label and sooner if it changes smell or texture.",
+        "Thin coat",
+        "A light layer of product. Thin layers are easier to control and less likely to clump."
+      ],
+      [
+        "04 · Try strip lashes safely",
+        "Choose a strip that fits your eye. Trim only from the outer end if needed. Apply a small amount of lash adhesive to the band, wait until it feels tacky as the label directs, then place the band along the skin just above your natural lash line.",
+        "Mimi's studio tip: Use only adhesive made for strip lashes. Never use hair glue, nail glue, or professional extension adhesive at home. Stop if you feel stinging or swelling.",
+        "Tacky",
+        "Slightly sticky, but not wet. Some strip-lash glues need this short wait before placement."
+      ],
+      [
+        "05 · Remove without pulling",
+        "Soften eye makeup or strip-lash adhesive with a remover made for that use. Follow the label, gently loosen the band, and lift it away without tugging natural lashes. Clean reusable strips only as their maker directs.",
+        "Mimi's studio tip: Never pull a strip lash off dry. Do not sleep in strip lashes, and do not try to remove professional lash extensions yourself.",
+        "Reusable",
+        "Made to be cleaned and worn again when the product instructions allow."
+      ]
+    ],
+    "Brows": [
+      [
+        "01 · Find your natural shape",
+        "Brush brow hairs upward and outward with a clean spoolie. Look at your natural brow line before removing or filling anything. Your brows do not need to match perfectly.",
+        "Mimi's studio tip: Take a photo straight-on in good light before shaping. It can help you keep both sides balanced without overworking them.",
+        "Spoolie",
+        "A small brush that looks like a clean mascara wand. It combs brow hairs into place."
+      ],
+      [
+        "02 · Map before you fill",
+        "Hold a brow pencil upright beside the outer edge of your nose to find a starting guide. Angle it past the outer edge of your iris for a soft arch guide, then toward the outer corner of your eye for an end guide. Use these as guides, not strict rules.",
+        "Mimi's studio tip: Face shapes and brow growth are different. Keep your natural shape in mind rather than forcing a trend onto your brows.",
+        "Brow mapping",
+        "Using simple face points as guides to plan where brows may start, arch, and end."
+      ],
+      [
+        "03 · Fill sparse areas lightly",
+        "Use a pencil or powder close to your brow color. Make short, light strokes in the direction the hairs grow, focusing only on gaps. Keep the front of the brow softer than the tail.",
+        "Mimi's studio tip: Step back from the mirror every few strokes. It is easier to add more than to remove a dark block of color.",
+        "Sparse",
+        "An area where fewer brow hairs grow, leaving a small gap."
+      ],
+      [
+        "04 · Blend and clean the edges",
+        "Brush through the brows again to soften any heavy marks. If you like a sharper edge, use a tiny amount of concealer on a small brush below the brow and blend it fully into the skin.",
+        "Mimi's studio tip: Keep the concealer close to the brow line and use very little. A clean blend looks softer than a thick stripe.",
+        "Blend",
+        "To soften the edge between products so there are no obvious lines."
+      ],
+      [
+        "05 · Set without stiffness",
+        "Use a small amount of clear or tinted brow gel and brush hairs into the shape you like. Let it dry before touching the area. Remove brow makeup gently at night.",
+        "Mimi's studio tip: If gel flakes or feels tight, use less next time or try a different formula. Brow gel is optional.",
+        "Brow gel",
+        "A light styling product that helps brow hairs stay in place."
+      ]
+    ],
+    "Body": [
+      [
+        "01 · Set up a gentle shower",
+        "Use lukewarm water and a body cleanser that leaves your skin comfortable. Wash with clean hands or a clean, soft cloth. Avoid rough scrubbing, especially on dry or sensitive areas.",
+        "Mimi's studio tip: Long, very hot showers can leave skin feeling dry. Keep the water comfortable and the routine simple.",
+        "Barrier",
+        "The skin's outer protective layer. Gentle care helps it stay comfortable and hold moisture."
+      ],
+      [
+        "02 · Exfoliate only when skin is calm",
+        "If you choose to exfoliate, use a gentle body product made for that area and follow the label. Do not scrub over cuts, sunburn, bumps, or freshly shaved skin. You can skip exfoliation completely.",
+        "Mimi's studio tip: Avoid rough scrubs and strong acids on the same day. Scrubbing harder will not make skin smoother faster.",
+        "Exfoliation",
+        "Removing some dead skin cells from the surface. It is optional and should feel gentle."
+      ],
+      [
+        "03 · Shave with care, if you choose",
+        "Soften hair with warm water, use a shaving gel or cream, and move a clean razor gently in the direction hair grows. Rinse the blade often and do not share razors. Stop if your skin becomes sore.",
+        "Mimi's studio tip: A fresh, clean razor and light pressure are more helpful than repeated passes. Shaving is optional; body hair is normal.",
+        "Ingrown hair",
+        "A hair that curls back into the skin and may cause a small bump. Avoid picking at it."
+      ],
+      [
+        "04 · Moisturize while skin is damp",
+        "After bathing, gently pat your skin so it is not dripping. Smooth on body lotion or cream while the skin is still slightly damp. Use a thicker cream on areas that feel extra dry if it suits you.",
+        "Mimi's studio tip: Apply lotion in sections so you do not miss elbows, knees, hands, and feet. Choose fragrance-free if scented products bother your skin.",
+        "Humectant",
+        "An ingredient that helps draw water into the outer layer of skin. Glycerin is one example."
+      ],
+      [
+        "05 · Protect exposed skin",
+        "Use broad-spectrum SPF 30 or higher on exposed skin during the day. Reapply as the sunscreen label says, especially after swimming, sweating, or towel drying. Clothing and shade help too.",
+        "Mimi's studio tip: Do not forget the backs of hands, ears, neck, and feet in sandals. Use a sunscreen made for the area and that you will wear comfortably.",
+        "Reapply",
+        "Put sunscreen on again at the times listed on its label so protection can continue."
+      ]
+    ],
+    "Nails": [
+      [
+        "01 · Clean and prepare",
+        "Remove old polish, wash your hands, and dry nails fully. Check for redness, swelling, pain, or a nail that is lifting; skip polish over a sore or possibly infected area.",
+        "Mimi's studio tip: Do not share nail tools unless they have been properly cleaned. Never use tools to dig under the nail or cut living skin.",
+        "Cuticle",
+        "The thin skin seal at the base of the nail. It helps protect the area where the nail grows."
+      ],
+      [
+        "02 · Shape with a light touch",
+        "Use a clean file and move in one direction with gentle strokes. Choose a shape that follows your natural nail length. Avoid filing deeply into the sides or sawing back and forth.",
+        "Mimi's studio tip: If nails are thin or peeling, keep them a little shorter and avoid aggressive buffing.",
+        "Buff",
+        "Lightly smoothing the nail surface. Too much buffing can make nails thin, so it is not needed every time."
+      ],
+      [
+        "03 · Care for the cuticle area",
+        "Apply cuticle oil or hand cream around the nail base and gently massage it in. Do not cut, tear, or push hard on the cuticle. Snip only a loose hangnail with clean clippers if you know how to do so safely.",
+        "Mimi's studio tip: The cuticle helps keep germs out. Leave attached skin alone; painful trimming is not part of a healthy manicure.",
+        "Hangnail",
+        "A small piece of loose skin beside the nail. Do not pull it off."
+      ],
+      [
+        "04 · Apply polish in thin layers",
+        "If you use polish, start with a base coat, then apply one or two thin color coats. Leave a little space between polish and the skin. Let each layer dry as the product says before adding the next.",
+        "Mimi's studio tip: Thin coats dry more evenly and are less likely to smudge. Work in a ventilated room and keep polish away from eyes and mouth.",
+        "Base coat",
+        "A clear first layer that helps color polish apply more evenly and may reduce staining."
+      ],
+      [
+        "05 · Finish and protect your manicure",
+        "Add a top coat if you want extra shine or help with wear. Let nails dry fully, use hand cream, and wear gloves when using cleaning products. Follow the label for polish remover and avoid peeling polish off.",
+        "Mimi's studio tip: At-home gel kits can irritate skin and some need special lamps. Do not let gel touch your skin; if you are unsure, choose regular polish or a trained nail professional.",
+        "Top coat",
+        "The final clear layer that adds shine and can help protect the color underneath."
+      ]
+    ],
+    "Fragrance": [
+      [
+        "01 · Choose a scent family",
+        "Try to notice whether a fragrance smells more floral, fresh, woody, warm, or sweet. Test one scent at a time so your nose can tell the difference. You do not need to follow fragrance trends.",
+        "Mimi's studio tip: Spray a test strip first. If you like it after a few minutes, try a small amount on skin only if the product label allows.",
+        "Fragrance family",
+        "A group of scents with a similar feel, such as floral, fresh, woody, or warm."
+      ],
+      [
+        "02 · Apply a small amount",
+        "Follow the bottle directions and start with one light spray from the distance the label recommends. Avoid your eyes, face, broken skin, and intimate areas. Never spray near flames or heat.",
+        "Mimi's studio tip: More sprays do not always smell better. Give the scent time and ask before applying fragrance around people who may be sensitive to it.",
+        "Sillage",
+        "How much a fragrance can be noticed in the air around the person wearing it."
+      ],
+      [
+        "03 · Pick a comfortable spot",
+        "If you choose to wear fragrance on skin, use a small amount on a comfortable area such as the wrist, only if the label says it is suitable for skin. Do not apply to freshly shaved, irritated, or broken skin.",
+        "Mimi's studio tip: Fragrance can bother sensitive skin. If you have reacted before, skip skin application and consider not using that product.",
+        "Sensitive skin",
+        "Skin that can become uncomfortable, itchy, or red more easily with certain products or conditions."
+      ],
+      [
+        "04 · Layer scents slowly",
+        "If you want to layer, start with products that have a similar scent or use an unscented moisturizer first. Add only one scented product at a time so you can tell what you enjoy and what may bother your skin.",
+        "Mimi's studio tip: You do not need matching body wash, lotion, and perfume. One product can be enough for a clean, personal scent.",
+        "Layering",
+        "Using more than one scented product together to create a combined scent."
+      ],
+      [
+        "05 · Store and use it safely",
+        "Close the cap after use and keep fragrance in a cool, dry place away from direct sunlight, heaters, and flames. Keep bottles away from children and pets. Stop using it if you notice irritation or breathing discomfort.",
+        "Mimi's studio tip: Check the label for storage and safety notes. Do not spray fragrance onto pets, and do not use it to cover up a skin or body odor concern that needs care.",
+        "Patch test",
+        "Trying a small amount on a small area first and watching for a reaction before wider use."
+      ]
+    ]
   };
+
   const Home = () => <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.page}>
     <Text style={s.eyebrow}>YOUR BEAUTY SPACE</Text>
     <Text style={s.heroTitle}>Your beauty,{"\n"}understood.</Text>
@@ -464,7 +731,7 @@ export default function App() {
       <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer beauty space</Text><Text style={web?w.noteCopy:s.infoText}>No sexual solicitation, grooming, threats, coercion, harassment, or sharing private images. DMs are off in this preview. Reporting and blocking are not connected to live moderation yet. If someone is in immediate danger, contact emergency services. In the U.S., the National Domestic Violence Hotline is 800-799-SAFE (7233), or text START to 88788.</Text></View>
     </ScrollView>;
   };
-  const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
+  const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Text style={[s.eyebrow,{marginTop:14}]}>MIMI’S STUDIO TIP</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][2]}</Text><Text style={[s.eyebrow,{marginTop:14}]}>BEAUTY WORD, MADE SIMPLE</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][3]}: {mimiLessons[mimiCategory][mimiStep][4]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
   const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap,Community};
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
@@ -706,11 +973,11 @@ export default function App() {
         <View style={w.notePanel}><Text style={w.noteTitle}>Meet your beauty companion ♡</Text><Text style={w.noteCopy}>Choose a topic below and tap “Hear Mimi explain this step” whenever you'd like her to read it aloud. No recordings needed. Mimi’s voice is AI-generated.</Text></View>
         <Text style={w.sectionTitle}>What are we learning today?</Text>
         <View style={w.tagWrap}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pressable key={item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}} style={[w.tag,mimiCategory===item&&w.selectedTag]}><Text style={[w.tagText,mimiCategory===item&&w.selectedTagText]}>{item}</Text></Pressable>)}</View>
-        <View style={w.guidePanel}><Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · MINI LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><Pressable style={w.mimiBack} onPress={()=>speakMimi((mimiLessons[mimiCategory])[mimiStep][0]+". "+(mimiLessons[mimiCategory])[mimiStep][1])}><Text style={w.mimiBackText}>▶ Hear Mimi explain this step</Text></Pressable><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
+        <View style={w.guidePanel}>{mimiCategory==="Skin care"&&<><Text style={w.guideHeading}>MIMI’S AT-HOME FACIAL FLOW · ABOUT 15–25 MINUTES</Text><Text style={w.guideCopy}>A calm, beginner-friendly facial using simple steps. You do not need every product, a facial steamer, or extra tools. Skip any step that does not suit your skin, and follow each product label.</Text></>}<Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · STEP-BY-STEP LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><View style={{backgroundColor:C.cream,borderRadius:14,padding:14,marginTop:14}}><Text style={w.guideHeading}>MIMI’S STUDIO TIP</Text><Text style={w.guideCopy}>{(mimiLessons[mimiCategory])[mimiStep][2]}</Text><Text style={[w.guideHeading,{marginTop:12}]}>BEAUTY WORD, MADE SIMPLE</Text><Text style={w.guideCopy}><Text style={{fontWeight:"800",color:C.wine}}>{(mimiLessons[mimiCategory])[mimiStep][3]}:</Text> {(mimiLessons[mimiCategory])[mimiStep][4]}</Text></View><Pressable style={w.mimiBack} onPress={()=>speakMimi((mimiLessons[mimiCategory])[mimiStep].join(". "))}><Text style={w.mimiBackText}>▶ Hear Mimi explain this step</Text></Pressable><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
         <Text style={w.sectionTitle}>Watch and learn</Text><Text style={w.sectionLead}>Real demonstrations from beauty educators. Mimi's notes tell you what to look for.</Text>
         <View style={w.videoCard}><View style={w.videoFrame}>{React.createElement("iframe",{title:"Simple skincare routine by dermatologist",src:"https://www.youtube-nocookie.com/embed/DUBrDEtmdmM",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View><Text style={w.guideHeading}>SKIN CARE · DERMATOLOGIST</Text><Text style={w.guideTitle}>A simple, science-backed skincare routine</Text><Text style={w.guideCopy}>Mimi says: watch for the basic order — cleanse, optional treatment, moisturize, then sunscreen in the morning.</Text></View>
         <View style={w.videoCard}><View style={w.videoFrame}>{React.createElement("iframe",{title:"Beginner makeup step by step",src:"https://www.youtube-nocookie.com/embed/imgklZ01gKk",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View><Text style={w.guideHeading}>MAKEUP · BEGINNER FRIENDLY</Text><Text style={w.guideTitle}>A full makeup routine, explained step by step</Text><Text style={w.guideCopy}>Mimi says: pause whenever you need. You do not need every product shown to create your own look.</Text></View>
-        <View style={w.notePanel}><Text style={w.noteTitle}>Mimi keeps it simple</Text><Text style={w.noteCopy}>Videos are made by their original creators and play from YouTube. Mimi's mini-lessons are Pretty Theory's own beginner-friendly guides; she is not edited into those creators' videos.</Text></View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Mimi keeps it simple</Text><Text style={w.noteCopy}>Videos are made by their original creators and play from YouTube. Mimi's mini-lessons are Pretty Theory's own beginner-friendly guides; she is not edited into those creators' videos. Beauty routines are personal: stop any step that causes burning, pain, swelling, or strong irritation. This is beauty education, not medical care.</Text></View>
       </View>}
       {webPage==="Beauty Playground" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY PLAYGROUND</Text><Text style={w.sectionTitle}>Your whole beauty era, in one place.</Text><Text style={w.sectionLead}>A fun little corner to experiment, learn new skills, and build your own signature style. No rules, no pressure, and no need to buy everything.</Text><View style={w.cardGrid}>{[["♡","Fragrance wardrobe","Learn fragrance families, layering basics, and how to find a scent that feels like you."],["✧","Beauty tools 101","Brushes, sponges, lash curlers, and how to clean your tools."],["☼","Body-care rituals","Shower routines, exfoliation basics, body lotion layering, and everyday care."],["✿","Nail inspiration","French tips, chrome, press-ons, nail shapes, and simple at-home care."],["〰","Lash & brow studio","Lash maps, brow styles, gentle maintenance, and everyday definition."],["💋","Lip wardrobe","Lip liner shapes, gloss combinations, lip prep, and day-to-night lip looks."]].map(([icon,title,copy])=><View key={title} style={w.topicCard}><Text style={w.topicNumber}>{icon} · THE BEAUTY EDIT</Text><Text style={w.topicTitle}>{title}</Text><Text style={w.topicCopy}>{copy}</Text><Text style={w.textLink}>Explore the beauty edit ✦</Text></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Your style, your rules</Text><Text style={w.noteCopy}>Try what sounds fun, skip what doesn't, and remember that beauty routines should feel good in your real life and fit your budget.</Text></View></View>}
       {webPage==="Makeup Map" && <MakeupMap/>}
