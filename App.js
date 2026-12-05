@@ -55,6 +55,9 @@ export default function App() {
   const [webPage, setWebPage] = useState("Home");
   const [ageGateStatus, setAgeGateStatus] = useState("checking");
   const [birthDateEntry, setBirthDateEntry] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthDay, setBirthDay] = useState("");
+  const [birthYear, setBirthYear] = useState("");
   const [ageGateMessage, setAgeGateMessage] = useState("");
   const [scanStep, setScanStep] = useState(0);
   const [skinType, setSkinType] = useState("Not sure yet");
@@ -184,11 +187,13 @@ export default function App() {
 
   const submitAgeGate = async () => {
     const parts = birthDateEntry.trim().split("/");
-    if (parts.length !== 3 || parts.some(part => !part.trim() || !Number.isInteger(Number(part)))) {
-      setAgeGateMessage("Enter your birth date as MM/DD/YYYY.");
+    if (Platform.OS === "web" ? (!birthMonth || !birthDay || !birthYear) : (parts.length !== 3 || parts.some(part => !part.trim() || !Number.isInteger(Number(part))))) {
+      setAgeGateMessage(Platform.OS === "web" ? "Please choose your month, day, and year." : "Enter your birth date as MM/DD/YYYY.");
       return;
     }
-    const month = Number(parts[0]), day = Number(parts[1]), year = Number(parts[2]);
+    const month = Number(Platform.OS === "web" ? birthMonth : parts[0]);
+    const day = Number(Platform.OS === "web" ? birthDay : parts[1]);
+    const year = Number(Platform.OS === "web" ? birthYear : parts[2]);
     const birthDate = new Date(year, month - 1, day);
     const today = new Date();
     if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day || birthDate > today || year < 1900) {
@@ -203,6 +208,7 @@ export default function App() {
       else await AsyncStorage.setItem("pretty-theory-age-gate-v1", result);
     } catch (_) {}
     setBirthDateEntry("");
+    setBirthMonth(""); setBirthDay(""); setBirthYear("");
     setAgeGateStatus(result);
   };
 
@@ -753,26 +759,20 @@ export default function App() {
       </> : <>
         <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
-        {Platform.OS === "web" ? <input
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          aria-label="Date of birth, month day year"
-          autoComplete="bday"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={10}
-          value={birthDateEntry}
-          onChange={event => {
-            const digits = event.target.value.replace(/\\D/g, "").slice(0, 8);
-            const formatted = digits.length > 4 ? `${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}` : digits.length > 2 ? `${digits.slice(0,2)}/${digits.slice(2)}` : digits;
-            setBirthDateEntry(formatted);
-            setAgeGateMessage("");
-          }}
-          placeholder="MM/DD/YYYY"
-          style={{backgroundColor:C.cream,color:C.ink,borderRadius:12,padding:16,fontSize:18,minHeight:54,width:"100%",marginBottom:10,boxSizing:"border-box",border:"1px solid #D8C8C4",outline:"none",appearance:"none",WebkitAppearance:"none",fontFamily:"Arial,sans-serif"}}
-        /> : <TextInput
+        {Platform.OS === "web" ? <View style={{flexDirection:"row",gap:8,marginBottom:10}}>
+          <select aria-label="Birth month" value={birthMonth} onChange={event=>{setBirthMonth(event.target.value);setAgeGateMessage("");}} style={{flex:1,minWidth:0,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
+            <option value="">Month</option>
+            {["January","February","March","April","May","June","July","August","September","October","November","December"].map((name,index)=><option key={name} value={String(index+1)}>{name}</option>)}
+          </select>
+          <select aria-label="Birth day" value={birthDay} onChange={event=>{setBirthDay(event.target.value);setAgeGateMessage("");}} style={{width:82,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
+            <option value="">Day</option>
+            {Array.from({length:31},(_,index)=>index+1).map(day=><option key={day} value={String(day)}>{day}</option>)}
+          </select>
+          <select aria-label="Birth year" value={birthYear} onChange={event=>{setBirthYear(event.target.value);setAgeGateMessage("");}} style={{width:104,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
+            <option value="">Year</option>
+            {Array.from({length:new Date().getFullYear()-1899},(_,index)=>new Date().getFullYear()-index).map(year=><option key={year} value={String(year)}>{year}</option>)}
+          </select>
+        </View> : <TextInput
           value={birthDateEntry}
           onChangeText={v=>{const digits=v.replace(/\\D/g,"").slice(0,8);const formatted=digits.length>4?`${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`:digits.length>2?`${digits.slice(0,2)}/${digits.slice(2)}`:digits;setBirthDateEntry(formatted);setAgeGateMessage("");}}
           placeholder="MM/DD/YYYY"
