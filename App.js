@@ -50,7 +50,7 @@ function ActionCard({ icon, title, detail, onPress, light }) {
 
 export default function App() {
   const { width: viewportWidth } = useWindowDimensions();
-  const isNarrowScreen = viewportWidth < 760;
+  const isNarrowScreen = viewportWidth < 900;
   const [tab, setTab] = useState("Home");
   const [webPage, setWebPage] = useState("Home");
   const [ageGateStatus, setAgeGateStatus] = useState("checking");
