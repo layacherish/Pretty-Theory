@@ -913,16 +913,16 @@ export default function App() {
       </> : <>
         <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
-        {Platform.OS === "web" ? <View style={{flexDirection:"row",gap:8,marginBottom:10}}>
-          <select aria-label="Birth month" value={birthMonth} onChange={event=>{setBirthMonth(event.target.value);setAgeGateMessage("");}} style={{flex:1,minWidth:0,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
+        {Platform.OS === "web" ? <View style={{flexDirection:"row",flexWrap:"nowrap",alignItems:"stretch",gap:8,marginBottom:10,width:"100%",overflow:"visible"}}>
+          <select aria-label="Birth month" value={birthMonth} onChange={event=>{setBirthMonth(event.target.value);setAgeGateMessage("");}} style={{flex:1,minWidth:0,height:54,padding:"0 8px",borderWidth:1,borderStyle:"solid",borderColor:"#D8C8C4",borderRadius:12,backgroundColor:C.cream,color:C.ink,fontSize:14,appearance:"auto",WebkitAppearance:"menulist",pointerEvents:"auto",touchAction:"manipulation"}}>
             <option value="">Month</option>
             {["January","February","March","April","May","June","July","August","September","October","November","December"].map((name,index)=><option key={name} value={String(index+1)}>{name}</option>)}
           </select>
-          <select aria-label="Birth day" value={birthDay} onChange={event=>{setBirthDay(event.target.value);setAgeGateMessage("");}} style={{width:82,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
+          <select aria-label="Birth day" value={birthDay} onChange={event=>{setBirthDay(event.target.value);setAgeGateMessage("");}} style={{flexShrink:0,width:76,height:54,padding:"0 6px",borderWidth:1,borderStyle:"solid",borderColor:"#D8C8C4",borderRadius:12,backgroundColor:C.cream,color:C.ink,fontSize:14,appearance:"auto",WebkitAppearance:"menulist",pointerEvents:"auto",touchAction:"manipulation"}}>
             <option value="">Day</option>
             {Array.from({length:31},(_,index)=>index+1).map(day=><option key={day} value={String(day)}>{day}</option>)}
           </select>
-          <select aria-label="Birth year" value={birthYear} onChange={event=>{setBirthYear(event.target.value);setAgeGateMessage("");}} style={{width:104,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
+          <select aria-label="Birth year" value={birthYear} onChange={event=>{setBirthYear(event.target.value);setAgeGateMessage("");}} style={{flexShrink:0,width:96,height:54,padding:"0 6px",borderWidth:1,borderStyle:"solid",borderColor:"#D8C8C4",borderRadius:12,backgroundColor:C.cream,color:C.ink,fontSize:14,appearance:"auto",WebkitAppearance:"menulist",pointerEvents:"auto",touchAction:"manipulation"}}>
             <option value="">Year</option>
             {Array.from({length:new Date().getFullYear()-1899},(_,index)=>new Date().getFullYear()-index).map(year=><option key={year} value={String(year)}>{year}</option>)}
           </select>
