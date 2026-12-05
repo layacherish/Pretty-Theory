@@ -19,10 +19,11 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "Pretty Theory",
+      "name": "Pretty Theory | Beauty, Made Personal",
       "shortName": "Pretty Theory",
       "themeColor": "#451321",
-      "backgroundColor": "#FAF6F1"
+      "backgroundColor": "#FAF6F1",
+      "description": "Discover skincare routines, makeup tips, lash and brow care, body care, nail care, and affordable beauty recommendations with Pretty Theory."
     },
     "plugins": [
       [
@@ -34,6 +35,6 @@
       ]
     ],
     "newArchEnabled": true,
-    "description": "Pretty Theory is a beauty companion for approachable skincare, makeup, lashes, brows, hair, body care, and affordable beauty education."
+    "description": "Pretty Theory is your beauty companion for skincare, makeup, lashes, brows, body care, nails, affordable product guidance, and personalized beauty education."
   }
 }
