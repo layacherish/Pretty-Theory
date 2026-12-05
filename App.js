@@ -482,7 +482,7 @@ export default function App() {
           <View style={{marginTop:24}}>
             <Text style={w.sectionKicker}>YOUR FULL BEAUTY TOOLKIT</Text><Text style={w.sectionTitle}>Everything, neatly in one place.</Text>
             <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:14}}>
-              {["Skin Guide","Makeup","Makeup Map","Pretty Check","Feature Match","Lashes & Brows","Body Care","Nails","Beauty Playground","Product Guide","Event Edit","Membership"].map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:22,paddingVertical:10,paddingHorizontal:13}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{item}  ›</Text></Pressable>)}
+              {["Skin Guide","Makeup","Makeup Map","Feature Match","Lashes & Brows","Body Care","Nails","Beauty Playground","Product Guide","Event Edit","Membership"].map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:22,paddingVertical:10,paddingHorizontal:13}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{item}  ›</Text></Pressable>)}
             </View>
           </View>
         </View>
@@ -491,7 +491,7 @@ export default function App() {
         <Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Explore your beauty space.</Text><Text style={w.sectionLead}>A clean little directory for every feature — choose what you want to learn or do next.</Text>
         {[
           ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan"],
-          ["MAKEUP STUDIO","Makeup","Makeup Map","Pretty Check","Feature Match","Event Edit"],
+          ["MAKEUP STUDIO","Makeup","Makeup Map","Feature Match","Event Edit"],
           ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground"],
           ["COMMUNITY & MORE","Community","Mimi's Studio","Product Guide","Membership","About"]
         ].map(([heading,...items])=><View key={heading} style={{marginBottom:22}}><Text style={w.sectionKicker}>{heading}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}>{items.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,minWidth:isNarrowScreen?"46%":180,flexGrow:1}}><Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>{item}</Text><Text style={{fontSize:10,color:C.muted,marginTop:4}}>Explore feature  ↗</Text></Pressable>)}</View></View>)}
