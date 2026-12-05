@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
+import { createClient } from "@supabase/supabase-js";
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
   StyleSheet, StatusBar, Platform, useWindowDimensions
@@ -13,6 +14,12 @@ const C = {
   rose: "#B97882", ink: "#321B21", muted: "#806D70",
   white: "#FFFFFF", line: "#E8D9D5", gold: "#C6A16B"
 };
+
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "";
+const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+}) : null;
 
 const categories = ["Skin care", "Makeup", "Lashes", "Brows", "Body", "Nails"];
 const guides = [
@@ -53,6 +60,20 @@ export default function App() {
   const isNarrowScreen = viewportWidth < 900;
   const [tab, setTab] = useState("Home");
   const [webPage, setWebPage] = useState("Home");
+  const [authMode, setAuthMode] = useState("signup");
+  const [authUser, setAuthUser] = useState(null);
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
+  const [updatesName, setUpdatesName] = useState("");
+  const [updatesEmail, setUpdatesEmail] = useState("");
+  const [updatesConsent, setUpdatesConsent] = useState(false);
+  const [updatesBusy, setUpdatesBusy] = useState(false);
+  const [updatesNotice, setUpdatesNotice] = useState("");
+  const [demoView, setDemoView] = useState("overview");
   const [ageGateStatus, setAgeGateStatus] = useState("checking");
   const [birthDateEntry, setBirthDateEntry] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
@@ -155,6 +176,18 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [remindersEnabled, reminderTime]);
 
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) setAuthUser(data.session?.user || null);
+    }).catch(() => {});
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthUser(session?.user || null);
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
   const enableGlowReminder = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
       setReminderMessage("This browser doesn't support notifications. You can still visit your Glow Club anytime.");
@@ -167,6 +200,74 @@ export default function App() {
     } else {
       setReminderMessage("Notifications are off in your browser settings. Your Glow Club will still be here when you visit.");
     }
+  };
+
+  const authRedirectUrl = () => Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "https://prettytheory.me";
+
+  const handleAuthSubmit = async () => {
+    if (!supabase) { setAuthNotice("Account sign-up is not connected yet. Please try again soon."); return; }
+    const email = authEmail.trim().toLowerCase();
+    if (!email.includes("@") || !email.includes(".")) { setAuthNotice("Please enter a valid email address."); return; }
+    if (authPassword.length < 10) { setAuthNotice("Please use a password with at least 10 characters."); return; }
+    const phone = authPhone.trim();
+    const phoneAllowed = phone.split("").every(ch => "0123456789+(). -".includes(ch));
+    if (phone && (!phoneAllowed || phone.replace(/[^0-9]/g, "").length < 7)) { setAuthNotice("Please check the phone number, or leave it blank."); return; }
+    setAuthBusy(true); setAuthNotice("");
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email, password: authPassword,
+          options: {
+            emailRedirectTo: authRedirectUrl(),
+            data: { display_name: authName.trim() || "Beauty lover", phone_contact: phone || null }
+          }
+        });
+        if (error) throw error;
+        if (data.session) {
+          setAuthUser(data.user);
+          setAuthNotice("You're in! Your Pretty Theory account is ready. ♡");
+        } else {
+          setAuthNotice("Check your inbox for a confirmation link. Once you confirm your email, come back here to sign in. ♡");
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: authPassword });
+        if (error) throw error;
+        setAuthUser(data.user);
+        setAuthNotice("Welcome back, beauty! ♡");
+      }
+    } catch (error) {
+      setAuthNotice(error?.message || "We couldn't complete that request. Please try again.");
+    } finally { setAuthBusy(false); }
+  };
+
+  const handlePasswordReset = async () => {
+    if (!supabase || !authEmail.trim().includes("@")) { setAuthNotice("Enter your account email first, then tap forgot password."); return; }
+    setAuthBusy(true); setAuthNotice("");
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail.trim().toLowerCase(), { redirectTo: authRedirectUrl() });
+    setAuthNotice(error ? error.message : "If that email has an account, a password-reset link will arrive shortly.");
+    setAuthBusy(false);
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    setAuthNotice(error ? error.message : "You've signed out. See you soon! ♡");
+  };
+
+  const handleUpdatesSubmit = async () => {
+    if (!supabase) { setUpdatesNotice("The updates list is not connected yet. Please try again soon."); return; }
+    const email = updatesEmail.trim().toLowerCase();
+    if (!email.includes("@") || !email.includes(".")) { setUpdatesNotice("Please enter a valid email address."); return; }
+    if (!updatesConsent) { setUpdatesNotice("Please check the box to agree to receive email updates."); return; }
+    setUpdatesBusy(true); setUpdatesNotice("");
+    const { error } = await supabase.from("founding_members").insert({
+      email, first_name: updatesName.trim() || null, source: "website",
+      email_updates_opt_in: true, consent_at: new Date().toISOString()
+    });
+    if (error?.code === "23505") setUpdatesNotice("You're already on the list. We'll keep you posted! ♡");
+    else if (error) setUpdatesNotice("We couldn't add you just yet. Please try again in a little while.");
+    else { setUpdatesNotice("You're on the list! Watch your inbox for Pretty Theory updates. ♡"); setUpdatesName(""); setUpdatesEmail(""); setUpdatesConsent(false); }
+    setUpdatesBusy(false);
   };
 
   useEffect(() => {
