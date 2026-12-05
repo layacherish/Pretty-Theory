@@ -1243,7 +1243,7 @@ export default function App() {
   </View>;
 
   // The unlisted VIP invitation is an informational landing page; keep the 13+ age gate on the full site, but do not make invite recipients enter a birthday just to view the offer.
-  if (!isVipInviteRoute && ageGateStatus !== "allowed") return <AgeGateScreen />;
+  if (ageGateStatus !== "allowed") return <AgeGateScreen />;
   if (!isVipInviteRoute && !welcomeIntroSeen) return <WelcomeIntroScreen />;
   if (Platform.OS === "web") return <WebSite />;
   return <SafeAreaView style={s.safe}>
