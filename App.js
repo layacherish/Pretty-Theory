@@ -935,7 +935,7 @@ export default function App() {
               style: { width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14 }
             }, [React.createElement("option", {key:"", value:""}, "Year"), ...Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return React.createElement("option",{key:String(year),value:String(year)},String(year));})])}
           </View>
- : <TextInput
+        </View> : <TextInput
           value={birthDateEntry}
           onChangeText={v=>{const digits=v.replace(/\\D/g,"").slice(0,8);const formatted=digits.length>4?`${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`:digits.length>2?`${digits.slice(0,2)}/${digits.slice(2)}`:digits;setBirthDateEntry(formatted);setAgeGateMessage("");}}
           placeholder="MM/DD/YYYY"
