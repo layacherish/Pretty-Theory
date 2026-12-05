@@ -17,6 +17,7 @@
 - Posts and comments default to pending; members can see approved content, and staff policies exist for moderation.
 - The community-media storage bucket is private.
 - No Supabase Edge Functions were present during this review.
+- The unused public skin-analysis and shade-match API routes were removed in this branch to reduce the unauthenticated attack surface.
 - The current App.js does not connect the community UI to Supabase, so these database controls are not yet active in the user-facing community.
 
 ## Must complete before public launch
@@ -25,7 +26,7 @@
 2. **Attorney review:** have qualified counsel review the privacy notice, terms, age-screen design, COPPA audience classification, and Nevada consumer-health-data obligations. A 13+ intended audience does not by itself settle whether the service is treated as child-directed under COPPA.
 3. **Health-data consent:** before any skin profile or other information that may qualify as consumer health data is collected/shared, add clear affirmative consent and a separate, distinct sharing consent where required. Add withdrawal and deletion request flows.
 4. **AI transparency:** keep clear, just-in-time disclosure before sending photos and skin/product details to OpenAI; disclose ElevenLabs text-to-speech processing before voice generation. Confirm vendor settings, retention terms, and contracts.
-5. **API abuse controls:** add robust server-side rate limiting, payload limits, abuse monitoring, and cost caps to /api/product-check, /api/skin-analysis, /api/shade-match, and /api/mimi-voice. Do not rely on browser-only limits.
+5. **API abuse controls:** add robust server-side rate limiting, payload limits, abuse monitoring, and cost caps to the remaining active routes /api/product-check and /api/mimi-voice. The unused /api/skin-analysis and /api/shade-match routes were removed from this branch because the app did not call them and they had no authentication or rate limiting. Do not rely on browser-only limits.
 6. **Accounts and age controls:** when accounts are implemented, enforce the minimum age on the server before account creation or data collection; do not rely only on the local age screen.
 7. **Community moderation:** keep public posting disabled until authenticated accounts, safe upload validation, pre-publication moderation, durable report/block handling, moderator review queues, escalation, takedown, appeals, and audit logs are implemented and tested.
 8. **Teen protections:** keep DMs off; prevent sharing of precise location, school details, phone numbers, private contact information, and schedules; set teen profiles private by default if profiles are later enabled.
