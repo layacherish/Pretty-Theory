@@ -465,7 +465,7 @@ export default function App() {
     <Text style={web?w.sectionLead:s.body}>A beauty-only space to share looks, swap tips, learn from each other, and feel welcome — whether you post anonymously or with a profile.</Text>
     <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer kind of beauty social</Text><Text style={web?w.noteCopy:s.infoText}>No dating, sexual content, pressure, harassment, or requests for private photos. No direct messages at launch. Anonymous display names hide your name from other members, but the real service still needs secure accounts and privacy protections.</Text></View>
     <View style={web?w.guidePanel:s.profileCard}>
-      <Text style={web?w.guideHeading:s.eyebrow}>CREATE A BEAUTY POST</Text>
+      <Text style={web?w.guideHeading:s.eyebrow}>SHARE IN THE LOUNGE</Text>
       <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>{["Anonymous","Public profile"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
       <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginVertical:10}}>{["Makeup look","Tutorial","Product review","Skincare","Lashes & brows","Nails"].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
       <TextInput value={communityCaption} onChangeText={setCommunityCaption} placeholder="Share the products, steps, or tips behind your look…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
@@ -476,7 +476,7 @@ export default function App() {
       {communityNotice?<Text style={[web?w.guideCopy:s.actionDetail,{marginTop:12}]}>{communityNotice}</Text>:null}
       <Text style={web?w.guideCopy:s.infoText}>Preview only: posts stay in this open session and are not visible to other people.</Text>
     </View>
-    <Text style={web?w.sectionTitle:s.sectionTitle}>The beauty feed</Text>
+    <Text style={web?w.sectionTitle:s.sectionTitle}>The Lounge feed</Text>
     <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginVertical:12}}>{["For you","Makeup looks","Tutorials","Skincare"].map(v=><Pressable key={v} onPress={()=>setCommunityFilter(v)} style={[web?w.tag:s.pill,communityFilter===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityFilter===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
     {communityPosts.filter(p=>!blockedCreators.includes(p.identity)).filter(p=>communityFilter==="For you"||(communityFilter==="Makeup looks"?p.category==="Makeup look":communityFilter==="Tutorials"?p.category==="Tutorial":p.category==="Skincare")).map(post=><View key={post.id} style={web?w.topicCard:s.guideCard}>
       <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={web?w.topicNumber:s.guideCategory}>{post.identity==="Anonymous"?"♡ BEAUTY BESTIE · ANONYMOUS":"✦ YOUR BEAUTY PROFILE"}</Text><Text style={web?w.priceHint:s.actionDetail}>{post.category}</Text></View>
@@ -513,7 +513,7 @@ export default function App() {
         </ScrollView>
       </> : <>
         <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
-        <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item}</Text></Pressable>)}</View>
+        <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
         <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore beauty ↗</Text></Pressable>
       </>}
     </View>
