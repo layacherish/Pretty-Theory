@@ -74,8 +74,18 @@ export default function App() {
   const [updatesBusy, setUpdatesBusy] = useState(false);
   const [updatesNotice, setUpdatesNotice] = useState("");
   const [demoView, setDemoView] = useState("overview");
-  const [ageGateStatus, setAgeGateStatus] = useState("checking");
-  const [welcomeIntroSeen, setWelcomeIntroSeen] = useState(false);
+  const [ageGateStatus, setAgeGateStatus] = useState(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return "checking";
+    try {
+      const saved = window.localStorage.getItem("pretty-theory-age-gate-v1");
+      return saved === "allowed" || saved === "blocked" ? saved : "pending";
+    } catch (_) { return "pending"; }
+  });
+  const [welcomeIntroSeen, setWelcomeIntroSeen] = useState(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return false;
+    try { return window.localStorage.getItem("pretty-theory-welcome-seen-v1") === "yes"; }
+    catch (_) { return false; }
+  });
   const [birthDateEntry, setBirthDateEntry] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
   const [birthDay, setBirthDay] = useState("");
@@ -272,17 +282,22 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (Platform.OS === "web") return;
     let active = true;
     const loadAgeGate = async () => {
       try {
-        const saved = Platform.OS === "web"
-          ? window.localStorage.getItem("pretty-theory-age-gate-v1")
-          : await AsyncStorage.getItem("pretty-theory-age-gate-v1");
-        if (active) setAgeGateStatus(saved === "allowed" || saved === "blocked" ? saved : "pending");
-        const introSeen = Platform.OS === "web" ? window.localStorage.getItem("pretty-theory-welcome-seen-v1") : await AsyncStorage.getItem("pretty-theory-welcome-seen-v1");
-        if (active) setWelcomeIntroSeen(introSeen === "yes");
+        const [saved, introSeen] = await Promise.all([
+          AsyncStorage.getItem("pretty-theory-age-gate-v1"),
+          AsyncStorage.getItem("pretty-theory-welcome-seen-v1")
+        ]);
+        if (!active) return;
+        setAgeGateStatus(saved === "allowed" || saved === "blocked" ? saved : "pending");
+        setWelcomeIntroSeen(introSeen === "yes");
       } catch (_) {
-        if (active) setAgeGateStatus("pending");
+        if (active) {
+          setAgeGateStatus("pending");
+          setWelcomeIntroSeen(false);
+        }
       }
     };
     loadAgeGate();
