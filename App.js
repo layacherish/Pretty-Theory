@@ -459,8 +459,9 @@ export default function App() {
     setCommunityNotice("Saved in this preview on this device only. Public posting needs secure accounts, storage, and moderation first.");
   };
   const Community = ({web=false}) => <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
-    <Text style={web?w.sectionKicker:s.eyebrow}>PRETTY THEORY COMMUNITY</Text>
-    <Text style={web?w.sectionTitle:s.pageTitle}>Beauty looks better together.</Text>
+    <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text>
+    <Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text>
+    <Text style={web?w.sectionLead:s.body}>Beauty looks better together. Your beauty, your space, your community.</Text>
     <Text style={web?w.sectionLead:s.body}>A beauty-only space to share looks, swap tips, learn from each other, and feel welcome — whether you post anonymously or with a profile.</Text>
     <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer kind of beauty social</Text><Text style={web?w.noteCopy:s.infoText}>No dating, sexual content, pressure, harassment, or requests for private photos. No direct messages at launch. Anonymous display names hide your name from other members, but the real service still needs secure accounts and privacy protections.</Text></View>
     <View style={web?w.guidePanel:s.profileCard}>
@@ -508,7 +509,7 @@ export default function App() {
           <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore ↗</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={w.mobileNavScroll} contentContainerStyle={w.mobileNavContent}>
-          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item}</Text></Pressable>)}</View>
+          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
         </ScrollView>
       </> : <>
         <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
@@ -635,7 +636,7 @@ export default function App() {
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
     <Header/>
     <View style={{flex:1}}><Current/></View>
-    <View style={s.tabbar}>{nav.map(([name,icon])=><Pressable key={name} onPress={()=>go(name)} style={s.tab}><Text style={[s.tabIcon,tab===name&&s.tabSelected]}>{icon}</Text><Text style={[s.tabText,tab===name&&s.tabTextSelected]}>{name}</Text></Pressable>)}</View>
+    <View style={s.tabbar}>{nav.map(([name,icon])=><Pressable key={name} onPress={()=>go(name)} style={s.tab}><Text style={[s.tabIcon,tab===name&&s.tabSelected]}>{icon}</Text><Text style={[s.tabText,tab===name&&s.tabTextSelected]}>{name==="Community"?"Velvet Lounge":name}</Text></Pressable>)}</View>
     <View pointerEvents="none" style={w.mimiNativeGlobal}><MimiMascot size={48}/></View>
   </SafeAreaView>;
 }
