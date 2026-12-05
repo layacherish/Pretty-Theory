@@ -592,19 +592,7 @@ export default function App() {
       {webPage==="Mimi's Studio" && <View style={w.section}>
         <Text style={w.sectionKicker}>MEET MIMI · YOUR BEAUTY GUIDE</Text>
         <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={88}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR CALM BEAUTY COMPANION</Text></View></View><Text style={w.mimiBubble}>“Hey! Tell me what we're working on. I'll show you one little step at a time. No pressure, no complicated beauty words.”</Text></View>
-        <View style={w.guidePanel}>
-          <Text style={w.guideHeading}>MIMI'S RECORDED GUIDES</Text>
-          <Text style={w.topicCopy}>Play the recordings for each part of the Pretty Theory tour.</Text>
-          {[
-            ["Skin Rituals",require("./skin rituals.m4a")],
-            ["The Velvet Lounge",require("./Velvet lounge.m4a")],
-            ["Memberships",require("./Memberships.m4a")],
-            ["Closing message",require("./closing.m4a")]
-          ].map(([label,src])=><View key={src} style={w.productPick}>
-            <Text style={w.topicTitle}>{label}</Text>
-            {React.createElement("audio",{controls:true,preload:"none",src,style:{width:"100%",marginTop:8}})}
-          </View>)}
-        </View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Meet your beauty companion ♡</Text><Text style={w.noteCopy}>Choose a topic below and tap “Hear Mimi explain this step” whenever you'd like her to read it aloud. No recordings needed.</Text></View>
         <Text style={w.sectionTitle}>What are we learning today?</Text>
         <View style={w.tagWrap}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pressable key={item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}} style={[w.tag,mimiCategory===item&&w.selectedTag]}><Text style={[w.tagText,mimiCategory===item&&w.selectedTagText]}>{item}</Text></Pressable>)}</View>
         <View style={w.guidePanel}><Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · MINI LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><Pressable style={w.mimiBack} onPress={()=>speakMimi((mimiLessons[mimiCategory])[mimiStep][0]+". "+(mimiLessons[mimiCategory])[mimiStep][1])}><Text style={w.mimiBackText}>▶ Hear Mimi explain this step</Text></Pressable><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
