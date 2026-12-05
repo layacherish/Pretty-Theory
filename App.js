@@ -490,11 +490,11 @@ export default function App() {
   </ScrollView>;
 
   const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
-  const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap};
+  const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap,Community};
   const Current = screens[tab] || Home;
-  const nav = [["Home","⌂"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","♡"]];
+  const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home", "Explore", "Mimi's Studio", "Pretty Scan", "Skin Guide", "Skin Rituals", "Makeup", "Makeup Map", "Event Edit", "Beauty Playground", "Shade Match", "Feature Match", "Lashes & Brows", "Body Care", "Nails", "Product Guide", "Membership", "About"];
+  const webNav = ["Home", "Community", "Explore", "Mimi's Studio", "Pretty Scan", "Skin Guide", "Skin Rituals", "Makeup", "Makeup Map", "Event Edit", "Beauty Playground", "Shade Match", "Feature Match", "Lashes & Brows", "Body Care", "Nails", "Product Guide", "Membership", "About"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -518,6 +518,7 @@ export default function App() {
       </>}
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
+      {webPage==="Community" && <Community web/>}
       {webPage==="Home" && <>
         <View style={[w.hero,isNarrowScreen&&w.heroMobile]}>
           <View style={[w.heroCopy,isNarrowScreen&&w.heroCopyMobile]}>
