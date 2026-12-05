@@ -20,7 +20,9 @@
       "bundler": "metro",
       "output": "single",
       "name": "Pretty Theory",
-      "shortName": "Pretty Theory"
+      "shortName": "Pretty Theory",
+      "themeColor": "#451321",
+      "backgroundColor": "#FAF6F1"
     },
     "plugins": [
       [
@@ -31,6 +33,7 @@
         }
       ]
     ],
-    "newArchEnabled": true
+    "newArchEnabled": true,
+    "description": "Pretty Theory is a beauty companion for approachable skincare, makeup, lashes, brows, hair, body care, and affordable beauty education."
   }
 }
