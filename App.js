@@ -471,30 +471,60 @@ export default function App() {
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
       {webPage==="Community" && <Community web/>}
       {webPage==="Home" && <>
-        <View style={[w.hero,isNarrowScreen&&w.heroMobile]}>
-          <View style={[w.heroCopy,isNarrowScreen&&w.heroCopyMobile]}>
-            <Text style={w.kicker}>THE BEAUTY SPACE YOU'VE BEEN LOOKING FOR</Text>
-            <Text style={[w.heroTitle,isNarrowScreen&&w.heroTitleMobile]}>Beauty, but make it <Text style={{fontStyle:"italic",color:C.rose}}>make sense.</Text></Text>
-            <Text style={w.heroBody}>Skincare, makeup, lashes, brows, and affordable beauty finds — thoughtful guidance for every version of you.</Text>
-            <View style={w.heroActions}><Pressable style={w.primaryButton} onPress={()=>setWebPage("Explore")}><Text style={w.primaryButtonText}>Explore Pretty Theory →</Text></Pressable><Pressable style={w.secondaryButton} onPress={()=>setWebPage("Skin Guide")}><Text style={w.secondaryButtonText}>Start with skincare</Text></Pressable></View>
-            <Text style={w.heroFoot}>YOUR BEAUTY. YOUR BUDGET. YOUR WAY.</Text>
+        <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingTop:24}]}>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
+            <View><Text style={w.sectionKicker}>YOUR BEAUTY SPACE</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>The daily edit.</Text></View>
+            <Pressable onPress={()=>setWebPage("Profile")} style={{width:42,height:42,borderRadius:22,backgroundColor:C.blush,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:19,color:C.wine}}>♡</Text></Pressable>
           </View>
-          <View style={[w.heroArt,isNarrowScreen&&w.heroArtMobile]}>
-            <View style={[w.artOrb,isNarrowScreen&&w.artOrbMobile]}><Text style={w.artSpark}>✦</Text><Text style={w.artWord}>THE BEAUTY EDIT</Text><Text style={w.artScript}>feel good{ "\n" }in your skin</Text></View>
-            <View style={w.artCaption}><Text style={w.artCaptionText}>A LITTLE MORE YOU. A LOT MORE CONFIDENT.</Text></View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:15,paddingBottom:20}}>
+            {[["✦","Pretty Scan","Pretty Scan"],["M","Mimi's Studio","Mimi's Studio"],["♡","Velvet Lounge","Community"],["☼","Skin Rituals","Skin Rituals"],["💄","Makeup Map","Makeup Map"],["♛","Membership","Membership"]].map(([symbol,label,target])=><Pressable key={label} onPress={()=>setWebPage(target)} style={{alignItems:"center",width:76}}>
+              <View style={{width:62,height:62,borderRadius:34,borderWidth:2,borderColor:C.gold,backgroundColor:C.deep,alignItems:"center",justifyContent:"center",marginBottom:7}}><Text style={{fontSize:24,color:C.cream}}>{symbol}</Text></View>
+              <Text style={{fontSize:10,color:C.ink,fontWeight:"700",textAlign:"center"}}>{label}</Text>
+            </Pressable>)}
+          </ScrollView>
+          <View style={{backgroundColor:C.white,borderRadius:22,borderWidth:1,borderColor:C.line,padding:18,marginBottom:18}}>
+            <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:12}}><View style={{width:38,height:38,borderRadius:20,backgroundColor:C.deep,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>PT</Text></View><View style={{flex:1}}><Text style={{fontSize:13,color:C.ink,fontWeight:"800"}}>Pretty Theory</Text><Text style={{fontSize:10,color:C.muted}}>YOUR BEAUTY COMMUNITY & EDIT</Text></View><Text style={{color:C.rose,fontSize:19}}>✦</Text></View>
+            <Text style={{fontSize:25,lineHeight:31,color:C.wine,fontFamily:"Georgia",marginBottom:8}}>Beauty that feels like you.</Text>
+            <Text style={{fontSize:13,lineHeight:20,color:C.muted,marginBottom:15}}>Your skincare, makeup, tutorials, product finds, and beauty people — all in one place.</Text>
+            <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
+              <Pressable style={w.primaryButton} onPress={()=>setWebPage("Explore")}><Text style={w.primaryButtonText}>Explore the app →</Text></Pressable>
+              <Pressable style={w.secondaryButton} onPress={()=>setWebPage("Community")}><Text style={w.secondaryButtonText}>Visit the Lounge</Text></Pressable>
+            </View>
+          </View>
+          <Text style={w.sectionKicker}>PICK UP WHERE YOU LEFT OFF</Text>
+          <View style={w.cardGrid}>
+            {[
+              ["PRETTY SCAN","Understand your skin","Get a guided skin profile and budget-aware routine.","Pretty Scan","✧"],
+              ["MIMI'S STUDIO","Learn it step by step","Beauty lessons with your beauty buddy, Mimi.","Mimi's Studio","M"],
+              ["MAKEUP","Find your signature look","Shade matching, face placement, and event-ready tutorials.","Makeup","💄"],
+              ["SKIN RITUALS","Make time for your routine","Gentle daily and weekly skin-care rituals.","Skin Rituals","☼"]
+            ].map(([eyebrow,title,copy,target,mark])=><Pressable key={title} style={w.topicCard} onPress={()=>setWebPage(target)}>
+              <Text style={w.topicNumber}>{mark}  /  {eyebrow}</Text><Text style={w.topicTitle}>{title}</Text><Text style={w.topicCopy}>{copy}</Text><Text style={w.textLink}>Open feature ↗</Text>
+            </Pressable>)}
+          </View>
+          <View style={{backgroundColor:C.deep,borderRadius:20,padding:20,marginTop:20}}>
+            <Text style={{fontSize:9,letterSpacing:2,color:"#EAD9D7",fontWeight:"800",marginBottom:8}}>THE VELVET LOUNGE</Text>
+            <Text style={{fontSize:25,lineHeight:30,color:C.cream,fontFamily:"Georgia",marginBottom:8}}>Your beauty people are here.</Text>
+            <Text style={{fontSize:13,lineHeight:20,color:"#EAD9D7",marginBottom:15}}>Share makeup looks, tutorials, and product finds. Choose a public profile or post anonymously.</Text>
+            <Pressable onPress={()=>setWebPage("Community")} style={{backgroundColor:C.blush,borderRadius:22,paddingVertical:12,paddingHorizontal:16,alignSelf:"flex-start"}}><Text style={{fontSize:12,color:C.deep,fontWeight:"800"}}>Enter The Velvet Lounge →</Text></Pressable>
+          </View>
+          <View style={{marginTop:24}}>
+            <Text style={w.sectionKicker}>YOUR FULL BEAUTY TOOLKIT</Text><Text style={w.sectionTitle}>Everything, neatly in one place.</Text>
+            <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:14}}>
+              {["Skin Guide","Makeup","Makeup Map","Shade Match","Feature Match","Lashes & Brows","Body Care","Nails","Beauty Playground","Product Guide","Event Edit","Membership"].map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:22,paddingVertical:10,paddingHorizontal:13}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{item}  ›</Text></Pressable>)}
+            </View>
           </View>
         </View>
-        <View style={w.quoteStrip}><Text style={w.quoteMark}>“</Text><Text style={w.quoteText}>You do not need to change to be worthy of feeling beautiful.</Text><Text style={w.quoteCredit}>A LITTLE REMINDER FROM PRETTY THEORY ✦</Text></View>
-        <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>A NOTE TO EVERY GIRL</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>A little confidence, every day.</Text><View style={w.cardGrid}>{["You are allowed to take up space and feel beautiful exactly as you are.","Your worth was never measured by a mirror, a number, or someone else's opinion.","Let beauty be your playtime, not your pressure."].map((quote,i)=><View key={quote} style={w.quoteCard}><Text style={w.quoteCardMark}>✦ 0{i+1}</Text><Text style={w.quoteCardText}>“{quote}”</Text><Text style={w.quoteCardCredit}>PRETTY THEORY REMINDER</Text></View>)}</View></View>
-        <View style={w.introBand}><Text style={w.introBandText}>LESS GUESSWORK. MORE GOOD BEAUTY DAYS.</Text><Text style={w.introBandSub}>A beauty resource made to help you learn before you buy.</Text></View>
-        <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>EXPLORE YOUR BEAUTY</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>A little bit of everything.</Text><Text style={w.sectionLead}>The beauty topics you love, gathered in one thoughtful space.</Text>
-          <View style={w.cardGrid}>{webCards.map((card,i)=><Pressable key={card.title} style={w.topicCard} onPress={()=>setWebPage(i===0?"Skin Guide":i===1?"Makeup":"Lashes & Brows")}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.textLink}>Explore the edit ↗</Text></Pressable>)}</View>
-        </View>
-        <View style={[w.featureBand,isNarrowScreen&&w.featureBandMobile]}><View style={w.featureText}><Text style={w.sectionKicker}>PRETTY SCAN</Text><Text style={w.featureTitle}>Get a closer look at your skin, then build a routine that fits.</Text><Text style={w.featureCopy}>Answer a guided skin questionnaire, add an optional photo for visible surface observations, and get budget-aware product guidance. It's educational support, not a medical diagnosis.</Text><Pressable style={w.lightButtonWeb} onPress={()=>setWebPage("Pretty Scan")}><Text style={w.lightButtonWebText}>Start Pretty Scan →</Text></Pressable></View><View style={w.featureSeal}><Text style={w.sealStar}>✧</Text><Text style={w.sealText}>YOUR{ "\n"}SKIN{ "\n"}STORY</Text></View></View>
-        <View style={w.section}><Text style={w.sectionKicker}>BEAUTY ON A BUDGET</Text><Text style={w.sectionTitle}>Good care doesn't have to cost a lot.</Text><Text style={w.sectionLead}>Learn what to look for in everyday essentials before spending your money.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Product Guide")}><Text style={w.primaryButtonText}>Browse the product guide →</Text></Pressable></View>
-        <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY PLANNER</Text><Text style={w.sectionTitle}>Your next look starts here.</Text><Text style={w.sectionLead}>Build a beauty plan for a festival, concert, date night, wedding, or any mood.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Event Edit")}><Text style={w.primaryButtonText}>Explore the Event Edit →</Text></Pressable></View><View style={[w.appTease,isNarrowScreen&&w.appTeaseMobile]}><Text style={w.sectionKicker}>A LITTLE SOMETHING MORE</Text><Text style={w.appTitle}>Pretty Theory is going places.</Text><Text style={w.appCopy}>We're building toward an app experience for iPhone and Android. Follow along for launch updates — the website is just the beginning.</Text><Text style={w.comingSoon}>APP EXPERIENCE · COMING SOON</Text></View>
       </>}
-      {webPage==="Explore" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={w.sectionTitle}>Explore beauty, your way.</Text><Text style={w.sectionLead}>Choose a topic and start with the basics. We're growing this library with practical, approachable guides.</Text><View style={w.cardGrid}>{[...webCards,{eyebrow:"BODY CARE",title:"Everyday body care",copy:"Simple, gentle routines for comfortable skin."},{eyebrow:"NAILS",title:"A little care goes a long way",copy:"At-home nail care basics and ways to keep things neat."},{eyebrow:"BEAUTY BASICS",title:"Learn before you shop",copy:"Understand product types, labels, and the role of common ingredients."}].map((card,i)=>{const target=i===0?"Skin Guide":i===1?"Makeup":i===2?"Lashes & Brows":i===3?"Body Care":i===4?"Nails":"Product Guide";return <Pressable key={card.title} style={w.topicCard} onPress={()=>setWebPage(target)}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.textLink}>Explore this guide ↗</Text></Pressable>})}</View></View>}
+      {webPage==="Explore" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Explore your beauty space.</Text><Text style={w.sectionLead}>A clean little directory for every feature — choose what you want to learn or do next.</Text>
+        {[
+          ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan"],
+          ["MAKEUP STUDIO","Makeup","Makeup Map","Shade Match","Feature Match","Event Edit"],
+          ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground"],
+          ["COMMUNITY & MORE","Community","Mimi's Studio","Product Guide","Membership","About"]
+        ].map(([heading,...items])=><View key={heading} style={{marginBottom:22}}><Text style={w.sectionKicker}>{heading}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}>{items.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,minWidth:isNarrowScreen?"46%":180,flexGrow:1}}><Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>{item}</Text><Text style={{fontSize:10,color:C.muted,marginTop:4}}>Explore feature  ↗</Text></Pressable>)}</View></View>)}
+      </View>}
       {webPage==="Pretty Scan" && <View style={w.section}>
         <Text style={w.sectionKicker}>PRETTY SCAN · GUIDED SKIN PROFILE</Text><Text style={w.sectionTitle}>Let's get to know your skin.</Text><Text style={w.sectionLead}>Answer the questions about how your skin behaves. The result is a practical skin-type estimate, not a medical diagnosis. You do not need to upload a photo to get your skin profile.</Text>
         <View style={[w.guidePanel,isNarrowScreen&&w.guidePanelMobile]}>
