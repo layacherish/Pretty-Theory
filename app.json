@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Pretty Theory",
+    "slug": "pretty-theory",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#451321"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#451321"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
