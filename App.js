@@ -183,7 +183,7 @@ export default function App() {
   })();
 
   const go = name => { setTab(name); setSearch(""); };
-  const MimiMascot = ({size=64}) => Platform.OS === "web" ? <Image source={require("./IMG_3428.jpeg")} style={{width:size,height:size*1.2,resizeMode:"contain"}} /> :  <View style={[w.mimiOrb,{width:size,height:size*1.02,borderRadius:size*.43}]}><View style={[w.mimiOrbShine,{width:size*.25,height:size*.11,borderRadius:size*.1,top:size*.14,left:size*.19}]}/><View style={[w.mimiOrbFace,{width:size*.57,height:size*.43,borderRadius:size*.3,top:size*.3}]}><View style={w.mimiOrbEyes}><View style={w.mimiOrbEye}/><View style={w.mimiOrbEye}/></View><View style={w.mimiOrbSmile}/></View><View style={[w.mimiOrbBadge,{width:size*.23,height:size*.23,borderRadius:size*.12}]}><Text style={{color:C.cream,fontSize:size*.13}}>✦</Text></View><View style={[w.mimiOrbFoot,{left:size*.17}]}/><View style={[w.mimiOrbFoot,{right:size*.17}]}/></View>;
+  const MimiMascot = ({size=64}) => Platform.OS === "web" ? <View style={{width:size,height:size*1.2,overflow:"hidden",borderRadius:Math.max(12,size*.22),backgroundColor:C.cream,alignItems:"center",justifyContent:"center"}}><Image source={require("./IMG_3428.jpeg")} style={{width:size*1.72,height:size*1.72,resizeMode:"cover"}} /></View> :  <View style={[w.mimiOrb,{width:size,height:size*1.02,borderRadius:size*.43}]}><View style={[w.mimiOrbShine,{width:size*.25,height:size*.11,borderRadius:size*.1,top:size*.14,left:size*.19}]}/><View style={[w.mimiOrbFace,{width:size*.57,height:size*.43,borderRadius:size*.3,top:size*.3}]}><View style={w.mimiOrbEyes}><View style={w.mimiOrbEye}/><View style={w.mimiOrbEye}/></View><View style={w.mimiOrbSmile}/></View><View style={[w.mimiOrbBadge,{width:size*.23,height:size*.23,borderRadius:size*.12}]}><Text style={{color:C.cream,fontSize:size*.13}}>✦</Text></View><View style={[w.mimiOrbFoot,{left:size*.17}]}/><View style={[w.mimiOrbFoot,{right:size*.17}]}/></View>;
 
   const Header = () => <View style={s.topbar}>
     <View><Text style={s.brand}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={s.tagline}>BEAUTY, MADE PERSONAL</Text></View>
@@ -209,6 +209,21 @@ export default function App() {
   const speakMimi = async (message) => {
     try {
       await Speech.stop();
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        if (mimiAudioPlayer) { mimiAudioPlayer.pause(); mimiAudioPlayer = null; }
+        const response = await fetch("/api/mimi-voice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: String(message || "").slice(0, 3000) })
+        });
+        if (!response.ok) throw new Error("Mimi's AI voice is not connected yet.");
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+        mimiAudioPlayer = new Audio(audioUrl);
+        mimiAudioPlayer.onended = () => { URL.revokeObjectURL(audioUrl); mimiAudioPlayer = null; };
+        await mimiAudioPlayer.play();
+        return;
+      }
       const voices = await Speech.getAvailableVoicesAsync();
       const englishVoices = voices.filter(v => /^en(-|$)/i.test(v.language || ""));
       const preferredNames = ["samantha","ava","jenny","aria","zoe","allison","susan","karen","google us english","microsoft aria","microsoft jenny"];
@@ -217,14 +232,7 @@ export default function App() {
         || englishVoices.find(v => (v.name || "").toLowerCase().includes("female"))
         || englishVoices.find(v => v.language === "en-US")
         || englishVoices[0];
-      Speech.speak(message, {
-        language: "en-US",
-        voice: preferred?.identifier,
-        rate: 0.91,
-        pitch: 1.04,
-        volume: 0.95,
-        useApplicationAudioSession: false
-      });
+      Speech.speak(message, { language:"en-US", voice:preferred?.identifier, rate:0.91, pitch:1.04, volume:0.95, useApplicationAudioSession:false });
     } catch (_) {
       Speech.speak(message, {language:"en-US",rate:0.92,pitch:1.03,volume:0.95});
     }
@@ -592,7 +600,7 @@ export default function App() {
       {webPage==="Mimi's Studio" && <View style={w.section}>
         <Text style={w.sectionKicker}>MEET MIMI · YOUR BEAUTY GUIDE</Text>
         <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={88}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR CALM BEAUTY COMPANION</Text></View></View><Text style={w.mimiBubble}>“Hey! Tell me what we're working on. I'll show you one little step at a time. No pressure, no complicated beauty words.”</Text></View>
-        <View style={w.notePanel}><Text style={w.noteTitle}>Meet your beauty companion ♡</Text><Text style={w.noteCopy}>Choose a topic below and tap “Hear Mimi explain this step” whenever you'd like her to read it aloud. No recordings needed.</Text></View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Meet your beauty companion ♡</Text><Text style={w.noteCopy}>Choose a topic below and tap “Hear Mimi explain this step” whenever you'd like her to read it aloud. No recordings needed. Mimi’s voice is AI-generated.</Text></View>
         <Text style={w.sectionTitle}>What are we learning today?</Text>
         <View style={w.tagWrap}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pressable key={item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}} style={[w.tag,mimiCategory===item&&w.selectedTag]}><Text style={[w.tagText,mimiCategory===item&&w.selectedTagText]}>{item}</Text></Pressable>)}</View>
         <View style={w.guidePanel}><Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · MINI LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><Pressable style={w.mimiBack} onPress={()=>speakMimi((mimiLessons[mimiCategory])[mimiStep][0]+". "+(mimiLessons[mimiCategory])[mimiStep][1])}><Text style={w.mimiBackText}>▶ Hear Mimi explain this step</Text></Pressable><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
