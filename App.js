@@ -284,7 +284,11 @@ export default function App() {
         || englishVoices.find(v => v.language === "en-US")
         || englishVoices[0];
       Speech.speak(message, { language:"en-US", voice:preferred?.identifier, rate:0.91, pitch:1.04, volume:0.95, useApplicationAudioSession:false });
-    } catch (_) {
+    } catch (error) {
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        window.alert("Mimi's studio voice couldn't load. Please try again in a moment.");
+        return;
+      }
       Speech.speak(message, {language:"en-US",rate:0.92,pitch:1.03,volume:0.95});
     }
   };
