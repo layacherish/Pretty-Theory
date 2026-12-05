@@ -916,16 +916,25 @@ export default function App() {
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
         {Platform.OS === "web" ? <View style={{width:"100%",marginBottom:10}}>
           <View style={{flexDirection:"row",alignItems:"stretch",gap:8,width:"100%"}}>
-            {[
-              {key:"month",label:"Month",value:birthMonth ? ["January","February","March","April","May","June","July","August","September","October","November","December"][Number(birthMonth)-1] : "Month",width:0,flex:1},
-              {key:"day",label:"Day",value:birthDay || "Day",width:76},
-              {key:"year",label:"Year",value:birthYear || "Year",width:96}
-            ].map(field=><Pressable key={field.key} accessibilityRole="button" accessibilityLabel={field.label+" of birth"} onPress={()=>setAgePickerOpen(agePickerOpen===field.key?"":field.key)} style={{flex:field.flex||0,width:field.width||undefined,minWidth:0,height:54,paddingHorizontal:8,borderWidth:1,borderColor:"#D8C8C4",borderRadius:12,backgroundColor:C.cream,alignItems:"center",justifyContent:"center",flexDirection:"row"}}>
-              <Text numberOfLines={1} style={{color:(field.key==="month"?birthMonth:field.key==="day"?birthDay:birthYear)?C.ink:"#8F7D7D",fontSize:14,flex:1,textAlign:"center"}}>{field.value}</Text>
-              <Text style={{color:C.rose,fontSize:12,marginLeft:3}}>▾</Text>
-            </Pressable>)}
+            {React.createElement("select", {
+              value: birthMonth,
+              "aria-label": "Birth month",
+              onChange: event => { setBirthMonth(event.target.value); setAgeGateMessage(""); },
+              style: { flex: 1, minWidth: 0, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthMonth ? C.ink : "#8F7D7D", fontSize: 14 }
+            }, [React.createElement("option", {key:"", value:""}, "Month"), ...["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},label))])}
+            {React.createElement("select", {
+              value: birthDay,
+              "aria-label": "Birth day",
+              onChange: event => { setBirthDay(event.target.value); setAgeGateMessage(""); },
+              style: { width: 76, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthDay ? C.ink : "#8F7D7D", fontSize: 14 }
+            }, [React.createElement("option", {key:"", value:""}, "Day"), ...Array.from({length:31},(_,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},String(index+1)))])}
+            {React.createElement("select", {
+              value: birthYear,
+              "aria-label": "Birth year",
+              onChange: event => { setBirthYear(event.target.value); setAgeGateMessage(""); },
+              style: { width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14 }
+            }, [React.createElement("option", {key:"", value:""}, "Year"), ...Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return React.createElement("option",{key:String(year),value:String(year)},String(year));})])}
           </View>
-
         </View> : <TextInput
           value={birthDateEntry}
           onChangeText={v=>{const digits=v.replace(/\\D/g,"").slice(0,8);const formatted=digits.length>4?`${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`:digits.length>2?`${digits.slice(0,2)}/${digits.slice(2)}`:digits;setBirthDateEntry(formatted);setAgeGateMessage("");}}
@@ -934,8 +943,7 @@ export default function App() {
           keyboardType="number-pad"
           maxLength={10}
           style={{backgroundColor:C.cream,color:C.ink,borderRadius:12,padding:16,fontSize:18,minHeight:54,width:"100%",marginBottom:10}}
-        />}
-        {ageGateMessage ? <Text style={{color:"#FFD8D8",fontSize:12,marginBottom:10}}>{ageGateMessage}</Text> : null}
+        />}        {ageGateMessage ? <Text style={{color:"#FFD8D8",fontSize:12,marginBottom:10}}>{ageGateMessage}</Text> : null}
         <Pressable onPress={submitAgeGate} style={{backgroundColor:C.gold,borderRadius:12,padding:14,alignItems:"center"}}>
           <Text style={{color:C.deep,fontWeight:"800",fontSize:14}}>Continue</Text>
         </Pressable>
@@ -943,27 +951,7 @@ export default function App() {
       </>}
     </View>
     </ScrollView>
-    <Modal visible={!!agePickerOpen} transparent animationType="fade" onRequestClose={()=>setAgePickerOpen("")}>
-      <View style={{flex:1,backgroundColor:"rgba(35,12,20,0.58)",justifyContent:"center",alignItems:"center",padding:22}}>
-        <Pressable onPress={()=>setAgePickerOpen("")} style={{position:"absolute",top:0,bottom:0,left:0,right:0}} />
-        <View style={{width:"100%",maxWidth:360,maxHeight:"72%",backgroundColor:C.cream,borderRadius:20,padding:16,borderWidth:1,borderColor:"#D8C8C4"}}>
-          <Text style={{fontSize:19,fontFamily:"Georgia",color:C.deep,textAlign:"center",marginBottom:12}}>Select {agePickerOpen}</Text>
-          <ScrollView keyboardShouldPersistTaps="always">
-            {(agePickerOpen==="month"
-              ? ["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>({label,value:String(index+1)}))
-              : agePickerOpen==="day"
-                ? Array.from({length:31},(_,index)=>({label:String(index+1),value:String(index+1)}))
-                : Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return {label:String(year),value:String(year)} })
-            ).map(option=><Pressable key={option.value} onPress={()=>{if(agePickerOpen==="month")setBirthMonth(option.value);else if(agePickerOpen==="day")setBirthDay(option.value);else setBirthYear(option.value);setAgePickerOpen("");setAgeGateMessage("");}} style={{minHeight:46,justifyContent:"center",paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#EFE5E1"}}>
-              <Text style={{color:C.ink,fontSize:16,textAlign:"center"}}>{option.label}</Text>
-            </Pressable>)}
-          </ScrollView>
-          <Pressable onPress={()=>setAgePickerOpen("")} style={{marginTop:10,padding:12,alignItems:"center",backgroundColor:C.deep,borderRadius:12}}>
-            <Text style={{color:C.cream,fontWeight:"700"}}>Close</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
+
   </SafeAreaView>;
 
   const WebSite = () => <View style={w.site}>
