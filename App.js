@@ -914,20 +914,28 @@ export default function App() {
       </> : <>
         <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
-        {Platform.OS === "web" ? <View style={{flexDirection:"row",gap:8,marginBottom:10}}>
-          <select aria-label="Birth month" value={birthMonth} onChange={event=>{setBirthMonth(event.target.value);setAgeGateMessage("");}} style={{flex:1,minWidth:0,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
-            <option value="">Month</option>
-            {["January","February","March","April","May","June","July","August","September","October","November","December"].map((name,index)=><option key={name} value={String(index+1)}>{name}</option>)}
-          </select>
-          <select aria-label="Birth day" value={birthDay} onChange={event=>{setBirthDay(event.target.value);setAgeGateMessage("");}} style={{width:82,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
-            <option value="">Day</option>
-            {Array.from({length:31},(_,index)=>index+1).map(day=><option key={day} value={String(day)}>{day}</option>)}
-          </select>
-          <select aria-label="Birth year" value={birthYear} onChange={event=>{setBirthYear(event.target.value);setAgeGateMessage("");}} style={{width:104,height:54,padding:10,borderRadius:12,border:"1px solid #D8C8C4",backgroundColor:C.cream,color:C.ink,fontSize:15}}>
-            <option value="">Year</option>
-            {Array.from({length:new Date().getFullYear()-1899},(_,index)=>new Date().getFullYear()-index).map(year=><option key={year} value={String(year)}>{year}</option>)}
-          </select>
-        </View> : <TextInput
+        {Platform.OS === "web" ? <View style={{width:"100%",marginBottom:10}}>
+          <View style={{flexDirection:"row",alignItems:"stretch",gap:8,width:"100%"}}>
+            {React.createElement("select", {
+              value: birthMonth,
+              "aria-label": "Birth month",
+              onChange: event => { setBirthMonth(event.target.value); setAgeGateMessage(""); },
+              style: { flex: 1, minWidth: 0, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthMonth ? C.ink : "#8F7D7D", fontSize: 14 }
+            }, [React.createElement("option", {key:"", value:""}, "Month"), ...["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},label))])}
+            {React.createElement("select", {
+              value: birthDay,
+              "aria-label": "Birth day",
+              onChange: event => { setBirthDay(event.target.value); setAgeGateMessage(""); },
+              style: { width: 76, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthDay ? C.ink : "#8F7D7D", fontSize: 14 }
+            }, [React.createElement("option", {key:"", value:""}, "Day"), ...Array.from({length:31},(_,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},String(index+1)))])}
+            {React.createElement("select", {
+              value: birthYear,
+              "aria-label": "Birth year",
+              onChange: event => { setBirthYear(event.target.value); setAgeGateMessage(""); },
+              style: { width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14 }
+            }, [React.createElement("option", {key:"", value:""}, "Year"), ...Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return React.createElement("option",{key:String(year),value:String(year)},String(year));})])}
+          </View>
+ : <TextInput
           value={birthDateEntry}
           onChangeText={v=>{const digits=v.replace(/\\D/g,"").slice(0,8);const formatted=digits.length>4?`${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`:digits.length>2?`${digits.slice(0,2)}/${digits.slice(2)}`:digits;setBirthDateEntry(formatted);setAgeGateMessage("");}}
           placeholder="MM/DD/YYYY"
