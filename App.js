@@ -55,6 +55,7 @@ export default function App() {
   const [saved, setSaved] = useState([]);
   const [undertone, setUndertone] = useState("Not sure");
   const [routineDone, setRoutineDone] = useState([]);
+  const [premiumInfo, setPremiumInfo] = useState(false);
 
   const toggle = (value, list, setter) => setter(list.includes(value) ? list.filter(x => x !== value) : [...list, value]);
   const filteredGuides = useMemo(() => guides.filter(g => g.category === category && (g.title.toLowerCase().includes(search.toLowerCase()) || g.detail.toLowerCase().includes(search.toLowerCase()))), [category, search]);
@@ -89,6 +90,7 @@ export default function App() {
     <SectionTitle right={<Text style={s.smallLink} onPress={() => go("Routine")}>View routine →</Text>}>Your daily routine</SectionTitle>
     <ActionCard icon="☀" title="Morning essentials" detail="Cleanse · Moisturize · SPF" onPress={() => go("Routine")} />
     <ActionCard icon="☾" title="Evening reset" detail="Cleanse · Treat · Moisturize" onPress={() => go("Routine")} light />
+    <Pressable onPress={() => go("Premium")} style={s.premiumBanner}><Text style={s.premiumBadge}>PRETTY THEORY PLUS</Text><Text style={s.premiumTitle}>A little more pretty.</Text><Text style={s.premiumDesc}>Explore what comes with Premium membership.</Text><Text style={s.premiumLink}>Discover Premium  →</Text></Pressable>
     <SectionTitle>Beauty picks on a budget</SectionTitle>
     <View style={s.productFeature}><Text style={s.featureEyebrow}>SMART BEAUTY STARTS HERE</Text><Text style={s.featureTitle}>Good care doesn't have to cost a lot.</Text><Text style={s.featureBody}>Explore ingredient basics and affordable routine staples before you shop.</Text><Pressable style={s.darkButton} onPress={() => go("Products")}><Text style={s.darkButtonText}>Browse product guide  →</Text></Pressable></View>
   </ScrollView>;
@@ -144,9 +146,11 @@ export default function App() {
 
   const Makeup = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>MAKEUP STUDIO</Text><Text style={s.pageTitle}>Find your{"\n"}finish.</Text><Text style={s.body}>Learn your undertone before comparing foundation and concealer shades. Shade matching works best in natural daylight.</Text><Text style={s.question}>Which undertone sounds closest?</Text>{["Warm","Cool","Neutral","Not sure"].map(v=><Pill key={v} label={v} active={undertone===v} onPress={()=>setUndertone(v)}/>)}<View style={s.resultCard}><Text style={s.resultTitle}>Your selection</Text><Text style={s.resultValue}>{undertone}</Text><Text style={s.actionDetail}>{undertone==="Not sure"?"Compare how gold and silver jewelry look in daylight, and check the color of your skin at your jawline.":"Use this as a starting point when comparing shade descriptions; always test the shade on your jawline if possible."}</Text></View><SectionTitle>Explore makeup</SectionTitle>{["Foundation shade matching","Concealer basics","Everyday makeup routine","Brush and tool guide"].map(v=><ActionCard key={v} icon="💄" title={v} detail="A simple guide in the beauty library." onPress={()=>{setCategory("Makeup");go("Library");}}/>)}</ScrollView>;
 
-  const Profile = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR SPACE</Text><Text style={s.pageTitle}>Your beauty{"\n"}profile.</Text><View style={s.profileCard}><Text style={{fontSize:38,color:C.rose}}>♡</Text><Text style={s.resultTitle}>Pretty Theory member</Text><Text style={s.actionDetail}>Your routines and saved guides stay here on this device during this preview.</Text></View><SectionTitle>Saved by you</SectionTitle>{saved.length?saved.map(v=><View key={v} style={s.guideCard}><Text style={s.guideTitle}>{v}</Text><Pressable onPress={()=>toggleSaved(v)}><Text style={s.smallLink}>Remove saved item</Text></Pressable></View>):<Text style={s.body}>You haven't saved anything yet. Tap the heart on a guide or product to keep it here.</Text>}<ActionCard icon="✧" title="Your skin profile" detail="Review your skin questionnaire." onPress={()=>{setScanStep(0);go("Scan");}}/><ActionCard icon="☼" title="Your routine" detail="Check off your daily essentials." onPress={()=>go("Routine")}/><View style={s.infoBox}><Text style={s.infoText}>Preview version: account sign-in, cloud sync, photo-based analysis, and subscriptions are not connected yet.</Text></View></ScrollView>;
+  const Premium = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>PRETTY THEORY PLUS</Text><Text style={s.pageTitle}>Your beauty,{"\\n"}with a little extra.</Text><Text style={s.body}>A future membership for deeper beauty guidance, saved routines, and a more personal beauty space.</Text><View style={s.premiumPaywall}><Text style={s.premiumBadge}>THE PLUS MEMBERSHIP</Text><Text style={s.paywallPrice}>$4.99<Text style={s.paywallMonth}> / month</Text></Text><Text style={s.paywallSub}>Planned membership price · not currently available for purchase</Text>{["Expanded beauty guides and routines","More personalized routine planning","Save and organize your beauty favorites","Future AI-assisted skin insights when available"].map(v=><View key={v} style={s.benefitRow}><Text style={s.benefitCheck}>✦</Text><Text style={s.benefitText}>{v}</Text></View>)}<Pressable style={s.darkButton} onPress={()=>setPremiumInfo(true)}><Text style={s.darkButtonText}>Notify me when Premium launches</Text></Pressable><Text style={s.paywallFoot}>No payment is taken in this preview. Subscription checkout is not connected yet.</Text></View>{premiumInfo&&<View style={s.infoBox}><Text style={s.infoText}>Thanks for your interest! A real waitlist needs a secure sign-up service. For now, this preview only records your interest on this screen.</Text></View>}<SectionTitle>Free, always useful</SectionTitle><Text style={s.body}>The core beauty library, basic skin questionnaire, and starter routine are designed to remain available without a subscription.</Text><SectionTitle>How Pretty Theory can earn</SectionTitle><ActionCard icon="♡" title="Premium memberships" detail="Recurring revenue after billing is connected." onPress={()=>setPremiumInfo(true)}/><ActionCard icon="🛍" title="Affiliate product links" detail="Earn commissions on qualifying purchases after joining partner programs." onPress={()=>go("Products")}/><ActionCard icon="✧" title="Future brand partnerships" detail="Sponsored placements must be clearly labeled." onPress={()=>setPremiumInfo(true)}/></ScrollView>;
 
-  const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile};
+  const Profile = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR SPACE</Text><Text style={s.pageTitle}>Your beauty{"\n"}profile.</Text><View style={s.profileCard}><Text style={{fontSize:38,color:C.rose}}>♡</Text><Text style={s.resultTitle}>Pretty Theory member</Text><Text style={s.actionDetail}>Your routines and saved guides stay here on this device during this preview.</Text></View><Pressable onPress={()=>go("Premium")} style={s.premiumBanner}><Text style={s.premiumBadge}>PRETTY THEORY PLUS</Text><Text style={s.premiumTitle}>Explore membership</Text><Text style={s.premiumDesc}>See the planned benefits and launch price.</Text></Pressable><SectionTitle>Saved by you</SectionTitle>{saved.length?saved.map(v=><View key={v} style={s.guideCard}><Text style={s.guideTitle}>{v}</Text><Pressable onPress={()=>toggleSaved(v)}><Text style={s.smallLink}>Remove saved item</Text></Pressable></View>):<Text style={s.body}>You haven't saved anything yet. Tap the heart on a guide or product to keep it here.</Text>}<ActionCard icon="✧" title="Your skin profile" detail="Review your skin questionnaire." onPress={()=>{setScanStep(0);go("Scan");}}/><ActionCard icon="☼" title="Your routine" detail="Check off your daily essentials." onPress={()=>go("Routine")}/><View style={s.infoBox}><Text style={s.infoText}>Preview version: account sign-in, cloud sync, photo-based analysis, and subscriptions are not connected yet.</Text></View></ScrollView>;
+
+  const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium};
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Scan","◎"],["Library","▤"],["Profile","♡"]];
   return <SafeAreaView style={s.safe}>
@@ -223,6 +227,19 @@ const s = StyleSheet.create({
   productIcon:{width:49,height:49,borderRadius:15,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:12},
   heart:{fontSize:23,color:C.wine,paddingLeft:10},
   profileCard:{backgroundColor:C.pale,borderRadius:20,padding:20,marginBottom:20},
+  premiumBanner:{backgroundColor:C.deep,borderRadius:19,padding:19,marginBottom:23},
+  premiumBadge:{fontSize:9,letterSpacing:2,color:"#E9BFC2",fontWeight:"700",marginBottom:9},
+  premiumTitle:{fontSize:25,color:C.cream,fontFamily:Platform.OS==="ios"?"Georgia":"serif",marginBottom:5},
+  premiumDesc:{fontSize:12,color:"#EBDADD",lineHeight:18,marginBottom:12},
+  premiumLink:{fontSize:12,color:C.white,fontWeight:"700"},
+  premiumPaywall:{backgroundColor:C.white,borderRadius:21,padding:20,borderWidth:1,borderColor:C.line,marginVertical:15},
+  paywallPrice:{fontSize:38,color:C.wine,fontFamily:Platform.OS==="ios"?"Georgia":"serif",marginBottom:2},
+  paywallMonth:{fontSize:13,color:C.muted},
+  paywallSub:{fontSize:11,color:C.muted,marginBottom:18},
+  benefitRow:{flexDirection:"row",alignItems:"center",marginBottom:14},
+  benefitCheck:{fontSize:15,color:C.rose,marginRight:10},
+  benefitText:{fontSize:13,color:C.ink,flex:1},
+  paywallFoot:{fontSize:10,lineHeight:16,color:C.muted,textAlign:"center",marginTop:12},
   tabbar:{height:67,backgroundColor:C.white,borderTopWidth:1,borderTopColor:C.line,flexDirection:"row",justifyContent:"space-around",alignItems:"center",paddingBottom:Platform.OS==="ios"?3:0},
   tab:{flex:1,alignItems:"center",justifyContent:"center"},
   tabIcon:{fontSize:23,color:C.muted,marginBottom:2},
