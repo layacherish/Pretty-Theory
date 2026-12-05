@@ -137,34 +137,55 @@ export default function App() {
   })();
 
   const go = name => { setTab(name); setSearch(""); };
-  const togglePrettyMusic = () => {
-    if (musicRef.current) {
-      try { musicRef.current.oscillators.forEach(o => o.stop()); musicRef.current.context.close(); } catch (_) {}
-      musicRef.current = null;
-      setMusicOn(false);
-      return;
-    }
-    if (Platform.OS !== "web") return;
+  const startPrettyMusic = () => {
+    if (Platform.OS !== "web" || musicRef.current || typeof window === "undefined") return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const context = new AudioCtx();
-    const master = context.createGain();
-    master.gain.value = 0.035;
-    master.connect(context.destination);
-    const oscillators = [220, 261.63, 329.63].map((frequency, index) => {
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      osc.type = "sine";
-      osc.frequency.value = frequency;
-      gain.gain.value = index === 0 ? 0.7 : 0.35;
-      osc.connect(gain);
-      gain.connect(master);
-      osc.start();
-      return osc;
-    });
-    musicRef.current = { context, oscillators };
-    setMusicOn(true);
+    try {
+      const context = new AudioCtx();
+      const master = context.createGain();
+      master.gain.value = 0.0001;
+      master.connect(context.destination);
+      const compressor = context.createDynamicsCompressor();
+      compressor.threshold.value = -28;
+      compressor.ratio.value = 3;
+      compressor.connect(master);
+      const notes = [146.83, 174.61, 220, 261.63, 293.66, 349.23];
+      const oscillators = notes.map((frequency, index) => {
+        const osc = context.createOscillator();
+        const voice = context.createGain();
+        const filter = context.createBiquadFilter();
+        osc.type = index < 2 ? "triangle" : "sine";
+        osc.frequency.value = frequency;
+        filter.type = "lowpass";
+        filter.frequency.value = 520;
+        voice.gain.value = index < 2 ? 0.12 : 0.035;
+        osc.connect(filter);
+        filter.connect(voice);
+        voice.connect(compressor);
+        osc.start();
+        return osc;
+      });
+      const now = context.currentTime;
+      master.gain.setTargetAtTime(0.018, now, 2.8);
+      musicRef.current = { context, oscillators };
+      setMusicOn(true);
+    } catch (_) {}
   };
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const beginAfterFirstVisitGesture = () => {
+      startPrettyMusic();
+      window.removeEventListener("pointerdown", beginAfterFirstVisitGesture);
+      window.removeEventListener("keydown", beginAfterFirstVisitGesture);
+    };
+    window.addEventListener("pointerdown", beginAfterFirstVisitGesture, { once: true });
+    window.addEventListener("keydown", beginAfterFirstVisitGesture, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", beginAfterFirstVisitGesture);
+      window.removeEventListener("keydown", beginAfterFirstVisitGesture);
+    };
+  }, []);
   const Header = () => <View style={s.topbar}>
     <View><Text style={s.brand}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={s.tagline}>BEAUTY, MADE PERSONAL</Text></View>
     <Pressable onPress={() => go("Profile")} style={s.avatar}><Text style={{color:C.wine,fontWeight:"700"}}>♡</Text></Pressable>
@@ -267,7 +288,7 @@ export default function App() {
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
   const WebSite = () => <View style={w.site}>
-    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Pressable onPress={togglePrettyMusic} style={w.musicToggle}><Text style={w.musicToggleText}>{musicOn ? "♫ MUSIC ON · PAUSE" : "♫ PLAY PRETTY MUSIC"}</Text></Pressable></View>
+    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Text style={w.topNoticeText}>♫ SOFT R&B BEAUTY LOUNGE</Text></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
