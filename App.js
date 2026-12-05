@@ -53,6 +53,9 @@ export default function App() {
   const isNarrowScreen = viewportWidth < 760;
   const [tab, setTab] = useState("Home");
   const [webPage, setWebPage] = useState("Home");
+  const [ageGateStatus, setAgeGateStatus] = useState("checking");
+  const [birthDateEntry, setBirthDateEntry] = useState("");
+  const [ageGateMessage, setAgeGateMessage] = useState("");
   const [scanStep, setScanStep] = useState(0);
   const [skinType, setSkinType] = useState("Not sure yet");
   const [concerns, setConcerns] = useState([]);
@@ -161,6 +164,46 @@ export default function App() {
     } else {
       setReminderMessage("Notifications are off in your browser settings. Your Glow Club will still be here when you visit.");
     }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const loadAgeGate = async () => {
+      try {
+        const saved = Platform.OS === "web"
+          ? window.localStorage.getItem("pretty-theory-age-gate-v1")
+          : await AsyncStorage.getItem("pretty-theory-age-gate-v1");
+        if (active) setAgeGateStatus(saved === "allowed" || saved === "blocked" ? saved : "pending");
+      } catch (_) {
+        if (active) setAgeGateStatus("pending");
+      }
+    };
+    loadAgeGate();
+    return () => { active = false; };
+  }, []);
+
+  const submitAgeGate = async () => {
+    const match = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(birthDateEntry.trim());
+    if (!match) {
+      setAgeGateMessage("Enter your birth date as MM/DD/YYYY.");
+      return;
+    }
+    const month = Number(match[1]), day = Number(match[2]), year = Number(match[3]);
+    const birthDate = new Date(year, month - 1, day);
+    const today = new Date();
+    if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day || birthDate > today || year < 1900) {
+      setAgeGateMessage("Please enter a valid birth date.");
+      return;
+    }
+    let age = today.getFullYear() - year;
+    if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
+    const result = age >= 13 ? "allowed" : "blocked";
+    try {
+      if (Platform.OS === "web") window.localStorage.setItem("pretty-theory-age-gate-v1", result);
+      else await AsyncStorage.setItem("pretty-theory-age-gate-v1", result);
+    } catch (_) {}
+    setBirthDateEntry("");
+    setAgeGateStatus(result);
   };
 
   const toggle = (value, list, setter) => setter(list.includes(value) ? list.filter(x => x !== value) : [...list, value]);
@@ -432,6 +475,27 @@ export default function App() {
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
+  const AgeGateScreen = () => <SafeAreaView style={[s.safe,{justifyContent:"center",padding:24,backgroundColor:C.cream}]}>
+    <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
+    <View style={{backgroundColor:C.deep,borderRadius:26,padding:24,maxWidth:480,width:"100%",alignSelf:"center"}}>
+      <Text style={{fontSize:28,color:C.cream,fontFamily:"Georgia",marginBottom:8}}>Pretty Theory ✦</Text>
+      <Text style={{fontSize:11,letterSpacing:2,color:"#D9B9B8",marginBottom:20}}>A BEAUTY SPACE FOR AGES 13+</Text>
+      {ageGateStatus === "checking" ? <Text style={{fontSize:15,lineHeight:23,color:C.cream}}>Loading your age check…</Text> : ageGateStatus === "blocked" ? <>
+        <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Thanks for stopping by.</Text>
+        <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4"}}>Pretty Theory is currently intended for people age 13 and older, so this service isn't available based on the date entered.</Text>
+      </> : <>
+        <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
+        <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
+        <TextInput value={birthDateEntry} onChangeText={v=>{setBirthDateEntry(v.slice(0,10));setAgeGateMessage("");}} placeholder="MM/DD/YYYY" placeholderTextColor="#BDA9AB" keyboardType="numbers-and-punctuation" maxLength={10} style={{backgroundColor:C.cream,color:C.ink,borderRadius:12,padding:14,fontSize:16,marginBottom:10}}/>
+        {ageGateMessage ? <Text style={{color:"#FFD8D8",fontSize:12,marginBottom:10}}>{ageGateMessage}</Text> : null}
+        <Pressable onPress={submitAgeGate} style={{backgroundColor:C.gold,borderRadius:12,padding:14,alignItems:"center"}}>
+          <Text style={{color:C.deep,fontWeight:"800",fontSize:14}}>Continue</Text>
+        </Pressable>
+        <Text style={{fontSize:11,lineHeight:17,color:"#D9B9B8",marginTop:14}}>Your date is checked on this device only. We do not send or store your birth date; only the age-check result is saved locally. This is an age screen, not identity verification.</Text>
+      </>}
+    </View>
+  </SafeAreaView>;
+
   const WebSite = () => <View style={w.site}>
     <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
@@ -451,6 +515,43 @@ export default function App() {
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
       {webPage==="Community" && <Community web/>}
+      {webPage==="Privacy" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>PRIVACY · DRAFT FOR REVIEW</Text><Text style={w.sectionTitle}>Your privacy matters.</Text>
+        <Text style={w.sectionLead}>This draft describes the features currently present in the Pretty Theory code reviewed on December 5, 2026. It is not ready to publish until the business details and vendor settings below are confirmed and the policy is reviewed by a qualified privacy attorney.</Text>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Important details to complete</Text><Text style={w.noteCopy}>Business operator: [INSERT LEGAL BUSINESS NAME]. Privacy contact: [INSERT A MONITORED PRIVACY EMAIL]. Effective date: [INSERT DATE]. Do not publish this page with these placeholders.</Text></View>
+        <Text style={w.topicTitle}>What the current app does</Text><Text style={w.topicCopy}>Pretty Theory currently saves daily Glow progress on your device. The Velvet Lounge is a local preview: profile edits, draft posts, and selected media are not shared with other members through the current app. The app code reviewed does not connect its community screens to the prepared Supabase member database.</Text>
+        <Text style={w.topicTitle}>Photos and AI features</Text><Text style={w.topicCopy}>If you choose to use Pretty Scan's photo-based skin observations, the selected photo and the skin-feel answers, concerns, and budget you provide are sent from the app to Pretty Theory's server and then to OpenAI to generate the response. If you use Pretty Check, the product photo, product type, details, and the skin or complexion profile you provide are sent to OpenAI. If you use shade matching, the selected image is sent to OpenAI for a tentative cosmetic shade estimate. Do not upload photos containing other people or private information.</Text>
+        <Text style={w.topicTitle}>Mimi's voice</Text><Text style={w.topicCopy}>When you ask Mimi to speak on the website, the lesson text is sent to ElevenLabs to generate audio. Your voice is not recorded by this feature. On supported devices, the app may use the device's built-in speech service instead.</Text>
+        <Text style={w.topicTitle}>Service providers</Text><Text style={w.topicCopy}>The website and server functions are hosted by Vercel. OpenAI processes the photos and text described above when you use AI features. ElevenLabs processes text when website voice generation is used. A Supabase database and private community-media bucket have been provisioned for future member features, but the current app code reviewed does not connect to them. Provider privacy, retention, and processing terms should be reviewed before launch.</Text>
+        <Text style={w.topicTitle}>Age check</Text><Text style={w.topicCopy}>Pretty Theory is intended for people age 13 and older. The age screen checks the date you enter on your device. The date itself is not sent to Pretty Theory or saved; the device stores only whether the check passed or was blocked. This is a self-entered age screen, not identity verification.</Text>
+        <Text style={w.topicTitle}>Skin and beauty information</Text><Text style={w.topicCopy}>Skin type, concerns, sensitivity notes, and related profile details may be sensitive. They should only be submitted when you choose to use the relevant feature. Before public launch, Pretty Theory must provide a separate, clear consent choice for any collection or sharing of information that qualifies as consumer health data under applicable law, and must explain how to withdraw consent and request deletion.</Text>
+        <Text style={w.topicTitle}>Advertising and analytics</Text><Text style={w.topicCopy}>The mobile build configuration includes a Google Mobile Ads SDK, but active ad delivery and any tracking behavior have not been verified in this review. Advertising, analytics, and tracking must be reviewed and accurately disclosed before they are enabled, especially for teen users.</Text>
+        <Text style={w.topicTitle}>Your choices and requests</Text><Text style={w.topicCopy}>You can choose not to use photo-based AI features. You can clear the age-check result and locally saved Glow progress by clearing this app's/browser's local storage. There are no live member accounts in the current app code reviewed, so account deletion is not yet available. A monitored privacy contact and secure process for privacy requests must be added before launch.</Text>
+        <Text style={w.topicTitle}>Changes and contact</Text><Text style={w.topicCopy}>We will update this notice when features or service providers change. Contact: [INSERT A MONITORED PRIVACY EMAIL]. This draft is informational and does not replace legal review.</Text>
+      </View>}
+      {webPage==="Terms" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>TERMS · DRAFT FOR REVIEW</Text><Text style={w.sectionTitle}>A few ground rules.</Text>
+        <Text style={w.sectionLead}>Draft terms for review only. Business operator, contact details, governing-law choices, dispute terms, and any paid-service terms must be completed and reviewed by counsel before publication.</Text>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Complete before publishing</Text><Text style={w.noteCopy}>Operator: [INSERT LEGAL BUSINESS NAME]. Contact: [INSERT MONITORED EMAIL]. Effective date: [INSERT DATE]. No subscription checkout is currently connected; proposed membership prices are not a current offer.</Text></View>
+        <Text style={w.topicTitle}>Age requirement</Text><Text style={w.topicCopy}>You must be at least 13 years old to use Pretty Theory. Do not use the service if you are under 13. The age screen is a self-entered age check and is not identity verification.</Text>
+        <Text style={w.topicTitle}>Respectful use</Text><Text style={w.topicCopy}>Do not post or send threats, bullying, harassment, hate, sexual solicitation, grooming, coercion, scams, private contact details, school information, location details, or intimate images. Do not impersonate another person, invade privacy, or upload content you do not have permission to share.</Text>
+        <Text style={w.topicTitle}>Beauty education, not medical care</Text><Text style={w.topicCopy}>Pretty Theory provides general beauty education and cosmetic suggestions, not medical advice, diagnosis, or treatment. AI results can be incomplete or wrong. Check ingredient labels, patch test when appropriate, and speak with a qualified clinician about persistent or painful skin concerns.</Text>
+        <Text style={w.topicTitle}>AI and user content</Text><Text style={w.topicCopy}>If you choose to use an AI feature, the relevant photo and information described in the Privacy Notice may be sent to the named service provider to generate a response. Do not upload another person's image or personal information without permission. The current Velvet Lounge is a local preview and does not publish posts to a shared feed.</Text>
+        <Text style={w.topicTitle}>Availability and future paid features</Text><Text style={w.topicCopy}>Features may change or be unavailable. Membership tiers and prices shown as proposed or future are not active subscriptions. No payment should be made through Pretty Theory unless a secure checkout is later added and the terms are updated.</Text>
+        <Text style={w.topicTitle}>Contact</Text><Text style={w.topicCopy}>Questions or concerns: [INSERT A MONITORED EMAIL]. These draft terms are not final legal terms and should not be relied on until reviewed and completed.</Text>
+      </View>}
+      {webPage==="Community Guidelines" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>THE VELVET LOUNGE</Text><Text style={w.sectionTitle}>Community guidelines.</Text><Text style={w.sectionLead}>A kind, age-appropriate beauty space starts with respecting each other.</Text>
+        {[
+          ["Be kind","No bullying, harassment, humiliation, threats, hate, or pressure about anyone's appearance."],
+          ["Keep it appropriate","No sexual content, sexual solicitation, grooming, coercion, or requests for intimate images."],
+          ["Protect personal information","Do not share phone numbers, private email addresses, home or live locations, school names, schedules, or account credentials."],
+          ["Respect photos and creativity","Only share content you created or have permission to use. Never post another person's image or private information without permission."],
+          ["No unsafe advice or scams","Do not promote dangerous skin treatments, counterfeit products, scams, or misleading medical claims."],
+          ["Ask for help","If a future live community feature is opened, use the in-product report and block controls. Contact emergency services if someone is in immediate danger."]
+        ].map(([title,copy])=><View key={title} style={w.topicCard}><Text style={w.topicTitle}>{title}</Text><Text style={w.topicCopy}>{copy}</Text></View>)}
+        <View style={w.notePanel}><Text style={w.noteTitle}>Current community status</Text><Text style={w.noteCopy}>The Velvet Lounge is a local preview only. Public posting, live reporting, blocking, and moderator review are not yet connected. Do not treat the preview controls as live safety tools.</Text></View>
+      </View>}
       {webPage==="Home" && <>
         <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingTop:24}]}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
@@ -616,11 +717,12 @@ export default function App() {
       {webPage==="Event Edit" && <View style={w.section}><Text style={w.sectionKicker}>THE EVENT BEAUTY RADAR</Text><Text style={w.sectionTitle}>Get ready for the moment.</Text><Text style={w.sectionLead}>Beauty inspiration for festivals, concerts, club nights, weddings, and your favorite artists. Event dates and lineups change, so this is an inspiration studio—not a live event calendar yet.</Text><View style={w.guidePanel}><Text style={w.guideHeading}>CHOOSE YOUR EVENT VIBE</Text><View style={w.tagWrap}>{["EDC / festival","Coachella","Concert night","Club night","Prom","Wedding","Artist-inspired"].map(v=><Pressable key={v} onPress={()=>setEventType(v)} style={[w.tag,eventType===v&&w.selectedTag]}><Text style={[w.tagText,eventType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View><Text style={w.guideTitle}>Your {eventType} beauty direction</Text><Text style={w.guideCopy}>{eventType==="EDC / festival"?"Try vivid color, graphic liner, cosmetic-grade face gems, and a comfortable long-wear base. Plan for heat, sweat, and reapplication.":eventType==="Coachella"?"Try sun-washed bronze, warm shimmer, soft blush, and a light base. Keep sunscreen in your daytime plan and reapply as directed.":eventType==="Concert night"?"Build a look around the artist's visual era: choose one signature color, a matching eye look, and a lip that lasts through the show.":eventType==="Club night"?"Choose a defined eye, waterproof liner if desired, comfortable long-wear base, and a small touch-up lip product.":eventType==="Prom"?"Try polished soft glam, a balanced eye and lip, and a wear test before the big night.":eventType==="Wedding"?"Choose timeless tones, softly defined features, and products that feel comfortable through a long event.":"Use an artist's signature colors or era as inspiration. Pick one focal feature and build around it."}</Text><Text style={w.guideHeading}>FAVORITE ARTIST INSPO</Text><TextInput value={artistName} onChangeText={setArtistName} placeholder="Type an artist or tour name" placeholderTextColor={C.muted} style={w.search}/><Text style={w.guideCopy}>{artistName.trim().length?("For "+artistName.trim()+", start with a color palette or era you associate with their music, then pair it with one eye or lip feature."): "Enter an artist to create an inspiration prompt. A future version can connect this to verified tour dates and fresh looks."}</Text></View><View style={w.guidePanel}><Text style={w.guideHeading}>EVENT LOOK TUTORIALS</Text>{[["EDC neon liner","Use eye-safe primer, map a thin graphic line with cosmetic eyeliner, add one accent color, and keep glitter away from the waterline."],["Coachella bronze glow","Apply a light base, warm bronzer, peach blush, bronze shadow, mascara, and a glossy lip. Use sunscreen before makeup and reapply outdoors as directed."],["Concert smoky eye","Blend a mid-tone shadow through the crease, deepen the outer corner, smudge liner along the lashes, and clean the edges with a little concealer."],["Club-proof soft glam","Layer complexion products lightly, set only where needed, choose waterproof eye makeup if preferred, and pack blotting papers."]].map(([t,d],i)=><View key={t} style={w.guideRow}><Text style={w.guideNumber}>0{i+1}</Text><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Live event updates are a next-stage feature</Text><Text style={w.noteCopy}>Accurate upcoming dates, ticket links, artist tour stops, and festival announcements need a reliable events data source and regular updates. This page does not claim to live-update yet.</Text></View></View>}
       {webPage==="Membership" && <View style={w.section}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text><Text style={w.sectionTitle}>Choose your beauty experience.</Text><Text style={w.sectionLead}>The free library stays open. Plus and VIP are planned upgrades; secure checkout is not connected yet, so no one can subscribe or be charged today.</Text><View style={w.cardGrid}><View style={w.topicCard}><Text style={w.topicNumber}>FREE · $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text><Text style={w.topicCopy}>Basic skin profile, selected tutorials, starter product guides, and a few event looks.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>PLUS · PROPOSED $4.99 / MONTH</Text><Text style={w.topicTitle}>The Full Edit</Text><Text style={w.topicCopy}>Complete makeup lookbooks, skin rituals, mask tutorials, personalized event looks, and saved beauty plans.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>VIP · FUTURE $9.99 / MONTH</Text><Text style={w.topicTitle}>The Inner Circle</Text><Text style={w.topicCopy}>Everything in Plus, Pretty Check product scanner, seasonal event edits, early access, and exclusive monthly lookbooks.</Text><Pressable style={w.mimiNext} onPress={()=>setWebPage("Pretty Check")}><Text style={w.mimiNextText}>Open Pretty Check →</Text></Pressable></View></View><View style={w.notePanel}><Text style={w.noteTitle}>Owner access</Text><Text style={w.noteCopy}>You will have a private owner/admin account that can access every paid feature without paying. It must be enforced securely on the server—not with a public button or hidden website link.</Text></View></View>}
       {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, body care, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
-      <View style={w.footer}><View><Text style={w.footerLogo}>Pretty Theory ✦</Text><Text style={w.footerLine}>BEAUTY, MADE PERSONAL.</Text></View><Text style={w.footerCopy}>Thoughtful beauty education. Affordable discovery. More confidence in every routine.</Text><Text style={w.footerFine}>Prices are approximate, can change by retailer, and links are ordinary shopping links — affiliate relationships are not active unless clearly disclosed.</Text><Text style={w.footerFine}>Educational content only. Not medical advice. Product availability, prices, and suitability vary. Affiliate and sponsored relationships will be disclosed when active.</Text><Text style={w.footerFine}>© 2026 Pretty Theory</Text></View>
+      <View style={w.footer}><View><Text style={w.footerLogo}>Pretty Theory ✦</Text><Text style={w.footerLine}>BEAUTY, MADE PERSONAL.</Text></View><Text style={w.footerCopy}>Thoughtful beauty education. Affordable discovery. More confidence in every routine.</Text><Text style={w.footerFine}>Prices are approximate, can change by retailer, and links are ordinary shopping links — affiliate relationships are not active unless clearly disclosed.</Text><Text style={w.footerFine}>Educational content only. Not medical advice. Product availability, prices, and suitability vary. Affiliate and sponsored relationships will be disclosed when active.</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:14,marginTop:10,marginBottom:10}}>{[["Privacy","Privacy"],["Terms","Terms"],["Community Guidelines","Community Guidelines"]].map(([label,target])=><Pressable key={target} onPress={()=>setWebPage(target)}><Text style={w.textLink}>{label}</Text></Pressable>)}</View><Text style={w.footerFine}>Age 13+ · The Velvet Lounge is preview-only; live community posting and moderation are not enabled.</Text><Text style={w.footerFine}>© 2026 Pretty Theory</Text></View>
     </ScrollView>
     <View pointerEvents="none" style={w.mimiGlobal}><MimiMascot size={58}/></View>
   </View>;
 
+  if (ageGateStatus !== "allowed") return <AgeGateScreen />;
   if (Platform.OS === "web") return <WebSite />;
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
