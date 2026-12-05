@@ -32,6 +32,14 @@
           "iosAppId": "ca-app-pub-1897145385479954~9070694202",
           "androidAppId": "ca-app-pub-3940256099942544~3347511713"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pretty Theory needs photo access so you can share your beauty looks and tutorials.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "newArchEnabled": true,
