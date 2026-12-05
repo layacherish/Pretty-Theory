@@ -183,7 +183,7 @@ export default function App() {
   })();
 
   const go = name => { setTab(name); setSearch(""); };
-  const MimiMascot = ({size=64}) => Platform.OS === "web" ? <Image source={{uri:"/IMG_3428.jpeg"}} style={{width:size,height:size*1.2,resizeMode:"contain"}} /> :  <View style={[w.mimiOrb,{width:size,height:size*1.02,borderRadius:size*.43}]}><View style={[w.mimiOrbShine,{width:size*.25,height:size*.11,borderRadius:size*.1,top:size*.14,left:size*.19}]}/><View style={[w.mimiOrbFace,{width:size*.57,height:size*.43,borderRadius:size*.3,top:size*.3}]}><View style={w.mimiOrbEyes}><View style={w.mimiOrbEye}/><View style={w.mimiOrbEye}/></View><View style={w.mimiOrbSmile}/></View><View style={[w.mimiOrbBadge,{width:size*.23,height:size*.23,borderRadius:size*.12}]}><Text style={{color:C.cream,fontSize:size*.13}}>✦</Text></View><View style={[w.mimiOrbFoot,{left:size*.17}]}/><View style={[w.mimiOrbFoot,{right:size*.17}]}/></View>;
+  const MimiMascot = ({size=64}) => Platform.OS === "web" ? <Image source={require("./IMG_3428.jpeg")} style={{width:size,height:size*1.2,resizeMode:"contain"}} /> :  <View style={[w.mimiOrb,{width:size,height:size*1.02,borderRadius:size*.43}]}><View style={[w.mimiOrbShine,{width:size*.25,height:size*.11,borderRadius:size*.1,top:size*.14,left:size*.19}]}/><View style={[w.mimiOrbFace,{width:size*.57,height:size*.43,borderRadius:size*.3,top:size*.3}]}><View style={w.mimiOrbEyes}><View style={w.mimiOrbEye}/><View style={w.mimiOrbEye}/></View><View style={w.mimiOrbSmile}/></View><View style={[w.mimiOrbBadge,{width:size*.23,height:size*.23,borderRadius:size*.12}]}><Text style={{color:C.cream,fontSize:size*.13}}>✦</Text></View><View style={[w.mimiOrbFoot,{left:size*.17}]}/><View style={[w.mimiOrbFoot,{right:size*.17}]}/></View>;
 
   const Header = () => <View style={s.topbar}>
     <View><Text style={s.brand}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={s.tagline}>BEAUTY, MADE PERSONAL</Text></View>
@@ -596,10 +596,10 @@ export default function App() {
           <Text style={w.guideHeading}>MIMI'S RECORDED GUIDES</Text>
           <Text style={w.topicCopy}>Play the recordings for each part of the Pretty Theory tour.</Text>
           {[
-            ["Skin Rituals","/skin%20rituals.m4a"],
-            ["The Velvet Lounge","/Velvet%20lounge.m4a"],
-            ["Memberships","/Memberships.m4a"],
-            ["Closing message","/closing.m4a"]
+            ["Skin Rituals",require("./skin rituals.m4a")],
+            ["The Velvet Lounge",require("./Velvet lounge.m4a")],
+            ["Memberships",require("./Memberships.m4a")],
+            ["Closing message",require("./closing.m4a")]
           ].map(([label,src])=><View key={src} style={w.productPick}>
             <Text style={w.topicTitle}>{label}</Text>
             {React.createElement("audio",{controls:true,preload:"none",src,style:{width:"100%",marginTop:8}})}
