@@ -79,7 +79,7 @@ export default function App() {
   const [ageGateStatus, setAgeGateStatus] = useState(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return "checking";
     try {
-      const saved = window.localStorage.getItem("pretty-theory-age-gate-v1");
+      const saved = window.localStorage.getItem("pretty-theory-age-gate-v2");
       return saved === "allowed" || saved === "blocked" ? saved : "pending";
     } catch (_) { return "pending"; }
   });
@@ -290,7 +290,7 @@ export default function App() {
     const loadAgeGate = async () => {
       try {
         const [saved, introSeen] = await Promise.all([
-          AsyncStorage.getItem("pretty-theory-age-gate-v1"),
+          AsyncStorage.getItem("pretty-theory-age-gate-v2"),
           AsyncStorage.getItem("pretty-theory-welcome-seen-v1")
         ]);
         if (!active) return;
@@ -326,8 +326,8 @@ export default function App() {
     if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
     const result = age >= 13 ? "allowed" : "blocked";
     try {
-      if (Platform.OS === "web") window.localStorage.setItem("pretty-theory-age-gate-v1", result);
-      else await AsyncStorage.setItem("pretty-theory-age-gate-v1", result);
+      if (Platform.OS === "web") window.localStorage.setItem("pretty-theory-age-gate-v2", result);
+      else await AsyncStorage.setItem("pretty-theory-age-gate-v2", result);
     } catch (_) {}
     setBirthDateEntry("");
     setBirthMonth(""); setBirthDay(""); setBirthYear("");
