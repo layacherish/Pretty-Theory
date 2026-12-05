@@ -25,6 +25,8 @@ const guides = [
   { title: "Body care layering", category: "Body", detail: "Make the most of your shower routine." },
   { title: "Nail care at home", category: "Nails", detail: "Easy ways to care for natural nails." }
 ];
+let mimiAudioPlayer = null;
+
 const products = [
   { name: "Gentle cleanser", type: "Cleanser", price: "$", note: "A gentle starting point for most routines." },
   { name: "Basic moisturizer", type: "Moisturizer", price: "$", note: "Look for a texture your skin enjoys." },
