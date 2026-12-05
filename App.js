@@ -75,6 +75,7 @@ export default function App() {
   const [updatesNotice, setUpdatesNotice] = useState("");
   const [demoView, setDemoView] = useState("overview");
   const [ageGateStatus, setAgeGateStatus] = useState("checking");
+  const [welcomeIntroSeen, setWelcomeIntroSeen] = useState(false);
   const [birthDateEntry, setBirthDateEntry] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
   const [birthDay, setBirthDay] = useState("");
@@ -278,6 +279,8 @@ export default function App() {
           ? window.localStorage.getItem("pretty-theory-age-gate-v1")
           : await AsyncStorage.getItem("pretty-theory-age-gate-v1");
         if (active) setAgeGateStatus(saved === "allowed" || saved === "blocked" ? saved : "pending");
+        const introSeen = Platform.OS === "web" ? window.localStorage.getItem("pretty-theory-welcome-seen-v1") : await AsyncStorage.getItem("pretty-theory-welcome-seen-v1");
+        if (active) setWelcomeIntroSeen(introSeen === "yes");
       } catch (_) {
         if (active) setAgeGateStatus("pending");
       }
@@ -853,6 +856,29 @@ export default function App() {
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
+  const WelcomeIntroScreen = () => <SafeAreaView style={[s.safe,{backgroundColor:C.cream}]}>
+    <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
+    <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:"center",padding:22}}>
+      <View style={{backgroundColor:C.deep,borderRadius:26,padding:26,maxWidth:620,width:"100%",alignSelf:"center"}}>
+        <Text style={{fontSize:11,letterSpacing:2.5,color:"#D9B9B8",fontWeight:"800",marginBottom:16}}>WELCOME TO YOUR BEAUTY SPACE</Text>
+        <View style={{alignItems:"center",marginBottom:18}}>
+          <MimiMascot size={104}/>
+          <Text style={{fontSize:31,color:C.cream,fontFamily:"Georgia",fontStyle:"italic",marginTop:12}}>Pretty Theory</Text>
+          <Text style={{fontSize:10,letterSpacing:2,color:"#D9B9B8",marginTop:5}}>LEARN BEAUTY. BUILD CONFIDENCE.</Text>
+        </View>
+        <Text style={{fontSize:23,lineHeight:30,color:C.cream,fontFamily:"Georgia",textAlign:"center",marginBottom:14}}>Beauty is more than a look. It's something you learn, explore, and make your own.</Text>
+        <Text style={{fontSize:14,lineHeight:23,color:"#F3E8E4",marginBottom:12}}>Welcome to Pretty Theory — a space where beauty, education, creativity, and community come together. Whether you're just starting your skincare journey, learning makeup techniques, or looking for fresh inspiration, we're here to help you explore with confidence and at your own pace.</Text>
+        <Text style={{fontSize:14,lineHeight:23,color:"#F3E8E4",marginBottom:12}}>Meet Mimi, your beauty companion. Explore her Studio for beginner-friendly lessons, discover practical tips for skincare, makeup, lashes, brows, body care, and nails, and find helpful tools designed to make learning feel simple, welcoming, and fun.</Text>
+        <Text style={{fontSize:14,lineHeight:23,color:"#F3E8E4",marginBottom:12}}>And this is only the beginning. Pretty Theory is starting here as a website, with a bigger vision to grow into a full mobile app. Our goal is to bring your favorite beauty lessons, tools, and experiences right to your fingertips, wherever your day takes you.</Text>
+        <Text style={{fontSize:14,lineHeight:23,color:"#F3E8E4",marginBottom:20}}>We're building thoughtfully, adding new features, and looking ahead to what's next. For now, take a look around, try the demo, and make yourself at home. We're so glad you're here.</Text>
+        <Text style={{fontSize:19,lineHeight:26,color:"#E9C8C9",fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginBottom:20}}>This is Pretty Theory. Your beauty journey, your way. ♡</Text>
+        <Pressable onPress={async()=>{setWelcomeIntroSeen(true);try{if(Platform.OS==="web")window.localStorage.setItem("pretty-theory-welcome-seen-v1","yes");else await AsyncStorage.setItem("pretty-theory-welcome-seen-v1","yes");}catch(_){}}} style={{backgroundColor:C.gold,borderRadius:14,padding:15,alignItems:"center"}}>
+          <Text style={{color:C.deep,fontWeight:"800",fontSize:14}}>Explore Pretty Theory →</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  </SafeAreaView>;
+
   const AgeGateScreen = () => <SafeAreaView style={[s.safe,{justifyContent:"center",padding:24,backgroundColor:C.cream}]}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
     <View style={{backgroundColor:C.deep,borderRadius:26,padding:24,maxWidth:480,width:"100%",alignSelf:"center"}}>
@@ -1164,6 +1190,7 @@ export default function App() {
   </View>;
 
   if (ageGateStatus !== "allowed") return <AgeGateScreen />;
+  if (!welcomeIntroSeen) return <WelcomeIntroScreen />;
   if (Platform.OS === "web") return <WebSite />;
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
