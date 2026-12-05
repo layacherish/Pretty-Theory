@@ -973,7 +973,7 @@ export default function App() {
         </View>}
         {!!authNotice && <View style={w.notePanel}><Text style={w.noteCopy}>{authNotice}</Text></View>}
       </View>}
-      {webPage==="Community" && <Community web/>
+      {webPage==="Community" && <Community web/>}
       {webPage==="Privacy" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>PRIVACY · DRAFT FOR REVIEW</Text><Text style={w.sectionTitle}>Your privacy matters.</Text>
         <Text style={w.sectionLead}>This draft describes the features currently present in the Pretty Theory code reviewed on December 5, 2026. It is not ready to publish until the business details and vendor settings below are confirmed and the policy is reviewed by a qualified privacy attorney.</Text>
