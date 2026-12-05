@@ -185,16 +185,68 @@ export default function App() {
     try {
       const context = new AudioCtx();
       if (context.state === "suspended") await context.resume();
-      const master = context.createGain(); master.gain.value = 0.0001; master.connect(context.destination);
-      const compressor = context.createDynamicsCompressor(); compressor.threshold.value = -24; compressor.ratio.value = 1.5; compressor.connect(master);
-      const filter = context.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 2400; filter.connect(compressor);
-      const chords = [[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,392]];
-      const roots = [130.81,110,87.31,98];
-      const pads = chords[0].map((frequency,index) => { const osc=context.createOscillator(), gain=context.createGain(); osc.type=index===0?"triangle":"sine"; osc.frequency.value=frequency; gain.gain.value=index===0?0.038:0.026; osc.connect(gain); gain.connect(filter); osc.start(); return {osc,gain}; });
-      const bass=context.createOscillator(), bassGain=context.createGain(); bass.type="sine"; bass.frequency.value=roots[0]; bassGain.gain.value=0.0001; bass.connect(bassGain); bassGain.connect(filter); bass.start();
-      const notes=[392,440,493.88,440,392,329.63,349.23,392]; let bar=0;
-      const playBar=()=>{ const now=context.currentTime, chord=chords[bar%4]; pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chord[i],now,0.9)); bass.frequency.setTargetAtTime(roots[bar%4],now,0.7); bassGain.gain.setTargetAtTime(0.075,now,0.5); [0,3].forEach((offset,j)=>{const osc=context.createOscillator(),gain=context.createGain(),at=now+0.3+j*1.9; osc.type="sine"; osc.frequency.value=notes[(bar*2+offset)%notes.length]; gain.gain.setValueAtTime(0.0001,at); gain.gain.linearRampToValueAtTime(0.022,at+0.12); gain.gain.exponentialRampToValueAtTime(0.0001,at+1.7); osc.connect(gain); gain.connect(filter); osc.start(at); osc.stop(at+1.8);}); bar++; };
-      master.gain.setTargetAtTime(0.38,context.currentTime,2); musicRef.current={context,master,pads,bass,timer:null}; playBar(); musicRef.current.timer=window.setInterval(playBar,5200); setMusicOn(true);
+      const master = context.createGain();
+      master.gain.value = 0.0001;
+      master.connect(context.destination);
+      const compressor = context.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.ratio.value = 2;
+      compressor.attack.value = 0.08;
+      compressor.release.value = 0.7;
+      compressor.connect(master);
+      const tone = context.createBiquadFilter();
+      tone.type = "lowpass";
+      tone.frequency.value = 3200;
+      tone.Q.value = 0.35;
+      tone.connect(compressor);
+
+      // Warm, slow electric-piano-inspired instrumental: major 7ths and soft neo-soul movement.
+      const chords = [
+        [261.63,329.63,392.00,493.88,587.33],
+        [220.00,261.63,329.63,392.00,493.88],
+        [174.61,220.00,261.63,329.63,392.00],
+        [196.00,246.94,293.66,392.00,440.00]
+      ];
+      const roots = [130.81,110.00,87.31,98.00];
+      const pads = chords[0].map((frequency,index) => {
+        const osc=context.createOscillator(), gain=context.createGain();
+        osc.type=index===0?"triangle":"sine";
+        osc.frequency.value=frequency;
+        gain.gain.value=index===0?0.018:0.010;
+        osc.connect(gain); gain.connect(tone); osc.start();
+        return {osc,gain};
+      });
+      const bass=context.createOscillator(), bassGain=context.createGain();
+      bass.type="sine"; bass.frequency.value=roots[0]; bassGain.gain.value=0.0001;
+      bass.connect(bassGain); bassGain.connect(tone); bass.start();
+
+      const melody=[523.25,587.33,659.25,587.33,493.88,440.00,493.88,587.33,659.25,587.33,523.25,493.88];
+      let bar=0;
+      const playBar=()=>{
+        const now=context.currentTime, chord=chords[bar%4];
+        pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chord[i],now,1.1));
+        bass.frequency.setTargetAtTime(roots[bar%4],now,0.9);
+        bassGain.gain.setTargetAtTime(0.025,now,0.8);
+        // A few rounded, bell-soft piano notes with long, gentle tails.
+        [0,2,4,7].forEach((step,j)=>{
+          const at=now+0.25+j*1.05;
+          const osc=context.createOscillator(), gain=context.createGain(), filter=context.createBiquadFilter();
+          osc.type="triangle";
+          osc.frequency.value=melody[(bar*2+step)%melody.length];
+          filter.type="lowpass"; filter.frequency.value=1900; filter.Q.value=0.25;
+          gain.gain.setValueAtTime(0.0001,at);
+          gain.gain.exponentialRampToValueAtTime(0.012,at+0.16);
+          gain.gain.exponentialRampToValueAtTime(0.0001,at+1.45);
+          osc.connect(filter); filter.connect(gain); gain.connect(tone);
+          osc.start(at); osc.stop(at+1.5);
+        });
+        bar++;
+      };
+      master.gain.setTargetAtTime(0.24,context.currentTime,2.5);
+      musicRef.current={context,master,pads,bass,timer:null};
+      playBar();
+      musicRef.current.timer=window.setInterval(playBar,5200);
+      setMusicOn(true);
     } catch (_) {}
   };
   useEffect(() => {
