@@ -914,7 +914,7 @@ export default function App() {
       </> : <>
         <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
-        {typeof window !== "undefined" ? <View style={{width:"100%",marginBottom:10}}>
+        <View style={{width:"100%",marginBottom:10}}>
           <View style={{flexDirection:"row",alignItems:"stretch",gap:8,width:"100%"}}>
             {React.createElement("select", {
               value: birthMonth,
@@ -935,15 +935,7 @@ export default function App() {
               width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
             }, [React.createElement("option", {key:"", value:""}, "Year"), ...Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return React.createElement("option",{key:String(year),value:String(year)},String(year));})])}
           </View>
-        </View> : <TextInput
-          value={birthDateEntry}
-          onChangeText={v=>{const digits=v.replace(/\\D/g,"").slice(0,8);const formatted=digits.length>4?`${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`:digits.length>2?`${digits.slice(0,2)}/${digits.slice(2)}`:digits;setBirthDateEntry(formatted);setAgeGateMessage("");}}
-          placeholder="MM/DD/YYYY"
-          placeholderTextColor="#BDA9AB"
-          keyboardType="number-pad"
-          maxLength={10}
-          style={{backgroundColor:C.cream,color:C.ink,borderRadius:12,padding:16,fontSize:18,minHeight:54,width:"100%",marginBottom:10}}
-        />}        {ageGateMessage ? <Text style={{color:"#FFD8D8",fontSize:12,marginBottom:10}}>{ageGateMessage}</Text> : null}
+        </View>        {ageGateMessage ? <Text style={{color:"#FFD8D8",fontSize:12,marginBottom:10}}>{ageGateMessage}</Text> : null}
         <Pressable onPress={submitAgeGate} style={{backgroundColor:C.gold,borderRadius:12,padding:14,alignItems:"center"}}>
           <Text style={{color:C.deep,fontWeight:"800",fontSize:14}}>Continue</Text>
         </Pressable>
