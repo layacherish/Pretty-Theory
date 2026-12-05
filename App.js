@@ -193,7 +193,7 @@ export default function App() {
         const voice = context.createGain();
         osc.type = index === 0 ? "triangle" : "sine";
         osc.frequency.value = frequency;
-        voice.gain.value = index === 0 ? 0.065 : 0.038;
+        voice.gain.value = index === 0 ? 0.105 : 0.062;
         osc.connect(voice);
         voice.connect(compressor);
         osc.start();
@@ -208,7 +208,7 @@ export default function App() {
         osc.type = "sine";
         osc.frequency.setValueAtTime(frequency, startAt);
         gain.gain.setValueAtTime(0.0001, startAt);
-        gain.gain.linearRampToValueAtTime(0.022, startAt + 0.08);
+        gain.gain.linearRampToValueAtTime(0.034, startAt + 0.08);
         gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.25);
         osc.connect(mellow);
         mellow.connect(gain);
@@ -227,7 +227,7 @@ export default function App() {
         beat += 1;
       };
       const now = context.currentTime;
-      master.gain.setTargetAtTime(0.085, now, 1.2);
+      master.gain.setTargetAtTime(0.18, now, 1.2);
       musicRef.current = {context, pads, master, timer:null};
       playBar();
       musicRef.current.timer = window.setInterval(playBar, 1250);
@@ -425,7 +425,7 @@ export default function App() {
       <View style={s.profileCard}><Text style={s.eyebrow}>MIMI’S PLACEMENT TIP</Text><Text style={s.resultTitle}>{makeupZone}</Text><Text style={[s.actionDetail,{color:C.cream,fontSize:14,lineHeight:23}]}>{tips[makeupZone]}</Text></View>
       <Text style={s.sectionTitle}>Choose another step</Text>
       <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:12}}>{Object.keys(tips).map(name=><Pill key={name} label={name} active={makeupZone===name} onPress={()=>setMakeupZone(name)}/>)}</View>
-      <Pressable style={s.darkButton} onPress={()=>go("Mimi")}><Text style={s.darkButtonText}>Learn with Mimi →</Text></Pressable>
+      <Pressable style={s.darkButton} onPress={()=>Platform.OS==="web"?setWebPage("Mimi's Studio"):go("Mimi")}><Text style={s.darkButtonText}>Learn with Mimi →</Text></Pressable>
     </ScrollView>;
   };
 
@@ -441,7 +441,7 @@ export default function App() {
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
   const WebSite = () => <View style={w.site}>
-    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Text style={w.topNoticeText}>♫ SOFT R&B BEAUTY LOUNGE · {musicOn ? "PLAYING SOFTLY" : "TAP ANYWHERE TO START"}</Text></View>
+    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Text style={w.topNoticeText}>♫ ORIGINAL SOFT R&B-INSPIRED AMBIENCE · {musicOn ? "PLAYING SOFTLY" : "STARTS AFTER YOUR FIRST TAP"}</Text></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
