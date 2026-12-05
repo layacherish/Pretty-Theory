@@ -98,7 +98,12 @@ export default function App() {
   const [communityCategory, setCommunityCategory] = useState("Makeup look");
   const [communityNotice, setCommunityNotice] = useState("");
   const [communityFilter, setCommunityFilter] = useState("For you");
-  const [blockedCreators, setBlockedCreators] = useState([]);\n  const [communityView, setCommunityView] = useState("Feed");\n  const [communityMoreCategories, setCommunityMoreCategories] = useState(false);\n  const [communityHandle, setCommunityHandle] = useState("beautybestie");\n  const [communityBio, setCommunityBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");\n  const [communityDisplayName, setCommunityDisplayName] = useState("Beauty Bestie");
+  const [blockedCreators, setBlockedCreators] = useState([]);
+  const [communityView, setCommunityView] = useState("Feed");
+  const [communityMoreCategories, setCommunityMoreCategories] = useState(false);
+  const [communityHandle, setCommunityHandle] = useState("beautybestie");
+  const [communityBio, setCommunityBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");
+  const [communityDisplayName, setCommunityDisplayName] = useState("Beauty Bestie");
 
   useEffect(() => {
     let active = true;
