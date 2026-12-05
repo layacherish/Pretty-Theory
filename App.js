@@ -349,7 +349,7 @@ export default function App() {
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
   const WebSite = () => <View style={w.site}>
-    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Text style={w.topNoticeText}>♫ SOFT R&B BEAUTY LOUNGE</Text></View>
+    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Text style={w.topNoticeText}>♫ SOFT R&B BEAUTY LOUNGE · {musicOn ? "PLAYING SOFTLY" : "TAP ANYWHERE TO START"}</Text></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
