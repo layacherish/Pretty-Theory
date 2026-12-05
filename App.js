@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
-  StyleSheet, StatusBar, Platform
+  StyleSheet, StatusBar, Platform, useWindowDimensions
 } from "react-native";
 
 const C = {
@@ -44,6 +44,8 @@ function ActionCard({ icon, title, detail, onPress, light }) {
 }
 
 export default function App() {
+  const { width: viewportWidth } = useWindowDimensions();
+  const isNarrowScreen = viewportWidth < 760;
   const [tab, setTab] = useState("Home");
   const [webPage, setWebPage] = useState("Home");
   const [scanStep, setScanStep] = useState(0);
@@ -199,38 +201,48 @@ export default function App() {
   ];
   const WebSite = () => <View style={w.site}>
     <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text></View>
-    <View style={w.header}>
-      <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
-      <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item}</Text></Pressable>)}</View>
-      <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore beauty ↗</Text></Pressable>
+    <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
+      {isNarrowScreen ? <>
+        <View style={w.headerMobileTop}>
+          <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
+          <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore ↗</Text></Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={w.mobileNavScroll} contentContainerStyle={w.mobileNavContent}>
+          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item}</Text></Pressable>)}</View>
+        </ScrollView>
+      </> : <>
+        <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
+        <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item}</Text></Pressable>)}</View>
+        <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore beauty ↗</Text></Pressable>
+      </>}
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
       {webPage==="Home" && <>
-        <View style={w.hero}>
-          <View style={w.heroCopy}>
+        <View style={[w.hero,isNarrowScreen&&w.heroMobile]}>
+          <View style={[w.heroCopy,isNarrowScreen&&w.heroCopyMobile]}>
             <Text style={w.kicker}>THE BEAUTY SPACE YOU'VE BEEN LOOKING FOR</Text>
-            <Text style={w.heroTitle}>Beauty, but make it <Text style={{fontStyle:"italic",color:C.rose}}>make sense.</Text></Text>
+            <Text style={[w.heroTitle,isNarrowScreen&&w.heroTitleMobile]}>Beauty, but make it <Text style={{fontStyle:"italic",color:C.rose}}>make sense.</Text></Text>
             <Text style={w.heroBody}>Skincare, makeup, lashes, brows, and affordable beauty finds — thoughtful guidance for every version of you.</Text>
             <View style={w.heroActions}><Pressable style={w.primaryButton} onPress={()=>setWebPage("Explore")}><Text style={w.primaryButtonText}>Explore Pretty Theory →</Text></Pressable><Pressable style={w.secondaryButton} onPress={()=>setWebPage("Skin Guide")}><Text style={w.secondaryButtonText}>Start with skincare</Text></Pressable></View>
             <Text style={w.heroFoot}>YOUR BEAUTY. YOUR BUDGET. YOUR WAY.</Text>
           </View>
-          <View style={w.heroArt}>
-            <View style={w.artOrb}><Text style={w.artSpark}>✦</Text><Text style={w.artWord}>THE BEAUTY EDIT</Text><Text style={w.artScript}>feel good{ "\n" }in your skin</Text></View>
+          <View style={[w.heroArt,isNarrowScreen&&w.heroArtMobile]}>
+            <View style={[w.artOrb,isNarrowScreen&&w.artOrbMobile]}><Text style={w.artSpark}>✦</Text><Text style={w.artWord}>THE BEAUTY EDIT</Text><Text style={w.artScript}>feel good{ "\n" }in your skin</Text></View>
             <View style={w.artCaption}><Text style={w.artCaptionText}>A LITTLE MORE YOU. A LOT MORE CONFIDENT.</Text></View>
           </View>
         </View>
         <View style={w.introBand}><Text style={w.introBandText}>LESS GUESSWORK. MORE GOOD BEAUTY DAYS.</Text><Text style={w.introBandSub}>A beauty resource made to help you learn before you buy.</Text></View>
-        <View style={w.section}><Text style={w.sectionKicker}>EXPLORE YOUR BEAUTY</Text><Text style={w.sectionTitle}>A little bit of everything.</Text><Text style={w.sectionLead}>The beauty topics you love, gathered in one thoughtful space.</Text>
+        <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>EXPLORE YOUR BEAUTY</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>A little bit of everything.</Text><Text style={w.sectionLead}>The beauty topics you love, gathered in one thoughtful space.</Text>
           <View style={w.cardGrid}>{webCards.map((card,i)=><Pressable key={card.title} style={w.topicCard} onPress={()=>setWebPage(i===0?"Skin Guide":i===1?"Makeup":"Lashes & Brows")}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.textLink}>Explore the edit ↗</Text></Pressable>)}</View>
         </View>
-        <View style={w.featureBand}><View style={w.featureText}><Text style={w.sectionKicker}>PRETTY SCAN</Text><Text style={w.featureTitle}>Get a closer look at your skin, then build a routine that fits.</Text><Text style={w.featureCopy}>Answer a guided skin questionnaire, add an optional photo for visible surface observations, and get budget-aware product guidance. It's educational support, not a medical diagnosis.</Text><Pressable style={w.lightButtonWeb} onPress={()=>setWebPage("Pretty Scan")}><Text style={w.lightButtonWebText}>Start Pretty Scan →</Text></Pressable></View><View style={w.featureSeal}><Text style={w.sealStar}>✧</Text><Text style={w.sealText}>YOUR{ "\n"}SKIN{ "\n"}STORY</Text></View></View>
+        <View style={[w.featureBand,isNarrowScreen&&w.featureBandMobile]}><View style={w.featureText}><Text style={w.sectionKicker}>PRETTY SCAN</Text><Text style={w.featureTitle}>Get a closer look at your skin, then build a routine that fits.</Text><Text style={w.featureCopy}>Answer a guided skin questionnaire, add an optional photo for visible surface observations, and get budget-aware product guidance. It's educational support, not a medical diagnosis.</Text><Pressable style={w.lightButtonWeb} onPress={()=>setWebPage("Pretty Scan")}><Text style={w.lightButtonWebText}>Start Pretty Scan →</Text></Pressable></View><View style={w.featureSeal}><Text style={w.sealStar}>✧</Text><Text style={w.sealText}>YOUR{ "\n"}SKIN{ "\n"}STORY</Text></View></View>
         <View style={w.section}><Text style={w.sectionKicker}>BEAUTY ON A BUDGET</Text><Text style={w.sectionTitle}>Good care doesn't have to cost a lot.</Text><Text style={w.sectionLead}>Learn what to look for in everyday essentials before spending your money.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Product Guide")}><Text style={w.primaryButtonText}>Browse the product guide →</Text></Pressable></View>
-        <View style={w.appTease}><Text style={w.sectionKicker}>A LITTLE SOMETHING MORE</Text><Text style={w.appTitle}>Pretty Theory is going places.</Text><Text style={w.appCopy}>We're building toward an app experience for iPhone and Android. Follow along for launch updates — the website is just the beginning.</Text><Text style={w.comingSoon}>APP EXPERIENCE · COMING SOON</Text></View>
+        <View style={[w.appTease,isNarrowScreen&&w.appTeaseMobile]}><Text style={w.sectionKicker}>A LITTLE SOMETHING MORE</Text><Text style={w.appTitle}>Pretty Theory is going places.</Text><Text style={w.appCopy}>We're building toward an app experience for iPhone and Android. Follow along for launch updates — the website is just the beginning.</Text><Text style={w.comingSoon}>APP EXPERIENCE · COMING SOON</Text></View>
       </>}
       {webPage==="Explore" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={w.sectionTitle}>Explore beauty, your way.</Text><Text style={w.sectionLead}>Choose a topic and start with the basics. We're growing this library with practical, approachable guides.</Text><View style={w.cardGrid}>{[...webCards,{eyebrow:"BODY CARE",title:"Everyday body care",copy:"Simple, gentle routines for comfortable skin."},{eyebrow:"NAILS",title:"A little care goes a long way",copy:"At-home nail care basics and ways to keep things neat."},{eyebrow:"BEAUTY BASICS",title:"Learn before you shop",copy:"Understand product types, labels, and the role of common ingredients."}].map((card,i)=>{const target=i===0?"Skin Guide":i===1?"Makeup":i===2?"Lashes & Brows":i===3?"Body Care":i===4?"Nails":"Product Guide";return <Pressable key={card.title} style={w.topicCard} onPress={()=>setWebPage(target)}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.textLink}>Explore this guide ↗</Text></Pressable>})}</View></View>}
       {webPage==="Pretty Scan" && <View style={w.section}>
         <Text style={w.sectionKicker}>PRETTY SCAN · GUIDED SKIN PROFILE</Text><Text style={w.sectionTitle}>Let's get to know your skin.</Text><Text style={w.sectionLead}>Answer the questions about how your skin behaves. The result is a practical skin-type estimate, not a medical diagnosis. You do not need to upload a photo to get your skin profile.</Text>
-        <View style={w.guidePanel}>
+        <View style={[w.guidePanel,isNarrowScreen&&w.guidePanelMobile]}>
           <Text style={w.guideHeading}>OPTIONAL · PHOTO FOR SHADE MATCHING</Text>
           <Pressable style={w.uploadBox} onPress={()=>{const el=document.getElementById("pretty-skin-photo");if(el)el.click();}}><Text style={w.uploadTitle}>{skinPhoto?"Change your photo":"＋ Upload a complexion photo"}</Text><Text style={w.guideCopy}>Only needed if you want a photo-based foundation shade estimate. Use even natural light, no filters, and no makeup.</Text></Pressable>
           {typeof document!=="undefined"&&React.createElement("input",{id:"pretty-skin-photo",type:"file",accept:"image/png,image/jpeg,image/webp",capture:"user",style:{display:"none"},onChange:e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>3*1024*1024){setSkinAnalysisError("Choose an image smaller than 3 MB.");return;}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||"");setSkinPhoto(data);setSkinPhotoData(data);setSkinAnalysis("");setSkinAnalysisError("");};reader.readAsDataURL(file);}})}
@@ -397,10 +409,14 @@ const s = StyleSheet.create({
 });
 
 const w = StyleSheet.create({
-  site:{flex:1,backgroundColor:C.cream},
+  site:{flex:1,minHeight:0,width:"100%",backgroundColor:C.cream,overflow:"hidden"},
   topNotice:{backgroundColor:C.deep,paddingVertical:8,alignItems:"center"},
   topNoticeText:{color:"#EAD9D7",fontSize:9,letterSpacing:2,fontWeight:"700"},
   header:{backgroundColor:C.cream,paddingHorizontal:24,paddingVertical:18,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:14},
+  headerMobile:{paddingHorizontal:16,paddingVertical:13,alignItems:"stretch",gap:10},
+  headerMobileTop:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:10},
+  mobileNavScroll:{width:"100%",flexGrow:0},
+  mobileNavContent:{paddingRight:12},
   logo:{fontSize:27,color:C.wine,fontFamily:"Georgia",fontStyle:"italic"},
   logoTag:{fontSize:8,color:C.muted,letterSpacing:2,marginTop:3},
   nav:{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:4},
@@ -409,12 +425,15 @@ const w = StyleSheet.create({
   navTextActive:{color:C.wine,fontWeight:"700"},
   headerCta:{backgroundColor:C.wine,borderRadius:22,paddingVertical:11,paddingHorizontal:15},
   headerCtaText:{fontSize:11,color:C.white,fontWeight:"700"},
-  webScroll:{flex:1},
+  webScroll:{flex:1,minHeight:0,width:"100%"},
   webContent:{paddingBottom:0},
   hero:{maxWidth:1120,width:"100%",alignSelf:"center",paddingHorizontal:26,paddingVertical:54,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:30},
+  heroMobile:{paddingHorizontal:20,paddingVertical:32,flexDirection:"column",alignItems:"stretch",gap:26},
   heroCopy:{flex:1,minWidth:260,maxWidth:560},
+  heroCopyMobile:{minWidth:0,width:"100%",maxWidth:"100%"},
   kicker:{fontSize:9,letterSpacing:2.4,color:C.rose,fontWeight:"700",marginBottom:17},
   heroTitle:{fontSize:48,lineHeight:56,color:C.wine,fontFamily:"Georgia",marginBottom:17},
+  heroTitleMobile:{fontSize:38,lineHeight:44},
   heroBody:{fontSize:15,lineHeight:25,color:C.muted,maxWidth:480,marginBottom:22},
   heroActions:{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:10},
   primaryButton:{backgroundColor:C.wine,borderRadius:24,paddingVertical:14,paddingHorizontal:19,alignSelf:"flex-start"},
@@ -423,6 +442,8 @@ const w = StyleSheet.create({
   secondaryButtonText:{fontSize:12,color:C.wine,fontWeight:"700"},
   heroFoot:{fontSize:8,letterSpacing:2,color:C.rose,marginTop:24,fontWeight:"700"},
   heroArt:{width:300,height:300,maxWidth:"100%",backgroundColor:C.blush,borderRadius:150,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#D8B9B8"},
+  heroArtMobile:{width:240,height:240,alignSelf:"center"},
+  artOrbMobile:{width:190,height:190,borderRadius:95},
   artOrb:{width:240,height:240,borderRadius:120,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#D7AEB3"},
   artSpark:{fontSize:32,color:"#E9C8C9",marginBottom:9},
   artWord:{fontSize:9,letterSpacing:3,color:"#E9C8C9"},
@@ -433,8 +454,10 @@ const w = StyleSheet.create({
   introBandText:{fontSize:10,letterSpacing:2.5,color:"#E9C8C9",fontWeight:"700",textAlign:"center"},
   introBandSub:{fontSize:12,color:C.cream,marginTop:7,textAlign:"center"},
   section:{maxWidth:1120,width:"100%",alignSelf:"center",paddingHorizontal:26,paddingVertical:52},
+  sectionMobile:{paddingHorizontal:20,paddingVertical:34},
   sectionKicker:{fontSize:9,letterSpacing:2.5,color:C.rose,fontWeight:"700",marginBottom:12},
   sectionTitle:{fontSize:36,lineHeight:43,color:C.wine,fontFamily:"Georgia",marginBottom:12},
+  sectionTitleMobile:{fontSize:30,lineHeight:36},
   sectionLead:{fontSize:14,lineHeight:23,color:C.muted,maxWidth:650,marginBottom:25},
   cardGrid:{flexDirection:"row",flexWrap:"wrap",gap:14},
   topicCard:{flexGrow:1,flexBasis:260,minWidth:220,backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.line,padding:22,minHeight:190},
@@ -443,6 +466,7 @@ const w = StyleSheet.create({
   topicCopy:{fontSize:12,lineHeight:20,color:C.muted,marginBottom:16},
   textLink:{fontSize:11,color:C.burgundy,fontWeight:"700"},
   featureBand:{backgroundColor:C.wine,paddingHorizontal:26,paddingVertical:40,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:24},
+  featureBandMobile:{paddingHorizontal:20,paddingVertical:32,flexDirection:"column",alignItems:"flex-start"},
   featureText:{flex:1,minWidth:240,maxWidth:700},
   featureTitle:{fontSize:32,lineHeight:39,color:C.cream,fontFamily:"Georgia",marginBottom:12},
   featureCopy:{fontSize:13,lineHeight:22,color:"#F0DFDE",maxWidth:620,marginBottom:20},
@@ -452,6 +476,7 @@ const w = StyleSheet.create({
   sealStar:{fontSize:28,color:"#E9C8C9"},
   sealText:{fontSize:12,lineHeight:17,letterSpacing:2,color:C.cream,textAlign:"center",fontWeight:"700"},
   appTease:{backgroundColor:C.pale,paddingVertical:45,paddingHorizontal:26,alignItems:"center"},
+  appTeaseMobile:{paddingHorizontal:20,paddingVertical:34},
   appTitle:{fontSize:32,color:C.wine,fontFamily:"Georgia",textAlign:"center",marginBottom:10},
   appCopy:{fontSize:13,lineHeight:22,color:C.muted,maxWidth:600,textAlign:"center"},
   comingSoon:{fontSize:9,letterSpacing:2,color:C.rose,fontWeight:"800",marginTop:20},
@@ -461,6 +486,7 @@ const w = StyleSheet.create({
   footerCopy:{fontSize:12,lineHeight:19,color:"#EBDADD",maxWidth:600},
   footerFine:{fontSize:9,lineHeight:15,color:"#C8AEB2",maxWidth:720},
   guidePanel:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:22,marginBottom:18},
+  guidePanelMobile:{padding:16},
   guideHeading:{fontSize:9,letterSpacing:2,color:C.rose,fontWeight:"800",marginBottom:12},
   guideRow:{flexDirection:"row",gap:15,paddingVertical:17,borderBottomWidth:1,borderBottomColor:C.line},
   guideNumber:{fontSize:17,color:C.rose,fontFamily:"Georgia",width:34},
