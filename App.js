@@ -79,8 +79,6 @@ export default function App() {
   const [lipShape, setLipShape] = useState("Not sure");
   const [eventType, setEventType] = useState("EDC / festival");
   const [artistName, setArtistName] = useState("");
-  const [musicOn, setMusicOn] = useState(false);
-  const musicRef = useRef(null);
   const [glowDone, setGlowDone] = useState([]);
   const [reminderTime, setReminderTime] = useState("20:00");
   const [remindersEnabled, setRemindersEnabled] = useState(false);
@@ -178,97 +176,6 @@ export default function App() {
   })();
 
   const go = name => { setTab(name); setSearch(""); };
-  const startPrettyMusic = async () => {
-    if (Platform.OS !== "web" || musicRef.current || typeof window === "undefined") return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    try {
-      const context = new AudioCtx();
-      if (context.state === "suspended") await context.resume();
-      const master = context.createGain();
-      master.gain.value = 0.0001;
-      master.connect(context.destination);
-      const compressor = context.createDynamicsCompressor();
-      compressor.threshold.value = -18;
-      compressor.ratio.value = 2;
-      compressor.attack.value = 0.08;
-      compressor.release.value = 0.7;
-      compressor.connect(master);
-      const tone = context.createBiquadFilter();
-      tone.type = "lowpass";
-      tone.frequency.value = 3200;
-      tone.Q.value = 0.35;
-      tone.connect(compressor);
-
-      // Warm, slow electric-piano-inspired instrumental: major 7ths and soft neo-soul movement.
-      const chords = [
-        [261.63,329.63,392.00,493.88,587.33],
-        [220.00,261.63,329.63,392.00,493.88],
-        [174.61,220.00,261.63,329.63,392.00],
-        [196.00,246.94,293.66,392.00,440.00]
-      ];
-      const roots = [130.81,110.00,87.31,98.00];
-      const pads = chords[0].map((frequency,index) => {
-        const osc=context.createOscillator(), gain=context.createGain();
-        osc.type=index===0?"triangle":"sine";
-        osc.frequency.value=frequency;
-        gain.gain.value=index===0?0.018:0.010;
-        osc.connect(gain); gain.connect(tone); osc.start();
-        return {osc,gain};
-      });
-      const bass=context.createOscillator(), bassGain=context.createGain();
-      bass.type="sine"; bass.frequency.value=roots[0]; bassGain.gain.value=0.0001;
-      bass.connect(bassGain); bassGain.connect(tone); bass.start();
-
-      const melody=[523.25,587.33,659.25,587.33,493.88,440.00,493.88,587.33,659.25,587.33,523.25,493.88];
-      let bar=0;
-      const playBar=()=>{
-        const now=context.currentTime, chord=chords[bar%4];
-        pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chord[i],now,1.1));
-        bass.frequency.setTargetAtTime(roots[bar%4],now,0.9);
-        bassGain.gain.setTargetAtTime(0.025,now,0.8);
-        // A few rounded, bell-soft piano notes with long, gentle tails.
-        [0,2,4,7].forEach((step,j)=>{
-          const at=now+0.25+j*1.05;
-          const osc=context.createOscillator(), gain=context.createGain(), filter=context.createBiquadFilter();
-          osc.type="triangle";
-          osc.frequency.value=melody[(bar*2+step)%melody.length];
-          filter.type="lowpass"; filter.frequency.value=1900; filter.Q.value=0.25;
-          gain.gain.setValueAtTime(0.0001,at);
-          gain.gain.exponentialRampToValueAtTime(0.012,at+0.16);
-          gain.gain.exponentialRampToValueAtTime(0.0001,at+1.45);
-          osc.connect(filter); filter.connect(gain); gain.connect(tone);
-          osc.start(at); osc.stop(at+1.5);
-        });
-        bar++;
-      };
-      master.gain.setTargetAtTime(0.24,context.currentTime,2.5);
-      musicRef.current={context,master,pads,bass,timer:null};
-      playBar();
-      musicRef.current.timer=window.setInterval(playBar,5200);
-      setMusicOn(true);
-    } catch (_) {}
-  };
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return;
-    let started = false;
-    const beginAfterFirstVisitGesture = () => {
-      if (started) return;
-      started = true;
-      startPrettyMusic();
-      window.removeEventListener("pointerdown", beginAfterFirstVisitGesture);
-      window.removeEventListener("keydown", beginAfterFirstVisitGesture);
-      window.removeEventListener("touchstart", beginAfterFirstVisitGesture);
-    };
-    window.addEventListener("pointerdown", beginAfterFirstVisitGesture);
-    window.addEventListener("touchstart", beginAfterFirstVisitGesture, {passive:true});
-    window.addEventListener("keydown", beginAfterFirstVisitGesture);
-    return () => {
-      window.removeEventListener("pointerdown", beginAfterFirstVisitGesture);
-      window.removeEventListener("touchstart", beginAfterFirstVisitGesture);
-      window.removeEventListener("keydown", beginAfterFirstVisitGesture);
-    };
-  }, []);
   const MimiMascot = ({size=64}) => <View style={[w.mimiOrb,{width:size,height:size*1.02,borderRadius:size*.43}]}><View style={[w.mimiOrbShine,{width:size*.25,height:size*.11,borderRadius:size*.1,top:size*.14,left:size*.19}]}/><View style={[w.mimiOrbFace,{width:size*.57,height:size*.43,borderRadius:size*.3,top:size*.3}]}><View style={w.mimiOrbEyes}><View style={w.mimiOrbEye}/><View style={w.mimiOrbEye}/></View><View style={w.mimiOrbSmile}/></View><View style={[w.mimiOrbBadge,{width:size*.23,height:size*.23,borderRadius:size*.12}]}><Text style={{color:C.cream,fontSize:size*.13}}>✦</Text></View><View style={[w.mimiOrbFoot,{left:size*.17}]}/><View style={[w.mimiOrbFoot,{right:size*.17}]}/></View>;
 
   const Header = () => <View style={s.topbar}>
@@ -509,7 +416,7 @@ export default function App() {
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
   const WebSite = () => <View style={w.site}>
-    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Pressable onPress={startPrettyMusic} accessibilityRole="button" accessibilityLabel="Play Pretty Theory background music"><Text style={w.topNoticeText}>♫ {musicOn ? "LOUNGE MUSIC IS ON" : "TAP HERE TO PLAY LOUNGE MUSIC"}</Text></Pressable></View>
+    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
