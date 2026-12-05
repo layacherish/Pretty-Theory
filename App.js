@@ -183,12 +183,12 @@ export default function App() {
   }, []);
 
   const submitAgeGate = async () => {
-    const match = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(birthDateEntry.trim());
-    if (!match) {
+    const parts = birthDateEntry.trim().split("/");
+    if (parts.length !== 3 || parts.some(part => !part.trim() || !Number.isInteger(Number(part)))) {
       setAgeGateMessage("Enter your birth date as MM/DD/YYYY.");
       return;
     }
-    const month = Number(match[1]), day = Number(match[2]), year = Number(match[3]);
+    const month = Number(parts[0]), day = Number(parts[1]), year = Number(parts[2]);
     const birthDate = new Date(year, month - 1, day);
     const today = new Date();
     if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day || birthDate > today || year < 1900) {
