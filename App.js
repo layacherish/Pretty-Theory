@@ -98,7 +98,7 @@ export default function App() {
   const [communityCategory, setCommunityCategory] = useState("Makeup look");
   const [communityNotice, setCommunityNotice] = useState("");
   const [communityFilter, setCommunityFilter] = useState("For you");
-  const [blockedCreators, setBlockedCreators] = useState([]);
+  const [blockedCreators, setBlockedCreators] = useState([]);\n  const [communityView, setCommunityView] = useState("Feed");\n  const [communityMoreCategories, setCommunityMoreCategories] = useState(false);\n  const [communityHandle, setCommunityHandle] = useState("beautybestie");\n  const [communityBio, setCommunityBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");\n  const [communityDisplayName, setCommunityDisplayName] = useState("Beauty Bestie");
 
   useEffect(() => {
     let active = true;
@@ -180,67 +180,24 @@ export default function App() {
     try {
       const context = new AudioCtx();
       if (context.state === "suspended") await context.resume();
-      const master = context.createGain();
-      master.gain.value = 0.0001;
-      master.connect(context.destination);
-      const filter = context.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 950;
-      filter.connect(master);
-      const compressor = context.createDynamicsCompressor();
-      compressor.threshold.value = -24;
-      compressor.ratio.value = 2.5;
-      compressor.connect(filter);
-      const chords = [
-        [174.61, 220, 261.63, 329.63],
-        [146.83, 196, 220, 293.66],
-        [164.81, 207.65, 246.94, 329.63],
-        [130.81, 196, 233.08, 293.66]
-      ];
-      const pads = chords[0].map((frequency, index) => {
-        const osc = context.createOscillator();
-        const voice = context.createGain();
-        osc.type = index === 0 ? "triangle" : "sine";
-        osc.frequency.value = frequency;
-        voice.gain.value = index === 0 ? 0.105 : 0.062;
-        osc.connect(voice);
-        voice.connect(compressor);
-        osc.start();
-        return {osc,voice};
-      });
-      const playSoftNote = (frequency, startAt) => {
-        const osc = context.createOscillator();
-        const gain = context.createGain();
-        const mellow = context.createBiquadFilter();
-        mellow.type = "lowpass";
-        mellow.frequency.value = 1200;
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(frequency, startAt);
-        gain.gain.setValueAtTime(0.0001, startAt);
-        gain.gain.linearRampToValueAtTime(0.034, startAt + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.25);
-        osc.connect(mellow);
-        mellow.connect(gain);
-        gain.connect(compressor);
-        osc.start(startAt);
-        osc.stop(startAt + 1.3);
+      const master=context.createGain(); master.gain.value=0.0001; master.connect(context.destination);
+      const compressor=context.createDynamicsCompressor(); compressor.threshold.value=-18; compressor.ratio.value=2.2; compressor.connect(master);
+      const lowpass=context.createBiquadFilter(); lowpass.type="lowpass"; lowpass.frequency.value=4200; lowpass.connect(compressor);
+      const chords=[[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,392]];
+      const roots=[130.81,110,87.31,98];
+      const pads=chords[0].map((frequency,index)=>{const osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=frequency;gain.gain.value=index===0?0.018:0.012;osc.connect(gain);gain.connect(lowpass);osc.start();return {osc,gain};});
+      const bass=context.createOscillator(),bassGain=context.createGain();bass.type="triangle";bass.frequency.value=roots[0];bassGain.gain.value=0.0001;bass.connect(bassGain);bassGain.connect(lowpass);bass.start();
+      const noiseHit=(at,duration,volume,frequency)=>{
+        const buffer=context.createBuffer(1,Math.floor(context.sampleRate*duration),context.sampleRate),data=buffer.getChannelData(0);
+        for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+        const src=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();src.buffer=buffer;filter.type="highpass";filter.frequency.value=frequency;
+        gain.gain.setValueAtTime(0.0001,at);gain.gain.linearRampToValueAtTime(volume,at+0.003);gain.gain.exponentialRampToValueAtTime(0.0001,at+duration);
+        src.connect(filter);filter.connect(gain);gain.connect(compressor);src.start(at);src.stop(at+duration);
       };
-      const melody = [392, 440, 523.25, 440, 349.23, 392, 493.88, 392];
-      let beat = 0;
-      const playBar = () => {
-        const now = context.currentTime;
-        const chord = chords[Math.floor(beat / 4) % chords.length];
-        pads.forEach((pad,index) => pad.osc.frequency.setTargetAtTime(chord[index],now,0.8));
-        playSoftNote(melody[beat % melody.length],now + 0.04);
-        if (beat % 2 === 0) playSoftNote(melody[(beat + 2) % melody.length] / 2,now + 0.62);
-        beat += 1;
-      };
-      const now = context.currentTime;
-      master.gain.setTargetAtTime(0.18, now, 1.2);
-      musicRef.current = {context, pads, master, timer:null};
-      playBar();
-      musicRef.current.timer = window.setInterval(playBar, 1250);
-      setMusicOn(true);
+      const kick=(at)=>{const osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.setValueAtTime(105,at);osc.frequency.exponentialRampToValueAtTime(46,at+0.13);gain.gain.setValueAtTime(0.0001,at);gain.gain.linearRampToValueAtTime(0.12,at+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,at+0.2);osc.connect(gain);gain.connect(compressor);osc.start(at);osc.stop(at+0.21);};
+      const bpm=84,beatSeconds=60/bpm;let beat=0;
+      const playBeat=()=>{const now=context.currentTime,bar=Math.floor(beat/8)%4,step=beat%8;if(step===0||step===5)kick(now);if(step===2||step===6)noiseHit(now,0.12,0.035,1500);if(step%2===0)noiseHit(now+0.015,0.045,0.012,7500);if(step===0){pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chords[bar][i],now,0.3));bass.frequency.setTargetAtTime(roots[bar],now,0.12);bassGain.gain.setTargetAtTime(0.055,now,0.04);}beat++;};
+      const now=context.currentTime;master.gain.setTargetAtTime(0.72,now,1.4);musicRef.current={context,master,pads,bass,timer:null};playBeat();musicRef.current.timer=window.setInterval(playBeat,beatSeconds*500);setMusicOn(true);
     } catch (_) {}
   };
   useEffect(() => {
@@ -458,37 +415,39 @@ export default function App() {
     setCommunityPosts(old=>[post,...old]); setCommunityCaption(""); setCommunityMedia(null);
     setCommunityNotice("Saved in this preview on this device only. Public posting needs secure accounts, storage, and moderation first.");
   };
-  const Community = ({web=false}) => <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
-    <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text>
-    <Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text>
-    <Text style={web?w.sectionLead:s.body}>Beauty looks better together. Your beauty, your space, your community.</Text>
-    <Text style={web?w.sectionLead:s.body}>A beauty-only space to share looks, swap tips, learn from each other, and feel welcome — whether you post anonymously or with a profile.</Text>
-    <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer kind of beauty social</Text><Text style={web?w.noteCopy:s.infoText}>No dating, sexual content, pressure, harassment, or requests for private photos. No direct messages at launch. Anonymous display names hide your name from other members, but the real service still needs secure accounts and privacy protections.</Text></View>
-    <View style={web?w.guidePanel:s.profileCard}>
-      <Text style={web?w.guideHeading:s.eyebrow}>SHARE IN THE LOUNGE</Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>{["Anonymous","Public profile"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
-      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginVertical:10}}>{["Makeup look","Tutorial","Product review","Skincare","Lashes & brows","Nails"].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
-      <TextInput value={communityCaption} onChangeText={setCommunityCaption} placeholder="Share the products, steps, or tips behind your look…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
-      <Pressable onPress={pickCommunityMedia} style={web?w.uploadBox:s.actionCard}><Text style={web?w.uploadTitle:s.actionTitle}>{communityMedia?"✓ "+(communityMedia.type==="video"?"Video":"Photo")+" selected":"＋ Add a photo or tutorial video"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Choose from your device. Only share media you have permission to post.</Text></Pressable>
-      {communityMedia && communityMedia.type==="image"?<Image source={{uri:communityMedia.uri}} style={web?w.photoPreview:{width:"100%",height:220,borderRadius:14,marginBottom:12}} resizeMode="cover"/>:null}
-      {communityMedia && communityMedia.type==="video"?<View style={[web?w.videoFrame:s.infoBox,{alignItems:"center",justifyContent:"center"}]}><Text style={{fontSize:34,color:C.cream}}>▶ VIDEO SELECTED</Text><Text style={{color:C.cream,fontSize:11}}>Local preview only</Text></View>:null}
-      <Pressable onPress={publishCommunityPost} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Preview my post →</Text></Pressable>
-      {communityNotice?<Text style={[web?w.guideCopy:s.actionDetail,{marginTop:12}]}>{communityNotice}</Text>:null}
-      <Text style={web?w.guideCopy:s.infoText}>Preview only: posts stay in this open session and are not visible to other people.</Text>
-    </View>
-    <Text style={web?w.sectionTitle:s.sectionTitle}>The Lounge feed</Text>
-    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginVertical:12}}>{["For you","Makeup looks","Tutorials","Skincare"].map(v=><Pressable key={v} onPress={()=>setCommunityFilter(v)} style={[web?w.tag:s.pill,communityFilter===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityFilter===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
-    {communityPosts.filter(p=>!blockedCreators.includes(p.identity)).filter(p=>communityFilter==="For you"||(communityFilter==="Makeup looks"?p.category==="Makeup look":communityFilter==="Tutorials"?p.category==="Tutorial":p.category==="Skincare")).map(post=><View key={post.id} style={web?w.topicCard:s.guideCard}>
-      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={web?w.topicNumber:s.guideCategory}>{post.identity==="Anonymous"?"♡ BEAUTY BESTIE · ANONYMOUS":"✦ YOUR BEAUTY PROFILE"}</Text><Text style={web?w.priceHint:s.actionDetail}>{post.category}</Text></View>
-      {post.media && post.media.type==="image"?<Image source={{uri:post.media.uri}} style={{width:"100%",height:240,borderRadius:12,marginVertical:12}} resizeMode="cover"/>:null}
-      {post.media && post.media.type==="video"?<View style={[web?w.videoFrame:s.infoBox,{alignItems:"center",justifyContent:"center"}]}><Text style={{fontSize:36,color:C.cream}}>▶ VIDEO POST</Text><Text style={{color:C.cream}}>Selected video — preview mode</Text></View>:null}
-      <Text style={web?w.topicCopy:s.actionDetail}>{post.caption||"A beauty moment ✨"}</Text>
-      <View style={{flexDirection:"row",gap:16,marginTop:12,flexWrap:"wrap"}}><Text style={web?w.textLink:s.smallLink}>♡ {post.likes} likes</Text><Pressable onPress={()=>setCommunityNotice("Report saved in this local preview. A live service needs a human moderation team.")}><Text style={web?w.textLink:s.smallLink}>Report</Text></Pressable><Pressable onPress={()=>{setBlockedCreators(old=>old.includes(post.identity)?old:[...old,post.identity]);setCommunityNotice("This creator is hidden in your local preview.");}}><Text style={web?w.textLink:s.smallLink}>Block</Text></Pressable></View>
-    </View>)}
-    {communityPosts.length===0?<View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Your feed is ready for its first look.</Text><Text style={web?w.noteCopy:s.infoText}>Post a makeup look, a quick tutorial, a product review, or a beauty question. Your preview will appear here.</Text></View>:null}
-    <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Our safety promise</Text><Text style={web?w.noteCopy:s.infoText}>Sexual solicitation, explicit sexual content, grooming, threats, coercion, harassment, and sharing someone's private images are not allowed. People sharing experiences of abuse or asking for help will not be treated as rule-breakers. This is a design preview only; reporting and blocking are not yet connected to a live moderation team. If someone is in immediate danger, contact local emergency services. In the U.S., the National Domestic Violence Hotline is 800-799-SAFE (7233), or text START to 88788.</Text></View>
-  </ScrollView>;
-
+  const Community = ({web=false}) => {
+    const mainCategories=["Makeup look","Tutorial","Skincare"], extraCategories=["Product review","Lashes & brows","Nails"];
+    const initials=(communityDisplayName.trim().split(/\\s+/).map(x=>x[0]).join("").slice(0,2)||"B").toUpperCase();
+    const cardStyle=web?w.topicCard:s.guideCard, textStyle=web?w.topicCopy:s.actionDetail;
+    return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
+      <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>Your beauty community. Share your looks, find inspiration, and meet your beauty people.</Text>
+      <View style={{flexDirection:"row",gap:10,marginBottom:18}}>{["Feed","My profile"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v)} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
+      {communityView==="My profile"?<View style={cardStyle}>
+        <View style={{alignItems:"center",paddingVertical:18}}><View style={{width:86,height:86,borderRadius:44,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12}}><Text style={{fontSize:28,color:C.cream,fontWeight:"700"}}>{initials}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{communityDisplayName}</Text><Text style={textStyle}>@{communityHandle}</Text><Text style={[textStyle,{textAlign:"center",maxWidth:420}]}>{communityBio}</Text>
+          <View style={{flexDirection:"row",gap:28,marginTop:16}}>{[[communityPosts.length,"POSTS"],[0,"FOLLOWERS"],[0,"FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:20,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={web?w.priceHint:s.guideCategory}>{l}</Text></View>)}</View></View>
+        <Text style={web?w.guideHeading:s.eyebrow}>EDIT YOUR PROFILE</Text><TextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/><TextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.replace(/[^a-zA-Z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/><TextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
+        <Text style={web?w.guideCopy:s.infoText}>Profile preview only. Real profiles, followers, and syncing need member accounts and a shared database.</Text><Text style={web?w.guideHeading:s.eyebrow}>YOUR PUBLIC POSTS</Text>{communityPosts.filter(p=>p.identity!=="Anonymous").length===0?<Text style={textStyle}>Your public posts will appear here.</Text>:communityPosts.filter(p=>p.identity!=="Anonymous").map(p=><Text key={p.id} style={textStyle}>{p.caption||p.category}</Text>)}
+      </View>:<>
+        <View style={web?w.guidePanel:s.profileCard}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:14}}><View style={{width:42,height:42,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials}</Text></View><View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>{communityDisplayName}</Text><Text style={web?w.guideCopy:s.actionDetail}>@{communityHandle}</Text></View><Pressable onPress={()=>setCommunityView("My profile")}><Text style={web?w.textLink:s.smallLink}>My profile ↗</Text></Pressable></View>
+          <Text style={web?w.guideHeading:s.eyebrow}>SHARE A POST</Text><View style={{flexDirection:"row",gap:8,marginBottom:12}}>{["Anonymous","Public profile"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
+          <Text style={web?w.guideHeading:s.eyebrow}>CATEGORY</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:8}}>{[...mainCategories,...(communityMoreCategories?extraCategories:[])].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}<Pressable onPress={()=>setCommunityMoreCategories(v=>!v)} style={web?w.tag:s.pill}><Text style={web?w.tagText:s.pillText}>{communityMoreCategories?"Less −":"More +"}</Text></Pressable></View>
+          <TextInput value={communityCaption} onChangeText={setCommunityCaption} placeholder="What's the look, routine, or tip?…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
+          <Pressable onPress={pickCommunityMedia} style={web?w.uploadBox:s.actionCard}><Text style={web?w.uploadTitle:s.actionTitle}>{communityMedia?"✓ "+(communityMedia.type==="video"?"Video":"Photo")+" selected":"＋ Add photo or video"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Share a beauty look, tutorial, or product moment.</Text></Pressable>
+          {communityMedia&&communityMedia.type==="image"?<Image source={{uri:communityMedia.uri}} style={web?w.photoPreview:{width:"100%",height:220,borderRadius:14,marginBottom:12}} resizeMode="cover"/>:null}
+          {communityMedia&&communityMedia.type==="video"?<View style={[web?w.videoFrame:s.infoBox,{alignItems:"center",justifyContent:"center"}]}><Text style={{fontSize:30,color:C.cream}}>▶ VIDEO SELECTED</Text><Text style={{color:C.cream,fontSize:11}}>Preview only</Text></View>:null}
+          <Pressable onPress={publishCommunityPost} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Share post preview →</Text></Pressable>{communityNotice?<Text style={[web?w.guideCopy:s.actionDetail,{marginTop:10}]}>{communityNotice}</Text>:null}<Text style={web?w.guideCopy:s.infoText}>Preview only: posts stay on this device and are not shared with other members yet.</Text>
+        </View>
+        <Text style={web?w.sectionTitle:s.sectionTitle}>The Lounge feed</Text><View style={{flexDirection:"row",gap:8,marginVertical:12}}>{["For you","Makeup","Tutorials","Skincare"].map(v=><Pressable key={v} onPress={()=>setCommunityFilter(v==="Makeup"?"Makeup looks":v)} style={[web?w.tag:s.pill,communityFilter===(v==="Makeup"?"Makeup looks":v)&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityFilter===(v==="Makeup"?"Makeup looks":v)&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
+        {communityPosts.filter(p=>!blockedCreators.includes(p.identity)).filter(p=>communityFilter==="For you"||(communityFilter==="Makeup looks"?p.category==="Makeup look":communityFilter==="Tutorials"?p.category==="Tutorial":p.category==="Skincare")).map(post=><View key={post.id} style={cardStyle}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:10}}><View style={{width:36,height:36,borderRadius:20,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"700"}}>{post.identity==="Anonymous"?"♡":initials}</Text></View><View style={{flex:1}}><Text style={web?w.topicNumber:s.guideCategory}>{post.identity==="Anonymous"?"Anonymous beauty bestie":communityDisplayName+" · @"+communityHandle}</Text><Text style={web?w.priceHint:s.actionDetail}>{post.category}</Text></View><Pressable onPress={()=>setCommunityNotice("Use Report to flag a post. Live reporting will be connected before public launch.")}><Text style={web?w.textLink:s.smallLink}>•••</Text></Pressable></View>
+          {post.media&&post.media.type==="image"?<Image source={{uri:post.media.uri}} style={{width:"100%",height:250,borderRadius:12,marginBottom:12}} resizeMode="cover"/>:null}{post.media&&post.media.type==="video"?<View style={[web?w.videoFrame:s.infoBox,{alignItems:"center",justifyContent:"center"}]}><Text style={{fontSize:32,color:C.cream}}>▶ VIDEO POST</Text><Text style={{color:C.cream}}>Preview mode</Text></View>:null}<Text style={textStyle}>{post.caption||"A beauty moment ✨"}</Text><View style={{flexDirection:"row",gap:16,marginTop:12}}><Text style={web?w.textLink:s.smallLink}>♡ {post.likes} likes</Text><Pressable onPress={()=>setCommunityNotice("Report saved in this local preview only. Live moderation is not connected.")}><Text style={web?w.textLink:s.smallLink}>Report</Text></Pressable><Pressable onPress={()=>{setBlockedCreators(old=>old.includes(post.identity)?old:[...old,post.identity]);setCommunityNotice("Creator hidden in this local preview.");}}><Text style={web?w.textLink:s.smallLink}>Block</Text></Pressable></View>
+        </View>)}
+        {communityPosts.length===0?<View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Your feed is ready for its first look.</Text><Text style={web?w.noteCopy:s.infoText}>Share a makeup look, tutorial, product review, or beauty question to see your preview here.</Text></View>:null}
+      </>}
+      <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer beauty space</Text><Text style={web?w.noteCopy:s.infoText}>No sexual solicitation, grooming, threats, coercion, harassment, or sharing private images. DMs are off in this preview. Reporting and blocking are not connected to live moderation yet. If someone is in immediate danger, contact emergency services. In the U.S., the National Domestic Violence Hotline is 800-799-SAFE (7233), or text START to 88788.</Text></View>
+    </ScrollView>;
+  };
   const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
   const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap,Community};
   const Current = screens[tab] || Home;
