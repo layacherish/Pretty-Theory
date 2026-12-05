@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImagePicker from "expo-image-picker";
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
   StyleSheet, StatusBar, Platform, useWindowDimensions
@@ -90,6 +91,14 @@ export default function App() {
   const [mimiStep, setMimiStep] = useState(0);
   const [makeupZone, setMakeupZone] = useState("Blush");
   const [glowLoaded, setGlowLoaded] = useState(false);
+  const [communityPosts, setCommunityPosts] = useState([]);
+  const [communityCaption, setCommunityCaption] = useState("");
+  const [communityMedia, setCommunityMedia] = useState(null);
+  const [communityIdentity, setCommunityIdentity] = useState("Anonymous");
+  const [communityCategory, setCommunityCategory] = useState("Makeup look");
+  const [communityNotice, setCommunityNotice] = useState("");
+  const [communityFilter, setCommunityFilter] = useState("For you");
+  const [blockedCreators, setBlockedCreators] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -428,6 +437,57 @@ export default function App() {
       <Pressable style={s.darkButton} onPress={()=>Platform.OS==="web"?setWebPage("Mimi's Studio"):go("Mimi")}><Text style={s.darkButtonText}>Learn with Mimi →</Text></Pressable>
     </ScrollView>;
   };
+
+  const pickCommunityMedia = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) { setCommunityNotice("Allow photo-library access to choose a look or tutorial."); return; }
+      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:["images","videos"],allowsEditing:false,quality:0.85,videoMaxDuration:90});
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset=result.assets[0];
+        setCommunityMedia({uri:asset.uri,type:asset.type==="video"?"video":"image",name:asset.fileName||"Your beauty post"});
+        setCommunityNotice("Media added to your local preview. It has not been uploaded.");
+      }
+    } catch (_) { setCommunityNotice("The media picker isn't available on this device yet."); }
+  };
+  const publishCommunityPost = () => {
+    const caption=communityCaption.trim();
+    if (!caption && !communityMedia) { setCommunityNotice("Add a photo, video, or a little caption first."); return; }
+    const risky=/(send nudes|share nudes|sext(ing)?|hook ?up|sexual role ?play|dm me for (pics|content|anything)|meet me alone|i will (hurt|kill) you|blackmail you|force you to)/i;
+    if (risky.test(caption)) { setCommunityNotice("This post can't be shared here. Sexual solicitation, threats, and coercion aren't allowed. If you're describing something that happened to you, you can still ask for support."); return; }
+    const post={id:String(Date.now()),caption,media:communityMedia,identity:communityIdentity,category:communityCategory,likes:0};
+    setCommunityPosts(old=>[post,...old]); setCommunityCaption(""); setCommunityMedia(null);
+    setCommunityNotice("Saved in this preview on this device only. Public posting needs secure accounts, storage, and moderation first.");
+  };
+  const Community = ({web=false}) => <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
+    <Text style={web?w.sectionKicker:s.eyebrow}>PRETTY THEORY COMMUNITY</Text>
+    <Text style={web?w.sectionTitle:s.pageTitle}>Beauty looks better together.</Text>
+    <Text style={web?w.sectionLead:s.body}>A beauty-only space to share looks, swap tips, learn from each other, and feel welcome — whether you post anonymously or with a profile.</Text>
+    <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer kind of beauty social</Text><Text style={web?w.noteCopy:s.infoText}>No dating, sexual content, pressure, harassment, or requests for private photos. No direct messages at launch. Anonymous display names hide your name from other members, but the real service still needs secure accounts and privacy protections.</Text></View>
+    <View style={web?w.guidePanel:s.profileCard}>
+      <Text style={web?w.guideHeading:s.eyebrow}>CREATE A BEAUTY POST</Text>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>{["Anonymous","Public profile"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginVertical:10}}>{["Makeup look","Tutorial","Product review","Skincare","Lashes & brows","Nails"].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.tagText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
+      <TextInput value={communityCaption} onChangeText={setCommunityCaption} placeholder="Share the products, steps, or tips behind your look…" placeholderTextColor={C.muted} multiline style={web?w.searchInput:s.search}/>
+      <Pressable onPress={pickCommunityMedia} style={web?w.uploadBox:s.actionCard}><Text style={web?w.uploadTitle:s.actionTitle}>{communityMedia?"✓ "+(communityMedia.type==="video"?"Video":"Photo")+" selected":"＋ Add a photo or tutorial video"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Choose from your device. Only share media you have permission to post.</Text></Pressable>
+      {communityMedia && communityMedia.type==="image"?<Image source={{uri:communityMedia.uri}} style={web?w.photoPreview:{width:"100%",height:220,borderRadius:14,marginBottom:12}} resizeMode="cover"/>:null}
+      {communityMedia && communityMedia.type==="video"?<View style={[web?w.videoFrame:s.infoBox,{alignItems:"center",justifyContent:"center"}]}><Text style={{fontSize:34,color:C.cream}}>▶ VIDEO SELECTED</Text><Text style={{color:C.cream,fontSize:11}}>Local preview only</Text></View>:null}
+      <Pressable onPress={publishCommunityPost} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Preview my post →</Text></Pressable>
+      {communityNotice?<Text style={[web?w.guideCopy:s.actionDetail,{marginTop:12}]}>{communityNotice}</Text>:null}
+      <Text style={web?w.guideCopy:s.infoText}>Preview only: posts stay in this open session and are not visible to other people.</Text>
+    </View>
+    <Text style={web?w.sectionTitle:s.sectionTitle}>The beauty feed</Text>
+    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginVertical:12}}>{["For you","Makeup looks","Tutorials","Skincare"].map(v=><Pressable key={v} onPress={()=>setCommunityFilter(v)} style={[web?w.tag:s.pill,communityFilter===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityFilter===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
+    {communityPosts.filter(p=>!blockedCreators.includes(p.identity)).filter(p=>communityFilter==="For you"||(communityFilter==="Makeup looks"?p.category==="Makeup look":communityFilter==="Tutorials"?p.category==="Tutorial":p.category==="Skincare")).map(post=><View key={post.id} style={web?w.topicCard:s.guideCard}>
+      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={web?w.topicNumber:s.guideCategory}>{post.identity==="Anonymous"?"♡ BEAUTY BESTIE · ANONYMOUS":"✦ YOUR BEAUTY PROFILE"}</Text><Text style={web?w.priceHint:s.actionDetail}>{post.category}</Text></View>
+      {post.media && post.media.type==="image"?<Image source={{uri:post.media.uri}} style={{width:"100%",height:240,borderRadius:12,marginVertical:12}} resizeMode="cover"/>:null}
+      {post.media && post.media.type==="video"?<View style={[web?w.videoFrame:s.infoBox,{alignItems:"center",justifyContent:"center"}]}><Text style={{fontSize:36,color:C.cream}}>▶ VIDEO POST</Text><Text style={{color:C.cream}}>Selected video — preview mode</Text></View>:null}
+      <Text style={web?w.topicCopy:s.actionDetail}>{post.caption||"A beauty moment ✨"}</Text>
+      <View style={{flexDirection:"row",gap:16,marginTop:12,flexWrap:"wrap"}}><Text style={web?w.textLink:s.smallLink}>♡ {post.likes} likes</Text><Pressable onPress={()=>setCommunityNotice("Report saved in this local preview. A live service needs a human moderation team.")}><Text style={web?w.textLink:s.smallLink}>Report</Text></Pressable><Pressable onPress={()=>{setBlockedCreators(old=>old.includes(post.identity)?old:[...old,post.identity]);setCommunityNotice("This creator is hidden in your local preview.");}}><Text style={web?w.textLink:s.smallLink}>Block</Text></Pressable></View>
+    </View>)}
+    {communityPosts.length===0?<View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Your feed is ready for its first look.</Text><Text style={web?w.noteCopy:s.infoText}>Post a makeup look, a quick tutorial, a product review, or a beauty question. Your preview will appear here.</Text></View>:null}
+    <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Our safety promise</Text><Text style={web?w.noteCopy:s.infoText}>Sexual solicitation, explicit sexual content, grooming, threats, coercion, harassment, and sharing someone's private images are not allowed. People sharing experiences of abuse or asking for help will not be treated as rule-breakers. If someone is in immediate danger, contact local emergency services. In the U.S., the National Domestic Violence Hotline is 800-799-SAFE (7233), or text START to 88788.</Text></View>
+  </ScrollView>;
 
   const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
   const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap};
