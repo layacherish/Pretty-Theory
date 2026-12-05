@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as Speech from "expo-speech";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
   StyleSheet, StatusBar, Platform, useWindowDimensions
@@ -86,6 +88,27 @@ export default function App() {
   const [makeupBuddyStep, setMakeupBuddyStep] = useState(0);
   const [mimiCategory, setMimiCategory] = useState("Skin care");
   const [mimiStep, setMimiStep] = useState(0);
+  const [makeupZone, setMakeupZone] = useState("Blush");
+  const [glowLoaded, setGlowLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const today = new Date().toISOString().slice(0,10);
+    AsyncStorage.getItem("pretty-theory-glow-progress").then(raw => {
+      if (!active) return;
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.date === today && Array.isArray(saved.done)) setGlowDone(saved.done);
+      }
+      setGlowLoaded(true);
+    }).catch(() => { if (active) setGlowLoaded(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!glowLoaded) return;
+    AsyncStorage.setItem("pretty-theory-glow-progress", JSON.stringify({date:new Date().toISOString().slice(0,10),done:glowDone})).catch(() => {});
+  }, [glowDone, glowLoaded]);
 
   useEffect(() => {
     if (!remindersEnabled || Platform.OS !== "web" || typeof window === "undefined") return;
@@ -254,14 +277,28 @@ export default function App() {
     ["Eyes & brows, doll","Do your brows, mascara, and any eyeshadow or liner look from your tutorial."],
     ["Lips then lock it in 💋","Finish with lip color. Powder or setting spray is optional; use what suits your finish."]
   ];
-  const speakMimi = (message) => {
-    if (Platform.OS !== "web" || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const line = new SpeechSynthesisUtterance(message);
-    line.rate = 0.94;
-    line.pitch = 1.02;
-    line.volume = 0.72;
-    window.speechSynthesis.speak(line);
+  const speakMimi = async (message) => {
+    try {
+      await Speech.stop();
+      const voices = await Speech.getAvailableVoicesAsync();
+      const englishVoices = voices.filter(v => /^en(-|$)/i.test(v.language || ""));
+      const preferredNames = ["samantha","ava","jenny","aria","zoe","allison","susan","karen","google us english","microsoft aria","microsoft jenny"];
+      const preferred = englishVoices.find(v => preferredNames.some(name => (v.name || "").toLowerCase().includes(name)))
+        || englishVoices.find(v => String(v.quality).toLowerCase().includes("enhanced"))
+        || englishVoices.find(v => (v.name || "").toLowerCase().includes("female"))
+        || englishVoices.find(v => v.language === "en-US")
+        || englishVoices[0];
+      Speech.speak(message, {
+        language: "en-US",
+        voice: preferred?.identifier,
+        rate: 0.91,
+        pitch: 1.04,
+        volume: 0.95,
+        useApplicationAudioSession: false
+      });
+    } catch (_) {
+      Speech.speak(message, {language:"en-US",rate:0.92,pitch:1.03,volume:0.95});
+    }
   };
   const mimiLessons = {
     "Skin care":[["Wash your hands","Clean hands help keep dirt and germs away from your face."],["Cleanse gently","Wet your face, use a gentle cleanser with your fingertips, then rinse. No hard scrubbing."],["Moisturize","Smooth on a moisturizer that feels comfortable. You do not need a lot."],["Sunscreen in the morning","Use broad-spectrum SPF 30+ as the last skincare step. Reapply as the label says."]],
@@ -358,12 +395,46 @@ export default function App() {
 
   const Profile = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR SPACE</Text><Text style={s.pageTitle}>Your beauty{"\n"}profile.</Text><View style={s.profileCard}><Text style={{fontSize:38,color:C.rose}}>♡</Text><Text style={s.resultTitle}>Pretty Theory member</Text><Text style={s.actionDetail}>Your routines and saved guides stay here on this device during this preview.</Text></View><Pressable onPress={()=>go("Premium")} style={s.premiumBanner}><Text style={s.premiumBadge}>PRETTY THEORY PLUS</Text><Text style={s.premiumTitle}>Explore membership</Text><Text style={s.premiumDesc}>See the planned benefits and launch price.</Text></Pressable><SectionTitle>Saved by you</SectionTitle>{saved.length?saved.map(v=><View key={v} style={s.guideCard}><Text style={s.guideTitle}>{v}</Text><Pressable onPress={()=>toggleSaved(v)}><Text style={s.smallLink}>Remove saved item</Text></Pressable></View>):<Text style={s.body}>You haven't saved anything yet. Tap the heart on a guide or product to keep it here.</Text>}<ActionCard icon="✧" title="Your skin profile" detail="Review your skin questionnaire." onPress={()=>{setScanStep(0);go("Scan");}}/><ActionCard icon="☼" title="Your routine" detail="Check off your daily essentials." onPress={()=>go("Routine")}/><View style={s.infoBox}><Text style={s.infoText}>Preview version: account sign-in, cloud sync, photo-based analysis, and subscriptions are not connected yet.</Text></View></ScrollView>;
 
-  const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi will keep each lesson short, clear, and easy to follow.</Text><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
-  const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio};
+  const MakeupMap = () => {
+    const tips = {
+      "Base":"Dot foundation where you want coverage, usually around the center of the face. Blend outward in thin layers. You do not need a full-coverage base everywhere.",
+      "Blush":"Place blush on the upper cheek area and blend toward the temples for a lifted look. Placement is personal, so experiment.",
+      "Bronzer":"Sweep a little bronzer around the perimeter of the forehead and lightly under the cheekbone if you like warmth. Build slowly; bronzer adds warmth, while contour is usually cooler and more shadow-like.",
+      "Eyes":"Keep your eyes open while mapping shadow. Place transition color where it remains visible with your natural crease, then deepen only where you want dimension.",
+      "Brows":"Brush hairs into place first. Fill sparse areas with short, light strokes that mimic hair, then soften with a spoolie.",
+      "Lips":"Trace your natural lip line first. If you want a fuller effect, slightly soften the liner just outside the edge in small sections rather than drawing a whole new shape."
+    };
+    return <ScrollView contentContainerStyle={s.page}>
+      <Text style={s.eyebrow}>INTERACTIVE MAKEUP MAP</Text>
+      <Text style={s.pageTitle}>Where does it go?</Text>
+      <Text style={s.body}>Tap a part of the face to see where to place each product. This is a learning guide, not a rulebook.</Text>
+      <View style={{alignItems:"center",marginVertical:18}}>
+        <View style={{width:230,height:286,borderRadius:115,backgroundColor:"#EBCDBF",borderWidth:2,borderColor:"#D3A99E",alignItems:"center",justifyContent:"center",position:"relative"}}>
+          <View style={{position:"absolute",top:76,left:38,width:52,height:18,borderRadius:20,backgroundColor:"#6C3B43",opacity:.78}}/>
+          <View style={{position:"absolute",top:76,right:38,width:52,height:18,borderRadius:20,backgroundColor:"#6C3B43",opacity:.78}}/>
+          <View style={{position:"absolute",top:98,left:53,width:23,height:9,borderBottomWidth:2,borderColor:"#4C2C32",borderRadius:12}}/>
+          <View style={{position:"absolute",top:98,right:53,width:23,height:9,borderBottomWidth:2,borderColor:"#4C2C32",borderRadius:12}}/>
+          <View style={{position:"absolute",top:111,width:15,height:45,borderRightWidth:2,borderColor:"#C08D82",borderRadius:10}}/>
+          <View style={{position:"absolute",top:177,width:55,height:17,borderBottomWidth:3,borderColor:"#A65E69",borderRadius:30}}/>
+          {[
+            ["Brows",{left:12,top:25}],["Eyes",{left:82,top:84}],["Blush",{left:8,top:150}],
+            ["Bronzer",{right:8,top:150}],["Base",{left:82,top:210}],["Lips",{left:82,top:250}]
+          ].map(([name,position])=><Pressable key={name} onPress={()=>setMakeupZone(name)} style={[{position:"absolute",backgroundColor:makeupZone===name?C.wine:"rgba(255,255,255,.9)",paddingHorizontal:9,paddingVertical:6,borderRadius:15,borderWidth:1,borderColor:makeupZone===name?C.gold:C.line},position]}><Text style={{fontSize:10,color:makeupZone===name?C.white:C.wine,fontWeight:"700"}}>{name}</Text></Pressable>)}
+        </View>
+      </View>
+      <View style={s.profileCard}><Text style={s.eyebrow}>MIMI’S PLACEMENT TIP</Text><Text style={s.resultTitle}>{makeupZone}</Text><Text style={[s.actionDetail,{color:C.cream,fontSize:14,lineHeight:23}]}>{tips[makeupZone]}</Text></View>
+      <Text style={s.sectionTitle}>Choose another step</Text>
+      <View style={{flexDirection:"row",flexWrap:"wrap",marginTop:12}}>{Object.keys(tips).map(name=><Pill key={name} label={name} active={makeupZone===name} onPress={()=>setMakeupZone(name)}/>)}</View>
+      <Pressable style={s.darkButton} onPress={()=>go("Mimi")}><Text style={s.darkButtonText}>Learn with Mimi →</Text></Pressable>
+    </ScrollView>;
+  };
+
+  const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
+  const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap};
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","♡"]];
 
-  const webNav = ["Home", "Explore", "Mimi's Studio", "Pretty Scan", "Skin Guide", "Skin Rituals", "Makeup", "Event Edit", "Beauty Playground", "Shade Match", "Feature Match", "Lashes & Brows", "Body Care", "Nails", "Product Guide", "Membership", "About"];
+  const webNav = ["Home", "Explore", "Mimi's Studio", "Pretty Scan", "Skin Guide", "Skin Rituals", "Makeup", "Makeup Map", "Event Edit", "Beauty Playground", "Shade Match", "Feature Match", "Lashes & Brows", "Body Care", "Nails", "Product Guide", "Membership", "About"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -490,6 +561,7 @@ export default function App() {
         <View style={w.notePanel}><Text style={w.noteTitle}>Mimi keeps it simple</Text><Text style={w.noteCopy}>Videos are made by their original creators and play from YouTube. Mimi's mini-lessons are Pretty Theory's own beginner-friendly guides; she is not edited into those creators' videos.</Text></View>
       </View>}
       {webPage==="Beauty Playground" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY PLAYGROUND</Text><Text style={w.sectionTitle}>Your whole beauty era, in one place.</Text><Text style={w.sectionLead}>A fun little corner to experiment, learn new skills, and build your own signature style. No rules, no pressure, and no need to buy everything.</Text><View style={w.cardGrid}>{[["♡","Fragrance wardrobe","Learn fragrance families, layering basics, and how to find a scent that feels like you."],["✧","Beauty tools 101","Brushes, sponges, lash curlers, and how to clean your tools."],["☼","Body-care rituals","Shower routines, exfoliation basics, body lotion layering, and everyday care."],["✿","Nail inspiration","French tips, chrome, press-ons, nail shapes, and simple at-home care."],["〰","Lash & brow studio","Lash maps, brow styles, gentle maintenance, and everyday definition."],["💋","Lip wardrobe","Lip liner shapes, gloss combinations, lip prep, and day-to-night lip looks."]].map(([icon,title,copy])=><View key={title} style={w.topicCard}><Text style={w.topicNumber}>{icon} · THE BEAUTY EDIT</Text><Text style={w.topicTitle}>{title}</Text><Text style={w.topicCopy}>{copy}</Text><Text style={w.textLink}>Explore the beauty edit ✦</Text></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Your style, your rules</Text><Text style={w.noteCopy}>Try what sounds fun, skip what doesn't, and remember that beauty routines should feel good in your real life and fit your budget.</Text></View></View>}
+      {webPage==="Makeup Map" && <MakeupMap/>}
       {webPage==="Event Edit" && <View style={w.section}><Text style={w.sectionKicker}>THE EVENT BEAUTY RADAR</Text><Text style={w.sectionTitle}>Get ready for the moment.</Text><Text style={w.sectionLead}>Beauty inspiration for festivals, concerts, club nights, weddings, and your favorite artists. Event dates and lineups change, so this is an inspiration studio—not a live event calendar yet.</Text><View style={w.guidePanel}><Text style={w.guideHeading}>CHOOSE YOUR EVENT VIBE</Text><View style={w.tagWrap}>{["EDC / festival","Coachella","Concert night","Club night","Prom","Wedding","Artist-inspired"].map(v=><Pressable key={v} onPress={()=>setEventType(v)} style={[w.tag,eventType===v&&w.selectedTag]}><Text style={[w.tagText,eventType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View><Text style={w.guideTitle}>Your {eventType} beauty direction</Text><Text style={w.guideCopy}>{eventType==="EDC / festival"?"Try vivid color, graphic liner, cosmetic-grade face gems, and a comfortable long-wear base. Plan for heat, sweat, and reapplication.":eventType==="Coachella"?"Try sun-washed bronze, warm shimmer, soft blush, and a light base. Keep sunscreen in your daytime plan and reapply as directed.":eventType==="Concert night"?"Build a look around the artist's visual era: choose one signature color, a matching eye look, and a lip that lasts through the show.":eventType==="Club night"?"Choose a defined eye, waterproof liner if desired, comfortable long-wear base, and a small touch-up lip product.":eventType==="Prom"?"Try polished soft glam, a balanced eye and lip, and a wear test before the big night.":eventType==="Wedding"?"Choose timeless tones, softly defined features, and products that feel comfortable through a long event.":"Use an artist's signature colors or era as inspiration. Pick one focal feature and build around it."}</Text><Text style={w.guideHeading}>FAVORITE ARTIST INSPO</Text><TextInput value={artistName} onChangeText={setArtistName} placeholder="Type an artist or tour name" placeholderTextColor={C.muted} style={w.searchInput}/><Text style={w.guideCopy}>{artistName.trim().length?("For "+artistName.trim()+", start with a color palette or era you associate with their music, then pair it with one eye or lip feature."): "Enter an artist to create an inspiration prompt. A future version can connect this to verified tour dates and fresh looks."}</Text></View><View style={w.guidePanel}><Text style={w.guideHeading}>EVENT LOOK TUTORIALS</Text>{[["EDC neon liner","Use eye-safe primer, map a thin graphic line with cosmetic eyeliner, add one accent color, and keep glitter away from the waterline."],["Coachella bronze glow","Apply a light base, warm bronzer, peach blush, bronze shadow, mascara, and a glossy lip. Use sunscreen before makeup and reapply outdoors as directed."],["Concert smoky eye","Blend a mid-tone shadow through the crease, deepen the outer corner, smudge liner along the lashes, and clean the edges with a little concealer."],["Club-proof soft glam","Layer complexion products lightly, set only where needed, choose waterproof eye makeup if preferred, and pack blotting papers."]].map(([t,d],i)=><View key={t} style={w.guideRow}><Text style={w.guideNumber}>0{i+1}</Text><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Live event updates are a next-stage feature</Text><Text style={w.noteCopy}>Accurate upcoming dates, ticket links, artist tour stops, and festival announcements need a reliable events data source and regular updates. This page does not claim to live-update yet.</Text></View></View>}
       {webPage==="Membership" && <View style={w.section}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text><Text style={w.sectionTitle}>Choose your beauty experience.</Text><Text style={w.sectionLead}>The free library stays open. Plus and VIP are planned upgrades; secure checkout is not connected yet, so no one can subscribe or be charged today.</Text><View style={w.cardGrid}><View style={w.topicCard}><Text style={w.topicNumber}>FREE · $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text><Text style={w.topicCopy}>Basic skin profile, selected tutorials, starter product guides, and a few event looks.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>PLUS · PROPOSED $4.99 / MONTH</Text><Text style={w.topicTitle}>The Full Edit</Text><Text style={w.topicCopy}>Complete makeup lookbooks, skin rituals, mask tutorials, personalized event looks, and saved beauty plans.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>VIP · FUTURE $9.99 / MONTH</Text><Text style={w.topicTitle}>The Inner Circle</Text><Text style={w.topicCopy}>Everything in Plus, seasonal event edits, early access, and exclusive monthly lookbooks.</Text></View></View><View style={w.notePanel}><Text style={w.noteTitle}>Owner access</Text><Text style={w.noteCopy}>You will have a private owner/admin account that can access every paid feature without paying. It must be enforced securely on the server—not with a public button or hidden website link.</Text></View></View>}
       {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, body care, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
