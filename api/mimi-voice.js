@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   }
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
-  const voiceId = process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+  const voiceId = process.env.ELEVENLABS_VOICE_ID || "yj30vwTGJxSHezdAGsv9";
   if (!apiKey) {
     return res.status(503).json({ error: "Mimi's AI voice is not connected yet. Add ELEVENLABS_API_KEY in Vercel and redeploy." });
   }
@@ -26,11 +26,11 @@ export default async function handler(req, res) {
         text,
         model_id: "eleven_multilingual_v2",
         voice_settings: {
-          stability: 0.48,
+          stability: 0.36,
           similarity_boost: 0.82,
-          style: 0.28,
+          style: 0.48,
           use_speaker_boost: true,
-          speed: 0.92
+          speed: 0.98
         }
       })
     });
