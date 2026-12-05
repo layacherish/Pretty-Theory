@@ -3,7 +3,7 @@ export default async function handler(req, res) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "AI matching is not connected yet. Add OPENAI_API_KEY in Vercel Environment Variables and redeploy." });
   const { image } = req.body || {};
-  if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(image) || image.length > 7_000_000) return res.status(400).json({ error: "Upload a PNG, JPG, or WEBP photo under 5 MB." });
+  if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(image) || image.length > 4_200_000) return res.status(400).json({ error: "Upload a PNG, JPG, or WEBP photo under 5 MB." });
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
