@@ -58,7 +58,8 @@ function ActionCard({ icon, title, detail, onPress, light }) {
 export default function App() {
   const { width: viewportWidth } = useWindowDimensions();
   const isNarrowScreen = viewportWidth < 900;
-  const isVipInviteRoute = Platform.OS === "web" && typeof window !== "undefined" && window.location.pathname.split("?")[0].replace(/\\/+$/, "").toLowerCase() === "/vip-invite";
+  const currentPath = Platform.OS === "web" && typeof window !== "undefined" ? window.location.pathname.toLowerCase() : "";
+  const isVipInviteRoute = currentPath === "/vip-invite" || currentPath === "/vip-invite/";
   const [tab, setTab] = useState("Home");
   const [webPage, setWebPage] = useState(isVipInviteRoute ? "VIP Invite" : "Home");
   const [authMode, setAuthMode] = useState("signup");
