@@ -894,8 +894,14 @@ export default function App() {
     </ScrollView>
   </SafeAreaView>;
 
-  const AgeGateScreen = () => <SafeAreaView style={[s.safe,{justifyContent:"center",padding:24,backgroundColor:C.cream}]}>
-    <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
+  const AgeGateScreen = () => <SafeAreaView style={[s.safe,{flex:1,backgroundColor:C.cream}]}>
+    <StatusBar barStyle="dark-content" backgroundColor={C.cream}/>
+    <ScrollView
+      style={{flex:1,width:"100%"}}
+      contentContainerStyle={{flexGrow:1,justifyContent:"center",alignItems:"center",paddingHorizontal:20,paddingVertical:28}}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
     <View style={{backgroundColor:C.deep,borderRadius:26,padding:24,maxWidth:480,width:"100%",alignSelf:"center"}}>
       <Text style={{fontSize:28,color:C.cream,fontFamily:"Georgia",marginBottom:8}}>Pretty Theory ✦</Text>
       <Text style={{fontSize:11,letterSpacing:2,color:"#D9B9B8",marginBottom:20}}>A BEAUTY SPACE FOR AGES 13+</Text>
@@ -934,6 +940,7 @@ export default function App() {
         <Text style={{fontSize:11,lineHeight:17,color:"#D9B9B8",marginTop:14}}>Your date is checked on this device only. We do not send or store your birth date; only the age-check result is saved locally. This is an age screen, not identity verification.</Text>
       </>}
     </View>
+    </ScrollView>
   </SafeAreaView>;
 
   const WebSite = () => <View style={w.site}>
