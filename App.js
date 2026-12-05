@@ -180,24 +180,16 @@ export default function App() {
     try {
       const context = new AudioCtx();
       if (context.state === "suspended") await context.resume();
-      const master=context.createGain(); master.gain.value=0.0001; master.connect(context.destination);
-      const compressor=context.createDynamicsCompressor(); compressor.threshold.value=-18; compressor.ratio.value=2.2; compressor.connect(master);
-      const lowpass=context.createBiquadFilter(); lowpass.type="lowpass"; lowpass.frequency.value=4200; lowpass.connect(compressor);
-      const chords=[[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,392]];
-      const roots=[130.81,110,87.31,98];
-      const pads=chords[0].map((frequency,index)=>{const osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=frequency;gain.gain.value=index===0?0.018:0.012;osc.connect(gain);gain.connect(lowpass);osc.start();return {osc,gain};});
-      const bass=context.createOscillator(),bassGain=context.createGain();bass.type="triangle";bass.frequency.value=roots[0];bassGain.gain.value=0.0001;bass.connect(bassGain);bassGain.connect(lowpass);bass.start();
-      const noiseHit=(at,duration,volume,frequency)=>{
-        const buffer=context.createBuffer(1,Math.floor(context.sampleRate*duration),context.sampleRate),data=buffer.getChannelData(0);
-        for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
-        const src=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();src.buffer=buffer;filter.type="highpass";filter.frequency.value=frequency;
-        gain.gain.setValueAtTime(0.0001,at);gain.gain.linearRampToValueAtTime(volume,at+0.003);gain.gain.exponentialRampToValueAtTime(0.0001,at+duration);
-        src.connect(filter);filter.connect(gain);gain.connect(compressor);src.start(at);src.stop(at+duration);
-      };
-      const kick=(at)=>{const osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.setValueAtTime(105,at);osc.frequency.exponentialRampToValueAtTime(46,at+0.13);gain.gain.setValueAtTime(0.0001,at);gain.gain.linearRampToValueAtTime(0.12,at+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,at+0.2);osc.connect(gain);gain.connect(compressor);osc.start(at);osc.stop(at+0.21);};
-      const bpm=84,beatSeconds=60/bpm;let beat=0;
-      const playBeat=()=>{const now=context.currentTime,bar=Math.floor(beat/8)%4,step=beat%8;if(step===0||step===5)kick(now);if(step===2||step===6)noiseHit(now,0.12,0.035,1500);if(step%2===0)noiseHit(now+0.015,0.045,0.012,7500);if(step===0){pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chords[bar][i],now,0.3));bass.frequency.setTargetAtTime(roots[bar],now,0.12);bassGain.gain.setTargetAtTime(0.055,now,0.04);}beat++;};
-      const now=context.currentTime;master.gain.setTargetAtTime(0.72,now,1.4);musicRef.current={context,master,pads,bass,timer:null};playBeat();musicRef.current.timer=window.setInterval(playBeat,beatSeconds*500);setMusicOn(true);
+      const master = context.createGain(); master.gain.value = 0.0001; master.connect(context.destination);
+      const compressor = context.createDynamicsCompressor(); compressor.threshold.value = -24; compressor.ratio.value = 1.5; compressor.connect(master);
+      const filter = context.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 2400; filter.connect(compressor);
+      const chords = [[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,392]];
+      const roots = [130.81,110,87.31,98];
+      const pads = chords[0].map((frequency,index) => { const osc=context.createOscillator(), gain=context.createGain(); osc.type=index===0?"triangle":"sine"; osc.frequency.value=frequency; gain.gain.value=index===0?0.012:0.008; osc.connect(gain); gain.connect(filter); osc.start(); return {osc,gain}; });
+      const bass=context.createOscillator(), bassGain=context.createGain(); bass.type="sine"; bass.frequency.value=roots[0]; bassGain.gain.value=0.0001; bass.connect(bassGain); bassGain.connect(filter); bass.start();
+      const notes=[392,440,493.88,440,392,329.63,349.23,392]; let bar=0;
+      const playBar=()=>{ const now=context.currentTime, chord=chords[bar%4]; pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chord[i],now,0.9)); bass.frequency.setTargetAtTime(roots[bar%4],now,0.7); bassGain.gain.setTargetAtTime(0.032,now,0.5); [0,3].forEach((offset,j)=>{const osc=context.createOscillator(),gain=context.createGain(),at=now+0.3+j*1.9; osc.type="sine"; osc.frequency.value=notes[(bar*2+offset)%notes.length]; gain.gain.setValueAtTime(0.0001,at); gain.gain.linearRampToValueAtTime(0.01,at+0.12); gain.gain.exponentialRampToValueAtTime(0.0001,at+1.7); osc.connect(gain); gain.connect(filter); osc.start(at); osc.stop(at+1.8);}); bar++; };
+      master.gain.setTargetAtTime(0.38,context.currentTime,2); musicRef.current={context,master,pads,bass,timer:null}; playBar(); musicRef.current.timer=window.setInterval(playBar,5200); setMusicOn(true);
     } catch (_) {}
   };
   useEffect(() => {
@@ -417,7 +409,7 @@ export default function App() {
   };
   const Community = ({web=false}) => {
     const mainCategories=["Makeup look","Tutorial","Skincare"], extraCategories=["Product review","Lashes & brows","Nails"];
-    const initials=(communityDisplayName.trim().split(/\\s+/).map(x=>x[0]).join("").slice(0,2)||"B").toUpperCase();
+    const initials=(communityDisplayName.trim().split(/\s+/).map(x=>x[0]).join("").slice(0,2)||"B").toUpperCase();
     const cardStyle=web?w.topicCard:s.guideCard, textStyle=web?w.topicCopy:s.actionDetail;
     return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
       <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>Your beauty community. Share your looks, find inspiration, and meet your beauty people.</Text>
@@ -453,7 +445,7 @@ export default function App() {
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home", "Community", "Explore", "Mimi's Studio", "Pretty Scan", "Skin Guide", "Skin Rituals", "Makeup", "Makeup Map", "Event Edit", "Beauty Playground", "Shade Match", "Feature Match", "Lashes & Brows", "Body Care", "Nails", "Product Guide", "Membership", "About"];
+  const webNav = ["Home", "Explore", "Community", "Mimi's Studio", "Pretty Scan", "Membership", "Profile"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
