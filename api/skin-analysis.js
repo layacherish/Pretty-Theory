@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(image)) {
     return res.status(400).json({ error: "Please upload a PNG, JPG, or WEBP image." });
   }
-  if (image.length > 7_000_000) {
+  if (image.length > 4_200_000) {
     return res.status(413).json({ error: "That image is too large. Please choose one under 5 MB." });
   }
   try {
