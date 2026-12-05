@@ -460,7 +460,7 @@ export default function App() {
           <Pressable style={w.headerCta} onPress={()=>setWebPage("Explore")}><Text style={w.headerCtaText}>Explore ↗</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={w.mobileNavScroll} contentContainerStyle={w.mobileNavContent}>
-          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
+          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>{if(item==="Profile"){setCommunityView("My profile");setWebPage("Community");}else{if(item==="Community")setCommunityView("Feed");setWebPage(item);}}} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
         </ScrollView>
       </> : <>
         <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
@@ -474,7 +474,7 @@ export default function App() {
         <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingTop:24}]}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
             <View><Text style={w.sectionKicker}>YOUR BEAUTY SPACE</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>The daily edit.</Text></View>
-            <Pressable onPress={()=>setWebPage("Profile")} style={{width:42,height:42,borderRadius:22,backgroundColor:C.blush,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:19,color:C.wine}}>♡</Text></Pressable>
+            <Pressable onPress={()=>{setCommunityView("My profile");setWebPage("Community");}} style={{width:42,height:42,borderRadius:22,backgroundColor:C.blush,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:19,color:C.wine}}>♡</Text></Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:15,paddingBottom:20}}>
             {[["✦","Pretty Scan","Pretty Scan"],["M","Mimi's Studio","Mimi's Studio"],["♡","Velvet Lounge","Community"],["☼","Skin Rituals","Skin Rituals"],["💄","Makeup Map","Makeup Map"],["♛","Membership","Membership"]].map(([symbol,label,target])=><Pressable key={label} onPress={()=>setWebPage(target)} style={{alignItems:"center",width:76}}>
