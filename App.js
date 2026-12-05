@@ -190,10 +190,10 @@ export default function App() {
       const filter = context.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 2400; filter.connect(compressor);
       const chords = [[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,392]];
       const roots = [130.81,110,87.31,98];
-      const pads = chords[0].map((frequency,index) => { const osc=context.createOscillator(), gain=context.createGain(); osc.type=index===0?"triangle":"sine"; osc.frequency.value=frequency; gain.gain.value=index===0?0.012:0.008; osc.connect(gain); gain.connect(filter); osc.start(); return {osc,gain}; });
+      const pads = chords[0].map((frequency,index) => { const osc=context.createOscillator(), gain=context.createGain(); osc.type=index===0?"triangle":"sine"; osc.frequency.value=frequency; gain.gain.value=index===0?0.038:0.026; osc.connect(gain); gain.connect(filter); osc.start(); return {osc,gain}; });
       const bass=context.createOscillator(), bassGain=context.createGain(); bass.type="sine"; bass.frequency.value=roots[0]; bassGain.gain.value=0.0001; bass.connect(bassGain); bassGain.connect(filter); bass.start();
       const notes=[392,440,493.88,440,392,329.63,349.23,392]; let bar=0;
-      const playBar=()=>{ const now=context.currentTime, chord=chords[bar%4]; pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chord[i],now,0.9)); bass.frequency.setTargetAtTime(roots[bar%4],now,0.7); bassGain.gain.setTargetAtTime(0.032,now,0.5); [0,3].forEach((offset,j)=>{const osc=context.createOscillator(),gain=context.createGain(),at=now+0.3+j*1.9; osc.type="sine"; osc.frequency.value=notes[(bar*2+offset)%notes.length]; gain.gain.setValueAtTime(0.0001,at); gain.gain.linearRampToValueAtTime(0.01,at+0.12); gain.gain.exponentialRampToValueAtTime(0.0001,at+1.7); osc.connect(gain); gain.connect(filter); osc.start(at); osc.stop(at+1.8);}); bar++; };
+      const playBar=()=>{ const now=context.currentTime, chord=chords[bar%4]; pads.forEach((p,i)=>p.osc.frequency.setTargetAtTime(chord[i],now,0.9)); bass.frequency.setTargetAtTime(roots[bar%4],now,0.7); bassGain.gain.setTargetAtTime(0.075,now,0.5); [0,3].forEach((offset,j)=>{const osc=context.createOscillator(),gain=context.createGain(),at=now+0.3+j*1.9; osc.type="sine"; osc.frequency.value=notes[(bar*2+offset)%notes.length]; gain.gain.setValueAtTime(0.0001,at); gain.gain.linearRampToValueAtTime(0.022,at+0.12); gain.gain.exponentialRampToValueAtTime(0.0001,at+1.7); osc.connect(gain); gain.connect(filter); osc.start(at); osc.stop(at+1.8);}); bar++; };
       master.gain.setTargetAtTime(0.38,context.currentTime,2); musicRef.current={context,master,pads,bass,timer:null}; playBar(); musicRef.current.timer=window.setInterval(playBar,5200); setMusicOn(true);
     } catch (_) {}
   };
@@ -457,7 +457,7 @@ export default function App() {
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
   const WebSite = () => <View style={w.site}>
-    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Text style={w.topNoticeText}>♫ ORIGINAL SOFT R&B-INSPIRED AMBIENCE · {musicOn ? "PLAYING SOFTLY" : "STARTS AFTER YOUR FIRST TAP"}</Text></View>
+    <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text><Pressable onPress={startPrettyMusic} accessibilityRole="button" accessibilityLabel="Play Pretty Theory background music"><Text style={w.topNoticeText}>♫ {musicOn ? "LOUNGE MUSIC IS ON" : "TAP HERE TO PLAY LOUNGE MUSIC"}</Text></Pressable></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
