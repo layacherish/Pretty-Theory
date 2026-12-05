@@ -57,6 +57,9 @@ export default function App() {
   const [routineDone, setRoutineDone] = useState([]);
   const [premiumInfo, setPremiumInfo] = useState(false);
   const [webSkinType, setWebSkinType] = useState("Not sure yet");
+  const [webSkinMidday, setWebSkinMidday] = useState("Not sure");
+  const [webSkinAfterWash, setWebSkinAfterWash] = useState("Not sure");
+  const [webSkinPores, setWebSkinPores] = useState("Not sure");
   const [skinPhoto, setSkinPhoto] = useState(null);
   const [skinPhotoData, setSkinPhotoData] = useState("");
   const [skinAnalysis, setSkinAnalysis] = useState("");
@@ -73,6 +76,23 @@ export default function App() {
   const toggle = (value, list, setter) => setter(list.includes(value) ? list.filter(x => x !== value) : [...list, value]);
   const filteredGuides = useMemo(() => guides.filter(g => g.category === category && (g.title.toLowerCase().includes(search.toLowerCase()) || g.detail.toLowerCase().includes(search.toLowerCase()))), [category, search]);
   const toggleSaved = name => setSaved(old => old.includes(name) ? old.filter(x => x !== name) : [...old, name]);
+  const skinTypeAssessment = (() => {
+    const scores = { oily: 0, dry: 0, combination: 0, balanced: 0 };
+    if (webSkinMidday === "Shiny all over") scores.oily += 2;
+    if (webSkinMidday === "Shiny mainly in my T-zone") scores.combination += 2;
+    if (webSkinMidday === "Comfortable, not shiny or tight") scores.balanced += 2;
+    if (webSkinMidday === "Tight, rough, or flaky") scores.dry += 2;
+    if (webSkinAfterWash === "Feels tight soon after washing") scores.dry += 2;
+    if (webSkinAfterWash === "Gets oily again quickly") scores.oily += 2;
+    if (webSkinAfterWash === "Feels comfortable") scores.balanced += 2;
+    if (webSkinAfterWash === "Some areas feel tight, others oily") scores.combination += 2;
+    if (webSkinPores === "Noticeable across most of my face") scores.oily += 1;
+    if (webSkinPores === "Mostly noticeable around nose and forehead") scores.combination += 1;
+    if (webSkinPores === "Hardly noticeable") scores.dry += 1;
+    const ranked = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+    if (ranked[0][1] < 2 || ranked[0][1] === ranked[1][1]) return "Not enough information yet";
+    return ({oily:"Oily-leaning",dry:"Dry-leaning",combination:"Combination-leaning",balanced:"Balanced-leaning"})[ranked[0][0]];
+  })();
 
   const go = name => { setTab(name); setSearch(""); };
   const Header = () => <View style={s.topbar}>
@@ -209,20 +229,21 @@ export default function App() {
       </>}
       {webPage==="Explore" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={w.sectionTitle}>Explore beauty, your way.</Text><Text style={w.sectionLead}>Choose a topic and start with the basics. We're growing this library with practical, approachable guides.</Text><View style={w.cardGrid}>{[...webCards,{eyebrow:"BODY CARE",title:"Everyday body care",copy:"Simple, gentle routines for comfortable skin."},{eyebrow:"NAILS",title:"A little care goes a long way",copy:"At-home nail care basics and ways to keep things neat."},{eyebrow:"BEAUTY BASICS",title:"Learn before you shop",copy:"Understand product types, labels, and the role of common ingredients."}].map((card,i)=>{const target=i===0?"Skin Guide":i===1?"Makeup":i===2?"Lashes & Brows":i===3?"Body Care":i===4?"Nails":"Product Guide";return <Pressable key={card.title} style={w.topicCard} onPress={()=>setWebPage(target)}><Text style={w.topicNumber}>0{i+1} / {card.eyebrow}</Text><Text style={w.topicTitle}>{card.title}</Text><Text style={w.topicCopy}>{card.copy}</Text><Text style={w.textLink}>Explore this guide ↗</Text></Pressable>})}</View></View>}
       {webPage==="Pretty Scan" && <View style={w.section}>
-        <Text style={w.sectionKicker}>PRETTY SCAN · GUIDED SKIN PROFILE</Text><Text style={w.sectionTitle}>Let's get to know your skin.</Text><Text style={w.sectionLead}>Answer the questions first for your skin profile. A photo is optional and can only add cautious observations about visible surface features; it cannot reliably determine your skin type or diagnose a condition. If you choose the optional photo check, your image is sent to the AI service. Avoid photos containing other people.</Text>
+        <Text style={w.sectionKicker}>PRETTY SCAN · GUIDED SKIN PROFILE</Text><Text style={w.sectionTitle}>Let's get to know your skin.</Text><Text style={w.sectionLead}>Answer the questions about how your skin behaves. The result is a practical skin-type estimate, not a medical diagnosis. You do not need to upload a photo to get your skin profile.</Text>
         <View style={w.guidePanel}>
-          <Text style={w.guideHeading}>01 · YOUR PHOTO</Text>
-          <Pressable style={w.uploadBox} onPress={()=>{const el=document.getElementById("pretty-skin-photo");if(el)el.click();}}><Text style={w.uploadTitle}>{skinPhoto?"Change your photo":"＋ Upload a skin photo"}</Text><Text style={w.guideCopy}>Use even daylight, no filters, and no makeup. Image stays in this session until you leave or refresh.</Text></Pressable>
-          {typeof document!=="undefined"&&React.createElement("input",{id:"pretty-skin-photo",type:"file",accept:"image/png,image/jpeg,image/webp",capture:"user",style:{display:"none"},onChange:e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>3*1024*1024){setSkinAnalysisError("Choose an image smaller than 3 MB.");return;}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||"");setSkinPhoto(data);setSkinPhotoData(data);setSkinAnalysis("");setSkinAnalysisError("");};reader.readAsDataURL(file);}})}
-          {skinPhoto?<><Image source={{uri:skinPhoto}} style={w.photoPreview} resizeMode="contain"/><Text style={w.photoReady}>Photo selected ✓</Text></>:null}
-          <Text style={w.guideHeading}>02 · HOW DOES YOUR SKIN FEEL?</Text><View style={w.tagWrap}>{["Oily or shiny","Dry or tight","Combination","Balanced","Not sure yet"].map(v=><Pressable key={v} onPress={()=>setWebSkinType(v)} style={[w.tag,webSkinType===v&&w.selectedTag]}><Text style={[w.tagText,webSkinType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
-          <Text style={w.guideHeading}>03 · WHAT WOULD YOU LIKE HELP WITH?</Text><View style={w.tagWrap}>{["Breakouts","Dryness","Oiliness","Uneven tone","Texture","Sensitivity","Redness","Dark spots"].map(v=><Pressable key={v} onPress={()=>setWebSkinConcerns(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])} style={[w.tag,webSkinConcerns.includes(v)&&w.selectedTag]}><Text style={[w.tagText,webSkinConcerns.includes(v)&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
-          <Text style={w.guideHeading}>04 · YOUR BUDGET</Text><View style={w.tagWrap}>{["Under $15","Under $25","$25–$50","Flexible"].map(v=><Pressable key={v} onPress={()=>setWebSkinBudget(v)} style={[w.tag,webSkinBudget===v&&w.selectedTag]}><Text style={[w.tagText,webSkinBudget===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
-          <Pressable disabled={!skinPhotoData||skinAnalyzing} style={[w.primaryButton,(!skinPhotoData||skinAnalyzing)&&{opacity:.45}]} onPress={async()=>{setSkinAnalyzing(true);setSkinAnalysisError("");setSkinAnalysis("");try{const response=await fetch("/api/skin-analysis",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:skinPhotoData,skinFeel:webSkinType,concerns:webSkinConcerns,budget:webSkinBudget})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"The AI scan service isn't connected yet.");setSkinAnalysis(payload.analysis||"No analysis was returned.");}catch(err){setSkinAnalysisError(err.message||"The scan couldn't run. Please try again.");}finally{setSkinAnalyzing(false);}}}><Text style={w.primaryButtonText}>{skinAnalyzing?"Analyzing…":"Get optional photo observations →"}</Text></Pressable>
-          {skinAnalysisError?<Text style={w.errorText}>{skinAnalysisError}</Text>:null}
-          {skinAnalysis?<View style={w.notePanel}><Text style={w.noteTitle}>Optional photo observations</Text><Text style={w.noteCopy}>{skinAnalysis}</Text></View>:null}
+          <Text style={w.guideHeading}>01 · HOW DOES YOUR SKIN FEEL BY MIDDAY?</Text>
+          <View style={w.tagWrap}>{["Shiny all over","Shiny mainly in my T-zone","Comfortable, not shiny or tight","Tight, rough, or flaky","Not sure"].map(v=><Pressable key={v} onPress={()=>setWebSkinMidday(v)} style={[w.tag,webSkinMidday===v&&w.selectedTag]}><Text style={[w.tagText,webSkinMidday===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={w.guideHeading}>02 · HOW DOES YOUR SKIN FEEL AFTER GENTLE CLEANSING?</Text>
+          <View style={w.tagWrap}>{["Feels tight soon after washing","Gets oily again quickly","Feels comfortable","Some areas feel tight, others oily","Not sure"].map(v=><Pressable key={v} onPress={()=>setWebSkinAfterWash(v)} style={[w.tag,webSkinAfterWash===v&&w.selectedTag]}><Text style={[w.tagText,webSkinAfterWash===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={w.guideHeading}>03 · HOW VISIBLE ARE YOUR PORES?</Text>
+          <View style={w.tagWrap}>{["Noticeable across most of my face","Mostly noticeable around nose and forehead","Hardly noticeable","Not sure"].map(v=><Pressable key={v} onPress={()=>setWebSkinPores(v)} style={[w.tag,webSkinPores===v&&w.selectedTag]}><Text style={[w.tagText,webSkinPores===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={w.guideCopy}>Think about your skin on a typical day, without makeup and a few hours after cleansing. Skin behavior can change with weather, hormones, and products.</Text>
+          <Text style={w.guideHeading}>04 · WHAT WOULD YOU LIKE HELP WITH?</Text><View style={w.tagWrap}>{["Oily or shiny","Dry or tight","Combination","Balanced","Not sure yet"].map(v=><Pressable key={v} onPress={()=>setWebSkinType(v)} style={[w.tag,webSkinType===v&&w.selectedTag]}><Text style={[w.tagText,webSkinType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={w.guideHeading}>05 · WHAT WOULD YOU LIKE HELP WITH?</Text><View style={w.tagWrap}>{["Breakouts","Dryness","Oiliness","Uneven tone","Texture","Sensitivity","Redness","Dark spots"].map(v=><Pressable key={v} onPress={()=>setWebSkinConcerns(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])} style={[w.tag,webSkinConcerns.includes(v)&&w.selectedTag]}><Text style={[w.tagText,webSkinConcerns.includes(v)&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={w.guideHeading}>06 · YOUR BUDGET</Text><View style={w.tagWrap}>{["Under $15","Under $25","$25–$50","Flexible"].map(v=><Pressable key={v} onPress={()=>setWebSkinBudget(v)} style={[w.tag,webSkinBudget===v&&w.selectedTag]}><Text style={[w.tagText,webSkinBudget===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+
         </View>
-        <View style={w.notePanel}><Text style={w.noteTitle}>Your personalized product direction</Text><Text style={w.noteCopy}>Skin feel: {webSkinType}. Focus: {webSkinConcerns.length?webSkinConcerns.join(", "):"still exploring"}. Budget: {webSkinBudget}. Recommendations should prioritize a gentle cleanser, moisturizer, and broad-spectrum SPF 30+, then add one targeted product only if needed. Product matching is guidance, not a guarantee.</Text><Text style={w.textLink} onPress={()=>setWebPage("Product Guide")}>See affordable skincare picks →</Text></View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Your skin profile estimate</Text><Text style={w.noteCopy}>Based on your answers: {skinTypeAssessment}. Your self-described skin feel: {webSkinType}. Focus: {webSkinConcerns.length?webSkinConcerns.join(", "):"still exploring"}. Budget: {webSkinBudget}. {skinTypeAssessment==="Not enough information yet"?"Answer all three questions above for a clearer estimate.": "Use this as a starting point, not a permanent label."} A gentle cleanser, moisturizer, and broad-spectrum SPF 30+ are a practical foundation; add targeted products one at a time.</Text><Text style={w.textLink} onPress={()=>setWebPage("Product Guide")}>See affordable skincare picks →</Text></View>
       </View>}
 
       {webPage==="Shade Match" && <View style={w.section}><Text style={w.sectionKicker}>COMPLEXION STUDIO</Text><Text style={w.sectionTitle}>Find your shade direction.</Text><Text style={w.sectionLead}>A guided starting point for foundation and concealer. Online shade matching cannot reliably identify an exact shade; compare swatches in daylight and test along your jaw whenever possible.</Text>
