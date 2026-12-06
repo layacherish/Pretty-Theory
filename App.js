@@ -79,6 +79,7 @@ export default function App() {
   const [accountMode,setAccountMode] = useState("signup");
   const [accountBusy,setAccountBusy] = useState(false);
   const [accountNotice,setAccountNotice] = useState("");
+  const [accountCanResend,setAccountCanResend] = useState(false);
   const [accountError,setAccountError] = useState("");
   const [authUser,setAuthUser] = useState(null);
   const [tab, setTab] = useState("Home");
@@ -233,7 +234,7 @@ export default function App() {
   }, [authUser,supabase]);
 
   const submitAccount = async () => {
-    setAccountError(""); setAccountNotice("");
+    setAccountError(""); setAccountNotice(""); setAccountCanResend(false);
     const email = accountEmail.trim().toLowerCase();
     if (!email || !accountPassword) { setAccountError("Please enter your email and password."); return; }
     if (accountMode === "signup" && accountPassword.length < 6) { setAccountError("Please use a password with at least 6 characters."); return; }
@@ -242,7 +243,8 @@ export default function App() {
       if (accountMode === "signup") {
         const {data,error} = await supabase.auth.signUp({email,password:accountPassword,options:{emailRedirectTo:"https://prettytheory.me"}});
         if (error) throw error;
-        setAccountNotice(data.session ? "Your account is ready. Welcome to Pretty Theory! ♡" : "Check your email for a confirmation link, then come back and log in. ♡");
+        setAccountCanResend(!data.session);
+        setAccountNotice(data.session ? "Your account is ready. Welcome to Pretty Theory! ♡" : "Your signup was received. Check your inbox and spam folder for the confirmation email. ♡");
       } else {
         const {error} = await supabase.auth.signInWithPassword({email,password:accountPassword});
         if (error) throw error;
@@ -251,6 +253,18 @@ export default function App() {
       setAccountPassword("");
     } catch (error) { setAccountError(error?.message || "We couldn't complete that. Please try again."); }
     finally { setAccountBusy(false); }
+  };
+  const resendConfirmation = async () => {
+    const email = accountEmail.trim().toLowerCase();
+    if (!email) { setAccountError("Enter your email address first."); return; }
+    setAccountBusy(true); setAccountError(""); setAccountNotice("");
+    try {
+      const {error} = await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:"https://prettytheory.me"}});
+      if (error) throw error;
+      setAccountNotice("A new confirmation email was requested. Check your inbox and spam folder. ♡");
+    } catch (error) {
+      setAccountError(error?.message || "We couldn't resend the email. Please try again shortly.");
+    } finally { setAccountBusy(false); }
   };
   const signOutAccount = async () => {
     const {error} = await supabase.auth.signOut();
@@ -769,6 +783,7 @@ export default function App() {
           <WebTextInput value={accountPassword} onChangeText={setAccountPassword} placeholder="At least 6 characters" secureTextEntry autoCapitalize="none" autoCorrect={false} style={{marginBottom:8}}/>
           {accountError ? <Text style={w.errorText}>{accountError}</Text> : null}
           {accountNotice ? <View style={w.notePanel}><Text style={w.noteCopy}>{accountNotice}</Text></View> : null}
+          {accountCanResend && accountMode==="signup" ? <Pressable disabled={accountBusy} style={{marginTop:10,alignSelf:"flex-start"}} onPress={resendConfirmation}><Text style={w.textLink}>{accountBusy?"Sending…":"Resend verification email"}</Text></Pressable> : null}
           <Pressable disabled={accountBusy} style={[w.primaryButton,{marginTop:16,opacity:accountBusy?0.6:1}]} onPress={submitAccount}><Text style={w.primaryButtonText}>{accountBusy?"Please wait…":accountMode==="signup"?"Create my free account ♡":"Log in →"}</Text></Pressable>
           <Pressable style={{marginTop:18}} onPress={()=>{setAccountMode(v=>v==="signup"?"login":"signup");setAccountError("");setAccountNotice("");}}><Text style={w.textLink}>{accountMode==="signup"?"Already have an account? Log in":"New here? Create a free account"}</Text></Pressable>
         </View>}
