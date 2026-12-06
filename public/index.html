@@ -23,5 +23,89 @@
   <body>
     <noscript>You need to enable JavaScript to run Pretty Theory.</noscript>
     <div id="root"></div>
+
+    <style>
+      #pt-install, #pt-update { position: fixed; z-index: 99999; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 430px; margin: auto; border: 1px solid #d8b9b8; border-radius: 18px; background: #fffaf7; color: #451321; box-shadow: 0 8px 30px rgba(69,19,33,.18); padding: 13px 15px; font: 13px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; display: none; }
+      #pt-install button, #pt-update button { border: 0; border-radius: 18px; background: #641d32; color: white; font-weight: 700; padding: 9px 13px; margin: 8px 6px 0 0; font-size: 12px; }
+      #pt-install .pt-close, #pt-update .pt-close { background: transparent; color: #641d32; border: 1px solid #d8b9b8; }
+      #pt-install strong, #pt-update strong { font-family: Georgia, serif; font-size: 16px; }
+    </style>
+    <div id="pt-install" role="dialog" aria-label="Add Pretty Theory to your home screen">
+      <strong>Keep Pretty Theory close ♡</strong>
+      <div id="pt-install-copy">Add Pretty Theory to your home screen for an app-style experience.</div>
+      <button id="pt-install-action" type="button">Add to Home Screen</button><button class="pt-close" id="pt-install-close" type="button">Not now</button>
+    </div>
+    <div id="pt-update" role="status">
+      <strong>A little Pretty Theory update is ready ♡</strong>
+      <div>Refresh to enjoy the newest version.</div>
+      <button id="pt-update-action" type="button">Refresh now</button><button class="pt-close" id="pt-update-close" type="button">Later</button>
+    </div>
+    <script>
+      (function () {
+        var installBar = document.getElementById('pt-install');
+        var installCopy = document.getElementById('pt-install-copy');
+        var installAction = document.getElementById('pt-install-action');
+        var updateBar = document.getElementById('pt-update');
+        var deferredPrompt = null;
+        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+        if (!isStandalone && !sessionStorage.getItem('pt-install-dismissed')) {
+          window.addEventListener('beforeinstallprompt', function (event) {
+            event.preventDefault(); deferredPrompt = event;
+            installBar.style.display = 'block';
+          });
+          if (isIOS) {
+            installCopy.textContent = 'On your iPhone: tap Share in Safari, then choose “Add to Home Screen”.';
+            installBar.style.display = 'block';
+            installAction.textContent = 'Got it';
+          }
+        }
+        installAction.addEventListener('click', async function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBar.style.display = 'none';
+          } else {
+            installCopy.textContent = isIOS
+              ? 'Open this page in Safari, tap the Share icon, scroll down, and tap “Add to Home Screen”.'
+              : 'Open your browser menu and choose “Install app” or “Add to Home screen”.';
+            installAction.textContent = 'Okay';
+          }
+        });
+        document.getElementById('pt-install-close').addEventListener('click', function () {
+          sessionStorage.setItem('pt-install-dismissed', '1'); installBar.style.display = 'none';
+        });
+        document.getElementById('pt-update-close').addEventListener('click', function () { updateBar.style.display = 'none'; });
+        document.getElementById('pt-update-action').addEventListener('click', function () {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.addEventListener('controllerchange', function () { window.location.reload(); }, { once: true });
+            if (window.ptWaitingWorker) window.ptWaitingWorker.postMessage({ type: 'SKIP_WAITING' });
+            else window.location.reload();
+          } else window.location.reload();
+        });
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/service-worker.js').then(function (registration) {
+              function showUpdate(worker) {
+                if (worker && navigator.serviceWorker.controller) {
+                  window.ptWaitingWorker = worker;
+                  updateBar.style.display = 'block';
+                }
+              }
+              if (registration.waiting) showUpdate(registration.waiting);
+              registration.addEventListener('updatefound', function () {
+                var worker = registration.installing;
+                if (!worker) return;
+                worker.addEventListener('statechange', function () {
+                  if (worker.state === 'installed') showUpdate(registration.waiting || worker);
+                });
+              });
+              window.addEventListener('focus', function () { registration.update().catch(function () {}); });
+            }).catch(function () {});
+          });
+        }
+      })();
+    </script>
   </body>
 </html>
