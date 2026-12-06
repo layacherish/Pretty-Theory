@@ -60,8 +60,13 @@ export default function App() {
   const isNarrowScreen = viewportWidth < 900;
   const currentPath = Platform.OS === "web" && typeof window !== "undefined" ? window.location.pathname.toLowerCase() : "";
   const isVipInviteRoute = currentPath === "/vip-invite" || currentPath === "/vip-invite/";
+  const isMimiOwnerRoute = currentPath === "/mimi-owner" || currentPath === "/mimi-owner/";
   const [tab, setTab] = useState("Home");
-  const [webPage, setWebPage] = useState(isVipInviteRoute ? "VIP Invite" : "Home");
+  const [webPage, setWebPage] = useState(isVipInviteRoute ? "VIP Invite" : isMimiOwnerRoute ? "Mimi Owner Access" : "Home");
+  const [mimiOwnerAccess, setMimiOwnerAccess] = useState(false);
+  const [mimiOwnerCode, setMimiOwnerCode] = useState("");
+  const [mimiOwnerBusy, setMimiOwnerBusy] = useState(false);
+  const [mimiOwnerNotice, setMimiOwnerNotice] = useState("");
   const [authMode, setAuthMode] = useState("signup");
   const [authUser, setAuthUser] = useState(null);
   const [authName, setAuthName] = useState("");
@@ -174,6 +179,20 @@ export default function App() {
   const [communityProfileLoading, setCommunityProfileLoading] = useState(false);
   const [communityProfileSaving, setCommunityProfileSaving] = useState(false);
   const [communityProfileMessage, setCommunityProfileMessage] = useState("");
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !isMimiOwnerRoute) return;
+    fetch("/api/mimi-owner", { credentials: "include" }).then(response => response.json()).then(data => {
+      if (data && data.owner === true) {
+        setMimiOwnerAccess(true);
+        setCommunityDisplayName("Mimi");
+        setCommunityHandle("prettytheory");
+        setCommunityBio("The official Pretty Theory beauty bestie. Sharing beauty tips, little reminders, and a whole lot of love. ♡");
+        setCommunityIdentity("Public profile");
+        setWebPage("Community");
+      }
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1074,6 +1093,25 @@ export default function App() {
       }
     } catch (_) { setCommunityNotice("The media picker isn't available on this device yet."); }
   };
+  const enterMimiOwner = async () => {
+    if (!mimiOwnerCode.trim()) { setMimiOwnerNotice("Enter your private owner access code."); return; }
+    setMimiOwnerBusy(true); setMimiOwnerNotice("");
+    try {
+      const response = await fetch("/api/mimi-owner", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ code: mimiOwnerCode.trim() }) });
+      const data = await response.json();
+      if (!response.ok || !data.owner) throw new Error(data.error || "That access code did not work.");
+      setMimiOwnerAccess(true); setMimiOwnerCode("");
+      setCommunityDisplayName("Mimi"); setCommunityHandle("prettytheory");
+      setCommunityBio("The official Pretty Theory beauty bestie. Sharing beauty tips, little reminders, and a whole lot of love. ♡");
+      setCommunityView("Feed"); setCommunityIdentity("Public profile"); setWebPage("Community");
+    } catch (error) { setMimiOwnerNotice(error.message || "Owner access is unavailable right now."); }
+    finally { setMimiOwnerBusy(false); }
+  };
+  const leaveMimiOwner = async () => {
+    try { await fetch("/api/mimi-owner", { method: "DELETE", credentials: "include" }); } catch (_) {}
+    setMimiOwnerAccess(false); setWebPage("Home"); setCommunityView("Feed");
+  };
+
   const publishCommunityPost = () => {
     const caption=communityCaption.trim();
     if (!caption && !communityMedia) { setCommunityNotice("Add a photo, video, or a little caption first."); return; }
@@ -1089,8 +1127,8 @@ export default function App() {
     return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
       <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>Your beauty community. Share your looks, find inspiration, and meet your beauty people.</Text>
       <View style={{flexDirection:"row",gap:10,marginBottom:18}}>{["Feed","My profile"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v)} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
-      {communityView==="My profile"?<View style={cardStyle}>
-        {!authUser ? <View style={{alignItems:"center",padding:22}}>
+      {!authUser && !mimiOwnerAccess ? <View style={cardStyle}><View style={{alignItems:"center",padding:22}}><Text style={web?w.topicTitle:s.resultTitle}>The Velvet Lounge is for members ♡</Text><Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to explore profiles and take part in the community.</Text><Pressable onPress={()=>setWebPage("Account")} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Sign in / join free →</Text></Pressable></View></View> : communityView==="My profile"?<View style={cardStyle}>
+        {mimiOwnerAccess ? <View style={{alignItems:"center",padding:22}}><View style={{width:96,height:96,borderRadius:50,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12}}><MimiMascot size={74}/></View><Text style={web?w.topicTitle:s.resultTitle}>Mimi</Text><Text style={[textStyle,{marginTop:4}]}>@prettytheory · OFFICIAL</Text><View style={{backgroundColor:C.pale,borderRadius:12,padding:13,marginTop:12}}><Text style={[textStyle,{textAlign:"center"}]}>The official Pretty Theory beauty bestie. This is your private owner preview; member accounts and public profile access stay separate.</Text></View><Pressable onPress={leaveMimiOwner} style={{marginTop:16}}><Text style={web?w.textLink:s.smallLink}>Leave owner preview ↗</Text></Pressable></View> : !authUser ? <View style={{alignItems:"center",padding:22}}>
           <Text style={web?w.topicTitle:s.resultTitle}>Your Velvet Lounge profile ♡</Text>
           <Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to set up your profile, add a picture, and keep your details saved.</Text>
           <Pressable onPress={()=>setWebPage("Account")} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Sign in / join free →</Text></Pressable>
@@ -1118,6 +1156,7 @@ export default function App() {
         <Text style={web?w.guideHeading:s.eyebrow}>YOUR PUBLIC POSTS</Text>{communityPosts.filter(p=>p.identity!=="Anonymous").length===0?<Text style={textStyle}>Your public posts will appear here.</Text>:communityPosts.filter(p=>p.identity!=="Anonymous").map(p=><Text key={p.id} style={textStyle}>{p.caption||p.category}</Text>)}
       </View>:<>
         <View style={web?w.guidePanel:s.profileCard}>
+          {mimiOwnerAccess ? <View style={{backgroundColor:C.pale,borderRadius:12,padding:12,marginBottom:14}}><Text style={{fontSize:9,letterSpacing:1.5,color:C.wine,fontWeight:"800"}}>PRIVATE OWNER PREVIEW · MIMI OFFICIAL ACCOUNT</Text><Text style={[web?w.guideCopy:s.actionDetail,{marginTop:5}]}>You are viewing the Lounge as Mimi. Regular members still need their own account.</Text><Pressable onPress={leaveMimiOwner} style={{marginTop:8}}><Text style={web?w.textLink:s.smallLink}>Exit owner preview</Text></Pressable></View> : null}
           <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:14}}>{communityAvatarUrl?<Image source={{uri:communityAvatarUrl}} style={{width:42,height:42,borderRadius:22}}/>:<View style={{width:42,height:42,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials}</Text></View>}<View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>{communityDisplayName}</Text><Text style={web?w.guideCopy:s.actionDetail}>@{communityHandle}</Text></View><Pressable onPress={()=>setCommunityView("My profile")}><Text style={web?w.textLink:s.smallLink}>My profile ↗</Text></Pressable></View>
           <Text style={web?w.guideHeading:s.eyebrow}>SHARE A POST</Text><View style={{flexDirection:"row",gap:8,marginBottom:12}}>{["Anonymous","Public profile"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
           <Text style={web?w.guideHeading:s.eyebrow}>CATEGORY</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:8}}>{[...mainCategories,...(communityMoreCategories?extraCategories:[])].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}<Pressable onPress={()=>setCommunityMoreCategories(v=>!v)} style={web?w.tag:s.pill}><Text style={web?w.tagText:s.pillText}>{communityMoreCategories?"Less −":"More +"}</Text></Pressable></View>
@@ -1246,6 +1285,14 @@ export default function App() {
       </>}
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
+      {webPage==="Mimi Owner Access" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>PRIVATE · PRETTY THEORY OWNER</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Mimi’s owner entrance.</Text><Text style={w.sectionLead}>This private entrance is only for the Pretty Theory owner. Regular members must still create their own account to use the Velvet Lounge.</Text>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Your official Mimi profile</Text><Text style={w.noteCopy}>Enter your private owner access code to preview the Velvet Lounge as Mimi. This does not create a member account or open a public guest mode.</Text></View>
+        <Text style={w.guideHeading}>PRIVATE OWNER ACCESS CODE</Text><TextInput value={mimiOwnerCode} onChangeText={setMimiOwnerCode} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Enter your private code" placeholderTextColor={C.muted} style={w.search} onSubmitEditing={enterMimiOwner}/>
+        {mimiOwnerNotice ? <Text style={[w.guideCopy,{marginBottom:12}]}>{mimiOwnerNotice}</Text> : null}
+        <Pressable disabled={mimiOwnerBusy} onPress={enterMimiOwner} style={w.primaryButton}><Text style={w.primaryButtonText}>{mimiOwnerBusy?"Checking access…":"Enter Mimi’s account →"}</Text></Pressable>
+        <Pressable onPress={()=>setWebPage("Home")} style={{marginTop:16}}><Text style={w.textLink}>Back to Pretty Theory</Text></Pressable>
+      </View>}
       {webPage==="VIP Invite" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>A PRIVATE PRETTY THEORY INVITATION</Text>
         <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>A little something, just for you. ♡</Text>
@@ -1300,7 +1347,7 @@ export default function App() {
         </View>}
         {!!authNotice && <View style={w.notePanel}><Text style={w.noteCopy}>{authNotice}</Text></View>}
       </View>}
-      {webPage==="Community" && <Community web/>}
+      {webPage==="Community" && Community({web:true})}
       {webPage==="Privacy" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>PRIVACY · DRAFT FOR REVIEW</Text><Text style={w.sectionTitle}>Your privacy matters.</Text>
         <Text style={w.sectionLead}>This draft describes the features currently present in the Pretty Theory code reviewed on December 5, 2026. It is not ready to publish until the business details and vendor settings below are confirmed and the policy is reviewed by a qualified privacy attorney.</Text>
@@ -1543,8 +1590,8 @@ export default function App() {
 
   // The unlisted VIP invitation is an informational landing page; keep the 13+ age gate on the full site, but do not make invite recipients enter a birthday just to view the offer.
   if (ageGateStatus !== "allowed") return <AgeGateScreen />;
-  if (!isVipInviteRoute && !welcomeIntroSeen) return <WelcomeIntroScreen />;
-  if (Platform.OS === "web") return <WebSite />;
+  if (!isVipInviteRoute && !isMimiOwnerRoute && !welcomeIntroSeen) return <WelcomeIntroScreen />;
+  if (Platform.OS === "web") return WebSite();
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
     <Header/>
