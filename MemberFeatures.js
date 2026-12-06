@@ -76,7 +76,13 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
         setBalance(p?.points || 0); setItems(r || []);
       } else if (page === "My Beauty Journal") {
         const {data,error}=await supabase.from("beauty_journal_entries").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);
-        if(error) throw error; setItems(data || []);
+        if(error) throw error;
+        const mapped=await Promise.all((data||[]).map(async item=>{
+          if(!item.photo_path)return item;
+          const {data:signed}=await supabase.storage.from("private-beauty-journal").createSignedUrl(item.photo_path,900);
+          return {...item,photo_url:signed?.signedUrl||""};
+        }));
+        setItems(mapped);
       } else if (page === "My Beauty Shelf") {
         const {data,error}=await supabase.from("beauty_shelf_items").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
         if(error) throw error; setItems(data || []);
@@ -128,6 +134,22 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
 
   useEffect(()=>{setItems([]);setMessages([]);setSelectedMember(null);setNotice("");load();},[page,user?.id]);
 
+  useEffect(()=>{
+    if(page!=="Velvet Messages"||!user||!selectedMember)return;
+    let active=true;
+    (async()=>{
+      const {data,error}=await supabase.from("direct_messages").select("*").or("and(sender_id.eq."+user.id+",recipient_id.eq."+selectedMember.id+"),and(sender_id.eq."+selectedMember.id+",recipient_id.eq."+user.id+")").order("created_at",{ascending:true}).limit(100);
+      if(error)throw error;
+      const mapped=await Promise.all((data||[]).map(async m=>{
+        if(!m.media_path)return m;
+        const {data:signed}=await supabase.storage.from("direct-message-media").createSignedUrl(m.media_path,900);
+        return {...m,media_url:signed?.signedUrl||""};
+      }));
+      if(active)setMessages(mapped);
+    })().catch(e=>{if(active)setNotice(e?.message||"We couldn't load this conversation.");});
+    return ()=>{active=false;};
+  },[page,user?.id,selectedMember?.id]);
+
   const addItem = async () => {
     if(!requireUser()) return;
     const cleanTitle=title.trim(), cleanBody=body.trim();
@@ -135,14 +157,24 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
     setLoading(true);setNotice("");
     try {
       let table,record;
-      if(page==="My Beauty Journal"){table="beauty_journal_entries";record={user_id:user.id,title:cleanTitle,content:cleanBody};}
+      if(page==="My Beauty Journal"){
+        table="beauty_journal_entries";
+        let photoPath=null;
+        if(photoFile){
+          const ext=(photoFile.name||"photo.jpg").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+          photoPath=user.id+"/"+Date.now()+"."+ext;
+          const {error:uploadError}=await supabase.storage.from("private-beauty-journal").upload(photoPath,photoFile,{contentType:photoFile.type||"image/jpeg",upsert:false});
+          if(uploadError)throw uploadError;
+        }
+        record={user_id:user.id,title:cleanTitle,content:cleanBody,photo_path:photoPath};
+      }
       else if(page==="My Beauty Shelf"){table="beauty_shelf_items";record={user_id:user.id,product_name:cleanTitle,category:extra.trim()||"Other",notes:cleanBody};}
       else if(page==="My Beauty Moodboard"){table="beauty_moodboard_items";record={user_id:user.id,title:cleanTitle,notes:cleanBody,image_url:extra.trim()||null};}
       else if(page==="Beauty Calendar"){table="beauty_calendar_events";record={user_id:user.id,title:cleanTitle,notes:cleanBody,event_date:eventDate};}
       else return;
       const {error}=await supabase.from(table).insert(record);
       if(error) throw error;
-      setTitle("");setBody("");setExtra("");setNotice("Saved to your private space.");await load();
+      setTitle("");setBody("");setExtra("");setPhotoFile(null);setPhotoUrl("");setNotice("Saved to your private space.");await load();
     } catch(e){setNotice(e?.message||"We couldn't save that. Please try again.");}
     finally{setLoading(false);}
   };
@@ -237,6 +269,8 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
     {page==="Beauty Shelf" ? null : null}
     {(page==="My Beauty Shelf"||page==="My Beauty Moodboard")&&<><Text style={styles.label}>{page==="My Beauty Shelf"?"CATEGORY":"IMAGE LINK (OPTIONAL)"}</Text><TextInput value={extra} onChangeText={setExtra} placeholder={page==="My Beauty Shelf"?"Skincare, makeup, hair…":"Paste an inspiration image link"} placeholderTextColor={palette.muted} style={styles.input}/></>}
     {page==="Beauty Calendar"&&<><Text style={styles.label}>DATE (YYYY-MM-DD)</Text><TextInput value={eventDate} onChangeText={setEventDate} placeholder="2026-12-31" style={styles.input}/></>}
+    {page==="My Beauty Journal"&&Platform.OS==="web"&&React.createElement("input",{type:"file",accept:"image/png,image/jpeg,image/webp",onChange:e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>5*1024*1024){setNotice("Choose a journal photo under 5 MB.");return;}setPhotoFile(f);setPhotoUrl(URL.createObjectURL(f));},style:{display:"block",marginBottom:10,fontSize:12}})}
+    {page==="My Beauty Journal"&&photoUrl?<Image source={{uri:photoUrl}} style={{width:150,height:130,borderRadius:12,marginBottom:10}}/>:null}
     <Text style={styles.label}>{page==="My Beauty Shelf"?"NOTES":page==="Beauty Calendar"?"DETAILS":"YOUR NOTES"}</Text>
     <TextInput value={body} onChangeText={setBody} placeholder="Write a few details…" placeholderTextColor={palette.muted} multiline style={[styles.input,{minHeight:94,textAlignVertical:"top"}]}/>
     <Pressable onPress={addItem} disabled={loading} style={styles.button}><Text style={styles.buttonText}>{loading?"Saving…":"Save"}</Text></Pressable>
@@ -246,7 +280,7 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
     <View style={styles.row}><Text style={styles.cardTitle}>{item.title||item.product_name||"Saved item"}</Text><Pressable onPress={()=>removeItem(table,item.id)}><Text style={{color:palette.rose,fontSize:11,fontWeight:"700"}}>Remove</Text></Pressable></View>
     {item.category?<Text style={styles.chip}>{item.category.toUpperCase()}</Text>:null}
     {item.event_date?<Text style={styles.chip}>{item.event_date}</Text>:null}
-    {item.image_url?<Image source={{uri:item.image_url}} style={{width:"100%",height:180,borderRadius:12,marginBottom:10}} resizeMode="cover"/>:null}
+    {item.image_url||item.photo_url?<Image source={{uri:item.image_url||item.photo_url}} style={{width:"100%",height:180,borderRadius:12,marginBottom:10}} resizeMode="cover"/>:null}
     <Text style={styles.copy}>{item.content||item.notes||""}</Text>
     {item.created_at?<Text style={[styles.copy,{marginTop:8,fontSize:10}]}>{new Date(item.created_at).toLocaleDateString()}</Text>:null}
   </View>);
