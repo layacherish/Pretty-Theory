@@ -168,6 +168,37 @@ async function handleStripeCheckout(req, res) {
   const price = plan === "vip" ? process.env.STRIPE_PRICE_VIP : plan === "plus" ? process.env.STRIPE_PRICE_PLUS : "";
   if (!plan || !price || !/^price_/.test(price)) return sendJson(res, 400, { error: "That membership price is not configured." });
 
+  const promoCode = String(body?.promoCode || "").trim().toUpperCase();
+  if (promoCode && (plan !== "vip" || promoCode !== "PRETTYVIP")) {
+    return sendJson(res, 400, { error: "That promo code isn't valid for this membership." });
+  }
+  let prettyVipPromotionId = "";
+  if (promoCode === "PRETTYVIP") {
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!serviceKey) return sendJson(res, 503, { error: "VIP offer eligibility is not configured yet. Please try again later." });
+    try {
+      const priorVipUrl = supabaseUrl.replace(/\/$/, "") + "/rest/v1/subscriptions?select=provider_subscription_id&user_id=eq." + encodeURIComponent(user.id) + "&plan=eq.vip&limit=1";
+      const priorVipResponse = await fetch(priorVipUrl, { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey } });
+      if (!priorVipResponse.ok) return sendJson(res, 503, { error: "We couldn't verify VIP offer eligibility. Please try again later." });
+      const priorVipRows = await priorVipResponse.json();
+      if (Array.isArray(priorVipRows) && priorVipRows.length) {
+        return sendJson(res, 409, { error: "PRETTYVIP is for first-time VIP subscribers only." });
+      }
+      const promoUrl = "https://api.stripe.com/v1/promotion_codes?active=true&code=PRETTYVIP&limit=100&expand[]=data.coupon";
+      const promoResponse = await fetch(promoUrl, { headers: { Authorization: "Bearer " + stripeKey } });
+      const promoData = await promoResponse.json();
+      if (!promoResponse.ok) return sendJson(res, 502, { error: "We couldn't verify PRETTYVIP with Stripe. Please try again." });
+      const promotion = (promoData.data || []).find(item => String(item.code || "").toUpperCase() === "PRETTYVIP" && item.active);
+      const coupon = promotion && promotion.coupon;
+      if (!promotion || !coupon || typeof coupon !== "object" || Number(coupon.percent_off) !== 50 || coupon.duration !== "forever") {
+        return sendJson(res, 400, { error: "PRETTYVIP isn't configured with the correct VIP offer yet." });
+      }
+      prettyVipPromotionId = promotion.id;
+    } catch {
+      return sendJson(res, 502, { error: "We couldn't verify PRETTYVIP right now. Please try again." });
+    }
+  }
+
   const origin = String(req.headers.origin || "");
   const allowedOrigins = new Set(["https://prettytheory.me", "https://www.prettytheory.me", "https://pretty-theory-preview-production.up.railway.app"]);
   if (!allowedOrigins.has(origin)) return sendJson(res, 403, { error: "This checkout request came from an unrecognized site." });
@@ -184,7 +215,20 @@ async function handleStripeCheckout(req, res) {
   params.set("metadata[plan]", plan);
   params.set("subscription_data[metadata][user_id]", user.id);
   params.set("subscription_data[metadata][plan]", plan);
-  if (plan === "vip") params.set("allow_promotion_codes", "true");
+  if (prettyVipPromotionId) {
+    params.set("discounts[0][promotion_code]", prettyVipPromotionId);
+    const trialEnd = new Date();
+    const originalDay = trialEnd.getUTCDate();
+    trialEnd.setUTCDate(1);
+    trialEnd.setUTCMonth(trialEnd.getUTCMonth() + 3);
+    const lastDay = new Date(Date.UTC(trialEnd.getUTCFullYear(), trialEnd.getUTCMonth() + 1, 0)).getUTCDate();
+    trialEnd.setUTCDate(Math.min(originalDay, lastDay));
+    params.set("subscription_data[trial_end]", String(Math.floor(trialEnd.getTime() / 1000)));
+    params.set("metadata[promo_code]", "PRETTYVIP");
+    params.set("subscription_data[metadata][promo_code]", "PRETTYVIP");
+  } else if (plan === "vip") {
+    params.set("allow_promotion_codes", "false");
+  }
 
   try {
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: stripeHeaders(), body: params });
