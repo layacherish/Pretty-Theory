@@ -85,7 +85,7 @@ export default function App() {
   });
   const [welcomeIntroSeen, setWelcomeIntroSeen] = useState(() => {
     if (typeof window === "undefined") return false;
-    try { return window.localStorage.getItem("pretty-theory-welcome-seen-v1") === "yes"; }
+    try { return window.localStorage.getItem("pretty-theory-welcome-seen-v2") === "yes"; }
     catch (_) { return false; }
   });
   const [birthDateEntry, setBirthDateEntry] = useState("");
@@ -291,7 +291,7 @@ export default function App() {
       try {
         const [saved, introSeen] = await Promise.all([
           AsyncStorage.getItem("pretty-theory-age-gate-v2"),
-          AsyncStorage.getItem("pretty-theory-welcome-seen-v1")
+          AsyncStorage.getItem("pretty-theory-welcome-seen-v2")
         ]);
         if (!active) return;
         setAgeGateStatus(saved === "allowed" || saved === "blocked" ? saved : "pending");
@@ -334,8 +334,8 @@ export default function App() {
     if (result === "allowed") {
       setWelcomeIntroSeen(false);
       try {
-        if (typeof window !== "undefined") window.localStorage.removeItem("pretty-theory-welcome-seen-v1");
-        else await AsyncStorage.removeItem("pretty-theory-welcome-seen-v1");
+        if (typeof window !== "undefined") window.localStorage.removeItem("pretty-theory-welcome-seen-v2");
+        else await AsyncStorage.removeItem("pretty-theory-welcome-seen-v2");
       } catch (_) {}
     }
     setAgeGateStatus(result);
@@ -897,7 +897,7 @@ export default function App() {
         <Text style={{fontSize:14,lineHeight:23,color:"#F3E8E4",marginBottom:12}}>And this is only the beginning. Pretty Theory is starting here as a website, with a bigger vision to grow into a full mobile app. Our goal is to bring your favorite beauty lessons, tools, and experiences right to your fingertips, wherever your day takes you.</Text>
         <Text style={{fontSize:14,lineHeight:23,color:"#F3E8E4",marginBottom:20}}>We're building thoughtfully, adding new features, and looking ahead to what's next. For now, take a look around, try the demo, and make yourself at home. We're so glad you're here.</Text>
         <Text style={{fontSize:19,lineHeight:26,color:"#E9C8C9",fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginBottom:20}}>This is Pretty Theory. Your beauty journey, your way. ♡</Text>
-        <Pressable onPress={async()=>{setWelcomeIntroSeen(true);try{if(Platform.OS==="web")window.localStorage.setItem("pretty-theory-welcome-seen-v1","yes");else await AsyncStorage.setItem("pretty-theory-welcome-seen-v1","yes");}catch(_){}}} style={{backgroundColor:C.gold,borderRadius:14,padding:15,alignItems:"center"}}>
+        <Pressable onPress={async()=>{setWelcomeIntroSeen(true);try{if(Platform.OS==="web")window.localStorage.setItem("pretty-theory-welcome-seen-v2","yes");else await AsyncStorage.setItem("pretty-theory-welcome-seen-v2","yes");}catch(_){}}} style={{backgroundColor:C.gold,borderRadius:14,padding:15,alignItems:"center"}}>
           <Text style={{color:C.deep,fontWeight:"800",fontSize:14}}>Explore Pretty Theory →</Text>
         </Pressable>
       </View>
