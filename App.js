@@ -84,10 +84,11 @@ export default function App() {
   const [accountError,setAccountError] = useState("");
   const [authUser,setAuthUser] = useState(null);
   const [tab, setTab] = useState("Home");
-  const [webPage, setWebPage] = useState(() => Platform.OS === "web" && typeof window !== "undefined" && window.location.pathname === "/vip-invite" ? "VIP Invite" : "Home");
-  const [membershipInfo,setMembershipInfo] = useState(null);
-  const [checkoutBusy,setCheckoutBusy] = useState(false);
-  const [checkoutMessage,setCheckoutMessage] = useState("");
+  const [webPage, setWebPage] = useState("Home");
+  const [vipInviteCode,setVipInviteCode] = useState("");
+  const [vipInviteBusy,setVipInviteBusy] = useState(false);
+  const [vipInviteMessage,setVipInviteMessage] = useState("");
+  const [vipInviteAccepted,setVipInviteAccepted] = useState(false);
   const [pwaUpdateReady,setPwaUpdateReady] = useState(false);
   const updateWorkerRef = useRef(null);
   const [scanStep, setScanStep] = useState(0);
@@ -178,17 +179,6 @@ export default function App() {
   }, [supabase]);
 
   useEffect(() => {
-    let active = true;
-    if (!authUser) { setMembershipInfo(null); return () => { active = false; }; }
-    supabase.from("subscriptions").select("plan,status,current_period_end,provider")
-      .eq("user_id",authUser.id).eq("plan","vip")
-      .order("updated_at",{ascending:false}).limit(1).maybeSingle()
-      .then(({data,error}) => { if(active && !error) setMembershipInfo(data || null); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [authUser,supabase]);
-
-  useEffect(() => {
     if (Platform.OS !== "web" || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     let active = true;
     const onControllerChange = () => { if(active && typeof window !== "undefined") window.location.reload(); };
@@ -220,42 +210,39 @@ export default function App() {
     else if(typeof window !== "undefined") window.location.reload();
   };
 
-  const beginVipCheckout = async (inviteOffer=false) => {
-    if(!authUser) {
-      setCheckoutMessage("Please sign in or create your free account before starting VIP.");
+  const validateVipInvitation = async () => {
+    if (!authUser) {
+      setVipInviteMessage("Please sign in to check your invitation.");
       setWebPage("Account");
       return;
     }
-    setCheckoutBusy(true); setCheckoutMessage("");
+    const enteredCode = vipInviteCode.trim();
+    if (!enteredCode) {
+      setVipInviteMessage("Enter the private invitation code Mimi sent you.");
+      return;
+    }
+    setVipInviteBusy(true);
+    setVipInviteMessage("");
+    setVipInviteAccepted(false);
     try {
       const {data:{session}} = await supabase.auth.getSession();
-      if(!session?.access_token) throw new Error("Please sign in again to continue.");
-      const response = await fetch("/api/stripe-checkout",{
+      if (!session?.access_token) throw new Error("Please sign in again.");
+      const response = await fetch("/api/vip-invite-check",{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
-        body:JSON.stringify({promoCode:inviteOffer?"PRETTYVIP":""})
+        body:JSON.stringify({code:enteredCode})
       });
       const result = await response.json();
-      if(!response.ok) throw new Error(result.error || "Checkout is not available right now.");
-      if(result.url && typeof window !== "undefined") window.location.assign(result.url);
-      else throw new Error("Stripe did not return a checkout link.");
+      if (!response.ok) throw new Error(result.error || "We couldn't check that code. Please try again.");
+      setVipInviteAccepted(true);
+      setVipInviteMessage("Your private VIP invitation is confirmed! Your offer is saved for when VIP subscriptions open.");
     } catch(error) {
-      setCheckoutMessage(error?.message || "We couldn't open secure checkout. Please try again.");
-    } finally { setCheckoutBusy(false); }
+      setVipInviteMessage(error?.message || "That code couldn't be verified. Check it and try again.");
+    } finally {
+      setVipInviteBusy(false);
+    }
   };
 
-  const openVipBillingPortal = async () => {
-    if(!authUser) { setWebPage("Account"); return; }
-    setCheckoutBusy(true); setCheckoutMessage("");
-    try {
-      const {data:{session}} = await supabase.auth.getSession();
-      const response = await fetch("/api/stripe-portal",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token}});
-      const result = await response.json();
-      if(!response.ok) throw new Error(result.error || "Billing management is unavailable.");
-      if(result.url && typeof window !== "undefined") window.location.assign(result.url);
-    } catch(error) { setCheckoutMessage(error?.message || "We couldn't open billing management."); }
-    finally { setCheckoutBusy(false); }
-  };
 
 
   useEffect(() => {
@@ -1201,36 +1188,31 @@ export default function App() {
       {webPage==="Makeup Map" && <MakeupMap/>}
       {webPage==="Event Edit" && <View style={w.section}><Text style={w.sectionKicker}>THE EVENT BEAUTY RADAR</Text><Text style={w.sectionTitle}>Get ready for the moment.</Text><Text style={w.sectionLead}>Beauty inspiration for festivals, concerts, club nights, weddings, and your favorite artists. Event dates and lineups change, so this is an inspiration studio—not a live event calendar yet.</Text><View style={w.guidePanel}><Text style={w.guideHeading}>CHOOSE YOUR EVENT VIBE</Text><View style={w.tagWrap}>{["EDC / festival","Coachella","Concert night","Club night","Prom","Wedding","Artist-inspired"].map(v=><Pressable key={v} onPress={()=>setEventType(v)} style={[w.tag,eventType===v&&w.selectedTag]}><Text style={[w.tagText,eventType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View><Text style={w.guideTitle}>Your {eventType} beauty direction</Text><Text style={w.guideCopy}>{eventType==="EDC / festival"?"Try vivid color, graphic liner, cosmetic-grade face gems, and a comfortable long-wear base. Plan for heat, sweat, and reapplication.":eventType==="Coachella"?"Try sun-washed bronze, warm shimmer, soft blush, and a light base. Keep sunscreen in your daytime plan and reapply as directed.":eventType==="Concert night"?"Build a look around the artist's visual era: choose one signature color, a matching eye look, and a lip that lasts through the show.":eventType==="Club night"?"Choose a defined eye, waterproof liner if desired, comfortable long-wear base, and a small touch-up lip product.":eventType==="Prom"?"Try polished soft glam, a balanced eye and lip, and a wear test before the big night.":eventType==="Wedding"?"Choose timeless tones, softly defined features, and products that feel comfortable through a long event.":"Use an artist's signature colors or era as inspiration. Pick one focal feature and build around it."}</Text><Text style={w.guideHeading}>FAVORITE ARTIST INSPO</Text><WebTextInput value={artistName} onChangeText={setArtistName} placeholder="Type an artist or tour name" placeholderTextColor={C.muted} style={w.search}/><Text style={w.guideCopy}>{artistName.trim().length?("For "+artistName.trim()+", start with a color palette or era you associate with their music, then pair it with one eye or lip feature."): "Enter an artist to create an inspiration prompt. A future version can connect this to verified tour dates and fresh looks."}</Text></View><View style={w.guidePanel}><Text style={w.guideHeading}>EVENT LOOK TUTORIALS</Text>{[["EDC neon liner","Use eye-safe primer, map a thin graphic line with cosmetic eyeliner, add one accent color, and keep glitter away from the waterline."],["Coachella bronze glow","Apply a light base, warm bronzer, peach blush, bronze shadow, mascara, and a glossy lip. Use sunscreen before makeup and reapply outdoors as directed."],["Concert smoky eye","Blend a mid-tone shadow through the crease, deepen the outer corner, smudge liner along the lashes, and clean the edges with a little concealer."],["Club-proof soft glam","Layer complexion products lightly, set only where needed, choose waterproof eye makeup if preferred, and pack blotting papers."]].map(([t,d],i)=><View key={t} style={w.guideRow}><Text style={w.guideNumber}>0{i+1}</Text><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Live event updates are a next-stage feature</Text><Text style={w.noteCopy}>Accurate upcoming dates, ticket links, artist tour stops, and festival announcements need a reliable events data source and regular updates. This page does not claim to live-update yet.</Text></View></View>}
       {webPage==="Membership" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
-        <Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text><Text style={w.sectionTitle}>A little more pretty.</Text>
-        <Text style={w.sectionLead}>Pretty Theory stays free to explore. VIP is one simple monthly membership with secure recurring billing.</Text>
+        <Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text>
+        <Text style={w.sectionTitle}>A little more pretty.</Text>
+        <Text style={w.sectionLead}>Explore the beauty basics for free, or join the Inner Circle when VIP membership opens.</Text>
         <View style={w.topicCard}>
-          <Text style={w.topicNumber}>FREE · ALWAYS $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text>
-          <Text style={w.topicCopy}>Your account, selected beauty guides, beginner-friendly makeup and skincare education, and access to the Velvet Lounge.</Text>
+          <Text style={w.topicNumber}>FREE · ALWAYS $0</Text>
+          <Text style={w.topicTitle}>The Beauty Starter</Text>
+          <Text style={w.topicCopy}>Your free account, selected beauty guides, beginner-friendly skincare and makeup education, and access to the Velvet Lounge.</Text>
         </View>
         <View style={[w.topicCard,{borderColor:C.gold,borderWidth:1.5,marginTop:14}]}>
-          <Text style={w.topicNumber}>PRETTY THEORY VIP</Text><Text style={w.topicTitle}>The Inner Circle</Text>
+          <Text style={w.topicNumber}>PRETTY THEORY VIP</Text>
+          <Text style={w.topicTitle}>The Inner Circle</Text>
           <Text style={w.sectionTitle}>$10.99<Text style={{fontSize:13,color:C.muted}}>/ month</Text></Text>
-          <Text style={w.topicCopy}>Expanded beauty education, Pretty Check tools, exclusive edits, extra learning experiences, and more ways to personalize your beauty journey.</Text>
-          {membershipInfo && ["active","trialing","past_due"].includes(membershipInfo.status)
-            ? <><Text style={w.priceHint}>YOUR MEMBERSHIP · {membershipInfo.status.toUpperCase()}</Text><Pressable style={w.mimiNext} disabled={checkoutBusy} onPress={openVipBillingPortal}><Text style={w.mimiNextText}>{checkoutBusy?"Opening…":"Manage membership →"}</Text></Pressable></>
-            : <Pressable style={w.mimiNext} disabled={checkoutBusy} onPress={()=>beginVipCheckout(false)}><Text style={w.mimiNextText}>{checkoutBusy?"Opening secure checkout…":"Join VIP · $10.99/month →"}</Text></Pressable>}
+          <Text style={w.topicCopy}>Expanded beauty education, exclusive edits, extra learning experiences, and more ways to personalize your beauty journey.</Text>
+          <Text style={w.priceHint}>VIP subscriptions are not open yet. No payment will be taken at this time.</Text>
         </View>
-        <Pressable onPress={()=>setWebPage("VIP Invite")} style={{marginTop:18}}><Text style={w.textLink}>Have a VIP invitation? View your special offer →</Text></Pressable>
-        {!!checkoutMessage&&<View style={w.notePanel}><Text style={w.noteCopy}>{checkoutMessage}</Text></View>}
-        <View style={w.notePanel}><Text style={w.noteTitle}>Clear billing, no surprises</Text><Text style={w.noteCopy}>VIP renews monthly until canceled. You can manage or cancel through the secure billing portal. No payment details are collected by Pretty Theory itself.</Text></View>
-      </View>}
-      {webPage==="VIP Invite" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
-        <Text style={w.sectionKicker}>A LITTLE VIP TREAT · INVITATION OFFER</Text><Text style={w.sectionTitle}>Three months on us.</Text>
-        <Text style={w.sectionLead}>Your invitation includes 3 months free, followed by 50% off the VIP monthly subscription while your qualifying membership remains active.</Text>
-        <View style={[w.topicCard,{borderColor:C.gold,borderWidth:1.5}]}>
-          <Text style={w.topicNumber}>PRETTYVIP · PRIVATE INVITATION</Text>
-          <Text style={w.topicTitle}>Your VIP offer</Text>
-          <Text style={w.sectionTitle}>$0<Text style={{fontSize:13,color:C.muted}}>/ first 3 months</Text></Text>
-          <Text style={w.topicCopy}>Then $5.50/month (50% off the $10.99 monthly price), billed monthly until canceled. The offer is applied at checkout.</Text>
-          <Pressable style={w.mimiNext} disabled={checkoutBusy} onPress={()=>beginVipCheckout(true)}><Text style={w.mimiNextText}>{checkoutBusy?"Opening secure checkout…":"Claim 3 months free + 50% off →"}</Text></Pressable>
+        <View style={[w.notePanel,{marginTop:18}]}>
+          <Text style={w.noteTitle}>A private invitation from Mimi</Text>
+          <Text style={w.noteCopy}>VIP invitations are shared directly by Pretty Theory. If you received a code from us, enter it below to verify your special offer.</Text>
+          <TextInput value={vipInviteCode} onChangeText={v=>{setVipInviteCode(v.toUpperCase());setVipInviteAccepted(false);setVipInviteMessage("");}} placeholder="Enter your private VIP code" autoCapitalize="characters" autoCorrect={false} style={w.input}/>
+          <Pressable style={w.mimiNext} disabled={vipInviteBusy} onPress={validateVipInvitation}>
+            <Text style={w.mimiNextText}>{vipInviteBusy?"Checking invitation…":"Verify my invitation →"}</Text>
+          </Pressable>
+          {!!vipInviteMessage && <Text style={vipInviteAccepted?w.noteTitle:w.noteCopy}>{vipInviteMessage}</Text>}
+          {vipInviteAccepted && <Text style={w.noteCopy}>Your offer: 3 months free, then 50% off VIP — $5.50/month instead of $10.99/month. Billing will only begin once subscriptions officially launch and you choose to join.</Text>}
         </View>
-        {!!checkoutMessage&&<View style={w.notePanel}><Text style={w.noteCopy}>{checkoutMessage}</Text></View>}
-        <Text style={w.priceHint}>The invitation only works after the owner connects Stripe and creates the matching 50%-off recurring coupon. Your card is not charged during the free trial; recurring billing starts after the 3-month trial unless you cancel first.</Text>
       </View>}
       {["My Pretty Theory","My Beauty Journey","Glow Bank","My Beauty Journal","My Beauty Shelf","My Beauty Moodboard","Beauty Calendar","Pretty Check","Ingredient Checker","Velvet Messages","Mimi's Inbox","Mimi's Corner","Add to Home Screen","Pretty Theory Edit","Beauty of the Week"].includes(webPage) && <MemberFeatures page={webPage} supabase={supabase} user={authUser} onNavigate={setWebPage} points={ritualPoints}/>}
       {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, body care, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
