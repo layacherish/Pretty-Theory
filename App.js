@@ -166,6 +166,13 @@ export default function App() {
   const [communityHandle, setCommunityHandle] = useState("beautybestie");
   const [communityBio, setCommunityBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");
   const [communityDisplayName, setCommunityDisplayName] = useState("Beauty Bestie");
+  const [communityAvatarUrl, setCommunityAvatarUrl] = useState("");
+  const [communityAvatarPath, setCommunityAvatarPath] = useState("");
+  const [communityUsernameChangedAt, setCommunityUsernameChangedAt] = useState(null);
+  const [communityDisplayNameChangedAt, setCommunityDisplayNameChangedAt] = useState(null);
+  const [communityProfileLoading, setCommunityProfileLoading] = useState(false);
+  const [communityProfileSaving, setCommunityProfileSaving] = useState(false);
+  const [communityProfileMessage, setCommunityProfileMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -215,6 +222,43 @@ export default function App() {
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!authUser || !supabase) {
+      setCommunityProfileLoading(false);
+      setCommunityAvatarUrl("");
+      setCommunityAvatarPath("");
+      return () => { active = false; };
+    }
+    setCommunityProfileLoading(true);
+    setCommunityProfileMessage("");
+    (async () => {
+      let {data,error} = await supabase.from("profiles").select("*").eq("id",authUser.id).maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        const raw = (authUser.email || "beautylover").split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g,"");
+        const prefix = raw.length >= 3 ? raw.slice(0,16) : "beauty";
+        const created = await supabase.from("profiles").upsert({
+          id:authUser.id, username:prefix + authUser.id.slice(0,6).toLowerCase(),
+          display_name:authUser.user_metadata?.display_name || "Beauty lover", bio:"", is_anonymous_default:false
+        },{onConflict:"id"}).select("*").single();
+        if (created.error) throw created.error;
+        data = created.data;
+      }
+      if (!active) return;
+      setCommunityHandle(data.username || "beautybestie");
+      setCommunityDisplayName(data.display_name || "Beauty lover");
+      setCommunityBio(data.bio || "");
+      setCommunityAvatarPath(data.avatar_path || "");
+      setCommunityAvatarUrl(data.avatar_path ? supabase.storage.from("avatars").getPublicUrl(data.avatar_path).data.publicUrl : "");
+      setCommunityUsernameChangedAt(data.username_changed_at || null);
+      setCommunityDisplayNameChangedAt(data.display_name_changed_at || null);
+    })().catch(error => {
+      if (active) setCommunityProfileMessage(error?.message || "We couldn't load your profile. Please try again.");
+    }).finally(() => { if (active) setCommunityProfileLoading(false); });
+    return () => { active = false; };
+  }, [authUser]);
 
   const enableGlowReminder = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
@@ -460,6 +504,65 @@ export default function App() {
   };
 
   const toggle = (value, list, setter) => setter(list.includes(value) ? list.filter(x => x !== value) : [...list, value]);
+
+  const profileChangeLocked = timestamp => {
+    if (!timestamp) return false;
+    const unlock = new Date(timestamp);
+    unlock.setMonth(unlock.getMonth()+1);
+    return unlock > new Date();
+  };
+  const profileUnlockDate = timestamp => {
+    if (!timestamp) return "";
+    const unlock = new Date(timestamp);
+    unlock.setMonth(unlock.getMonth()+1);
+    return unlock.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});
+  };
+  const saveCommunityProfile = async () => {
+    if (!authUser || !supabase) { setCommunityProfileMessage("Sign in to save your Velvet Lounge profile. ♡"); return; }
+    const username = communityHandle.trim().toLowerCase();
+    const displayName = communityDisplayName.trim();
+    const bio = communityBio.trim();
+    if (!/^[a-z0-9._]{3,24}$/.test(username)) { setCommunityProfileMessage("Username must be 3–24 characters and use only letters, numbers, dots, or underscores."); return; }
+    if (!displayName || displayName.length > 40) { setCommunityProfileMessage("Please enter a name (up to 40 characters)."); return; }
+    if (bio.length > 160) { setCommunityProfileMessage("Your bio needs to be 160 characters or fewer."); return; }
+    setCommunityProfileSaving(true); setCommunityProfileMessage("");
+    const {data,error} = await supabase.from("profiles").update({username,display_name:displayName,bio,avatar_path:communityAvatarPath}).eq("id",authUser.id).select("*").single();
+    if (error) setCommunityProfileMessage(error.code==="23505" ? "That username is already taken. Try another one." : error.message || "We couldn't save your profile. Please try again.");
+    else {
+      setCommunityHandle(data.username || username);
+      setCommunityDisplayName(data.display_name || displayName);
+      setCommunityBio(data.bio || "");
+      setCommunityUsernameChangedAt(data.username_changed_at || null);
+      setCommunityDisplayNameChangedAt(data.display_name_changed_at || null);
+      setCommunityProfileMessage("Your profile is saved, beauty. ♡");
+    }
+    setCommunityProfileSaving(false);
+  };
+  const uploadCommunityAvatar = async () => {
+    if (!authUser || !supabase) { setCommunityProfileMessage("Sign in before adding a profile picture. ♡"); return; }
+    try {
+      if (Platform.OS!=="web") {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) { setCommunityProfileMessage("Allow photo-library access so you can choose a profile picture."); return; }
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:["images"],allowsEditing:true,aspect:[1,1],quality:0.85});
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const blob = await (await fetch(asset.uri)).blob();
+      const mime = asset.mimeType || blob.type || "image/jpeg";
+      if (!["image/jpeg","image/png","image/webp"].includes(mime)) { setCommunityProfileMessage("Please choose a JPG, PNG, or WebP image."); return; }
+      if (blob.size > 5*1024*1024) { setCommunityProfileMessage("Choose a profile picture under 5 MB."); return; }
+      const ext = mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg";
+      const path = authUser.id + "/avatar." + ext;
+      const {error:uploadError} = await supabase.storage.from("avatars").upload(path,blob,{contentType:mime,upsert:true});
+      if (uploadError) throw uploadError;
+      const {error:profileError} = await supabase.from("profiles").update({avatar_path:path}).eq("id",authUser.id);
+      if (profileError) throw profileError;
+      setCommunityAvatarPath(path);
+      setCommunityAvatarUrl(supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now());
+      setCommunityProfileMessage("Your new profile picture is saved. ♡");
+    } catch(error) { setCommunityProfileMessage(error?.message || "We couldn't upload that picture. Please try again."); }
+  };
   const filteredGuides = useMemo(() => guides.filter(g => g.category === category && (g.title.toLowerCase().includes(search.toLowerCase()) || g.detail.toLowerCase().includes(search.toLowerCase()))), [category, search]);
   const toggleSaved = name => setSaved(old => old.includes(name) ? old.filter(x => x !== name) : [...old, name]);
   const skinTypeAssessment = (() => {
@@ -963,13 +1066,35 @@ export default function App() {
       <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>Your beauty community. Share your looks, find inspiration, and meet your beauty people.</Text>
       <View style={{flexDirection:"row",gap:10,marginBottom:18}}>{["Feed","My profile"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v)} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
       {communityView==="My profile"?<View style={cardStyle}>
-        <View style={{alignItems:"center",paddingVertical:18}}><View style={{width:86,height:86,borderRadius:44,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12}}><Text style={{fontSize:28,color:C.cream,fontWeight:"700"}}>{initials}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{communityDisplayName}</Text><Text style={textStyle}>@{communityHandle}</Text><Text style={[textStyle,{textAlign:"center",maxWidth:420}]}>{communityBio}</Text>
-          <View style={{flexDirection:"row",gap:28,marginTop:16}}>{[[communityPosts.length,"POSTS"],[0,"FOLLOWERS"],[0,"FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:20,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={web?w.priceHint:s.guideCategory}>{l}</Text></View>)}</View></View>
-        <Text style={web?w.guideHeading:s.eyebrow}>EDIT YOUR PROFILE</Text><TextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/><TextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.replace(/[^a-zA-Z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/><TextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
-        <Text style={web?w.guideCopy:s.infoText}>Profile preview only. Real profiles, followers, and syncing need member accounts and a shared database.</Text><Text style={web?w.guideHeading:s.eyebrow}>YOUR PUBLIC POSTS</Text>{communityPosts.filter(p=>p.identity!=="Anonymous").length===0?<Text style={textStyle}>Your public posts will appear here.</Text>:communityPosts.filter(p=>p.identity!=="Anonymous").map(p=><Text key={p.id} style={textStyle}>{p.caption||p.category}</Text>)}
+        {!authUser ? <View style={{alignItems:"center",padding:22}}>
+          <Text style={web?w.topicTitle:s.resultTitle}>Your Velvet Lounge profile ♡</Text>
+          <Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to set up your profile, add a picture, and keep your details saved.</Text>
+          <Pressable onPress={()=>setWebPage("Account")} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Sign in / join free →</Text></Pressable>
+        </View> : communityProfileLoading ? <Text style={textStyle}>Loading your profile…</Text> : <>
+          <View style={{alignItems:"center",paddingVertical:18}}>
+            <Pressable onPress={uploadCommunityAvatar} style={{width:96,height:96,borderRadius:50,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12,overflow:"hidden"}}>
+              {communityAvatarUrl?<Image source={{uri:communityAvatarUrl}} style={{width:90,height:90,borderRadius:46}} resizeMode="cover"/>:<Text style={{fontSize:28,color:C.cream,fontWeight:"700"}}>{initials}</Text>}
+            </Pressable>
+            <Pressable onPress={uploadCommunityAvatar}><Text style={web?w.textLink:s.smallLink}>Change profile picture</Text></Pressable>
+            <Text style={[web?w.topicTitle:s.resultTitle,{marginTop:10}]}>{communityDisplayName}</Text>
+            <Text style={textStyle}>@{communityHandle}</Text>
+            <Text style={[textStyle,{textAlign:"center",maxWidth:420,marginTop:6}]}>{communityBio || "Add a little bio so the girlies can get to know you ♡"}</Text>
+          </View>
+          <Text style={web?w.guideHeading:s.eyebrow}>EDIT YOUR PROFILE</Text>
+          <Text style={web?w.guideCopy:s.infoText}>NAME · {profileChangeLocked(communityDisplayNameChangedAt)?"Next change "+profileUnlockDate(communityDisplayNameChangedAt):"Change once a month"}</Text>
+          <TextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} editable={!profileChangeLocked(communityDisplayNameChangedAt)} maxLength={40} placeholder="Your name" placeholderTextColor={C.muted} style={[web?w.search:s.search,profileChangeLocked(communityDisplayNameChangedAt)&&{opacity:0.55}]}/>
+          <Text style={web?w.guideCopy:s.infoText}>USERNAME · {profileChangeLocked(communityUsernameChangedAt)?"Next change "+profileUnlockDate(communityUsernameChangedAt):"Change once a month"}</Text>
+          <TextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} editable={!profileChangeLocked(communityUsernameChangedAt)} maxLength={24} autoCapitalize="none" placeholder="Username" placeholderTextColor={C.muted} style={[web?w.search:s.search,profileChangeLocked(communityUsernameChangedAt)&&{opacity:0.55}]}/>
+          <Text style={web?w.guideCopy:s.infoText}>BIO · UP TO 160 CHARACTERS</Text>
+          <TextInput value={communityBio} onChangeText={setCommunityBio} maxLength={160} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={[web?w.search:s.search,{minHeight:88,textAlignVertical:"top"}]}/>
+          <Text style={web?w.guideCopy:s.infoText}>{communityBio.length}/160 · Your bio and profile picture can be updated anytime.</Text>
+          <Pressable onPress={saveCommunityProfile} disabled={communityProfileSaving} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityProfileSaving?"Saving…":"Save profile changes →"}</Text></Pressable>
+          {communityProfileMessage?<Text style={[textStyle,{marginTop:10}]}>{communityProfileMessage}</Text>:null}
+        </>}
+        <Text style={web?w.guideHeading:s.eyebrow}>YOUR PUBLIC POSTS</Text>{communityPosts.filter(p=>p.identity!=="Anonymous").length===0?<Text style={textStyle}>Your public posts will appear here.</Text>:communityPosts.filter(p=>p.identity!=="Anonymous").map(p=><Text key={p.id} style={textStyle}>{p.caption||p.category}</Text>)}
       </View>:<>
         <View style={web?w.guidePanel:s.profileCard}>
-          <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:14}}><View style={{width:42,height:42,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials}</Text></View><View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>{communityDisplayName}</Text><Text style={web?w.guideCopy:s.actionDetail}>@{communityHandle}</Text></View><Pressable onPress={()=>setCommunityView("My profile")}><Text style={web?w.textLink:s.smallLink}>My profile ↗</Text></Pressable></View>
+          <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:14}}>{communityAvatarUrl?<Image source={{uri:communityAvatarUrl}} style={{width:42,height:42,borderRadius:22}}/>:<View style={{width:42,height:42,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials}</Text></View>}<View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>{communityDisplayName}</Text><Text style={web?w.guideCopy:s.actionDetail}>@{communityHandle}</Text></View><Pressable onPress={()=>setCommunityView("My profile")}><Text style={web?w.textLink:s.smallLink}>My profile ↗</Text></Pressable></View>
           <Text style={web?w.guideHeading:s.eyebrow}>SHARE A POST</Text><View style={{flexDirection:"row",gap:8,marginBottom:12}}>{["Anonymous","Public profile"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
           <Text style={web?w.guideHeading:s.eyebrow}>CATEGORY</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:8}}>{[...mainCategories,...(communityMoreCategories?extraCategories:[])].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}<Pressable onPress={()=>setCommunityMoreCategories(v=>!v)} style={web?w.tag:s.pill}><Text style={web?w.tagText:s.pillText}>{communityMoreCategories?"Less −":"More +"}</Text></Pressable></View>
           <TextInput value={communityCaption} onChangeText={setCommunityCaption} placeholder="What's the look, routine, or tip?…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
