@@ -1,4 +1,4 @@
--- Pretty Theory member features, secure Glow Points and Stripe billing support.
+-- Pretty Theory member features, private messaging, and secure Glow Points.
 -- This migration is committed to the preview branch only; it is not applied to production.
 
 create table if not exists public.beauty_journal_entries (
@@ -198,15 +198,6 @@ create policy "members can view their own Glow Bank rewards" on public.glow_rede
 grant select on public.glow_redemptions to authenticated;
 revoke insert, update, delete on public.glow_redemptions from anon, authenticated;
 
-create table if not exists public.stripe_webhook_events (
-  event_id text primary key,
-  event_type text not null,
-  processed_at timestamptz not null default now()
-);
-alter table public.stripe_webhook_events enable row level security;
-revoke all on public.stripe_webhook_events from anon, authenticated;
-grant all on public.stripe_webhook_events to service_role;
-
 -- A single official profile can be linked after the Mimi profile is created in Supabase.
 create table if not exists private.mimi_official_accounts (
   singleton_id integer primary key check (singleton_id = 1),
@@ -319,7 +310,8 @@ declare
   next_streak integer := 0;
   yesterday date := ((now() at time zone 'utc')::date - 1);
 begin
-  if p_user_id is null or exists (select 1 from unnest(tasks) t where t not in ('AM glow','Your skin''s mood','PM reset')) then
+  if p_user_id is null or p_user_id is distinct from auth.uid()
+     or exists (select 1 from unnest(tasks) t where t not in ('AM glow','Your skin''s mood','PM reset')) then
     raise exception 'Invalid ritual progress.';
   end if;
   all_done := ('AM glow'=any(tasks) and 'Your skin''s mood'=any(tasks) and 'PM reset'=any(tasks));
@@ -378,7 +370,9 @@ declare
   current_points integer;
   redemption public.glow_redemptions;
 begin
-  if p_user_id is null then raise exception 'Sign in to redeem rewards.'; end if;
+  if p_user_id is null or p_user_id is distinct from auth.uid() then
+    raise exception 'You can only redeem rewards for your own account.';
+  end if;
   reward_cost := case p_reward_id
     when 'mimi-stickers' then 120
     when 'mini-lesson' then 220
@@ -476,7 +470,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (
+  select auth.uid() is not null and exists (
     select 1 from private.mimi_official_accounts
     where singleton_id = 1 and profile_id = p_profile_id
   );
@@ -488,10 +482,11 @@ create or replace function public.get_mimi_profile_id()
 returns uuid
 language sql
 stable
-security invoker
+security definer
 set search_path = ''
-as $$
-  select profile_id from private.mimi_official_accounts where singleton_id = 1;
+as $
+  select profile_id from private.mimi_official_accounts
+  where singleton_id = 1 and auth.uid() is not null;
 $$;
 revoke all on function public.get_mimi_profile_id() from public, anon;
 grant execute on function public.get_mimi_profile_id() to authenticated;
