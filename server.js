@@ -123,6 +123,154 @@ async function handleMimiVoice(req, res) {
   }
 }
 
+async function readRawBody(req, maxBytes = 1_000_000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) throw Object.assign(new Error("Request is too large."), { statusCode: 413 });
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+function stripeHeaders() {
+  return { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" };
+}
+
+async function handleStripeCheckout(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return sendJson(res, 405, { error: "Method not allowed." });
+  }
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  if (!stripeKey || !supabaseUrl || !anonKey) return sendJson(res, 503, { error: "Membership checkout is not configured yet." });
+
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  if (!token || token === req.headers.authorization) return sendJson(res, 401, { error: "Please sign in before choosing a membership." });
+
+  let userResponse;
+  try {
+    userResponse = await fetch(supabaseUrl.replace(/\\/$/, "") + "/auth/v1/user", {
+      headers: { apikey: anonKey, Authorization: "Bearer " + token }
+    });
+  } catch { return sendJson(res, 502, { error: "We couldn't verify your account. Please try again." }); }
+  if (!userResponse.ok) return sendJson(res, 401, { error: "Your sign-in has expired. Please sign in again." });
+  const user = await userResponse.json();
+
+  let body;
+  try { body = await readJson(req, 20_000); }
+  catch (error) { return sendJson(res, error.statusCode || 400, { error: error.message }); }
+  const plan = body && body.plan === "vip" ? "vip" : body && body.plan === "plus" ? "plus" : "";
+  const price = plan === "vip" ? process.env.STRIPE_PRICE_VIP : plan === "plus" ? process.env.STRIPE_PRICE_PLUS : "";
+  if (!plan || !price || !/^price_/.test(price)) return sendJson(res, 400, { error: "That membership price is not configured." });
+
+  const origin = String(req.headers.origin || "");
+  const allowedOrigins = new Set(["https://prettytheory.me", "https://www.prettytheory.me", "https://pretty-theory-preview-production.up.railway.app"]);
+  if (!allowedOrigins.has(origin)) return sendJson(res, 403, { error: "This checkout request came from an unrecognized site." });
+
+  const params = new URLSearchParams();
+  params.set("mode", "subscription");
+  params.set("line_items[0][price]", price);
+  params.set("line_items[0][quantity]", "1");
+  params.set("success_url", origin + "/?membership=success&session_id={CHECKOUT_SESSION_ID}");
+  params.set("cancel_url", origin + "/?membership=cancelled");
+  params.set("client_reference_id", user.id);
+  params.set("customer_email", user.email || "");
+  params.set("metadata[user_id]", user.id);
+  params.set("metadata[plan]", plan);
+  params.set("subscription_data[metadata][user_id]", user.id);
+  params.set("subscription_data[metadata][plan]", plan);
+  if (plan === "vip") params.set("allow_promotion_codes", "true");
+
+  try {
+    const response = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: stripeHeaders(), body: params });
+    const data = await response.json();
+    if (!response.ok || !data.url) return sendJson(res, 502, { error: "Stripe couldn't start checkout. Please try again." });
+    return sendJson(res, 200, { url: data.url });
+  } catch {
+    return sendJson(res, 502, { error: "Stripe checkout is temporarily unavailable." });
+  }
+}
+
+function verifyStripeSignature(rawBody, signatureHeader, secret) {
+  if (!signatureHeader || !secret) return false;
+  const parts = signatureHeader.split(",").map(part => part.split("="));
+  const timestamp = parts.find(([key]) => key === "t")?.[1];
+  const signatures = parts.filter(([key]) => key === "v1").map(([, value]) => value);
+  if (!timestamp || !/^\\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  const expected = require("node:crypto").createHmac("sha256", secret).update(timestamp + "." + rawBody.toString("utf8")).digest("hex");
+  return signatures.some(value => {
+    try {
+      const a = Buffer.from(value, "hex"), b = Buffer.from(expected, "hex");
+      return a.length === b.length && require("node:crypto").timingSafeEqual(a, b);
+    } catch { return false; }
+  });
+}
+
+async function handleStripeWebhook(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return sendJson(res, 405, { error: "Method not allowed." });
+  }
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret || !stripeKey || !supabaseUrl || !serviceKey) return sendJson(res, 503, { error: "Webhook is not configured." });
+
+  let rawBody;
+  try { rawBody = await readRawBody(req); }
+  catch (error) { return sendJson(res, error.statusCode || 400, { error: error.message }); }
+  if (!verifyStripeSignature(rawBody, req.headers["stripe-signature"], secret)) return sendJson(res, 400, { error: "Invalid Stripe signature." });
+
+  let event;
+  try { event = JSON.parse(rawBody.toString("utf8")); }
+  catch { return sendJson(res, 400, { error: "Invalid event payload." }); }
+  const supported = ["checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted"];
+  if (!supported.includes(event.type)) return sendJson(res, 200, { received: true });
+
+  try {
+    let subscription = event.data.object;
+    if (event.type === "checkout.session.completed") {
+      const subscriptionId = typeof subscription.subscription === "string" ? subscription.subscription : subscription.subscription?.id;
+      if (!subscriptionId) return sendJson(res, 200, { received: true });
+      const response = await fetch("https://api.stripe.com/v1/subscriptions/" + encodeURIComponent(subscriptionId), { headers: { Authorization: "Bearer " + stripeKey } });
+      if (!response.ok) return sendJson(res, 502, { error: "Could not retrieve the new subscription from Stripe." });
+      subscription = await response.json();
+    }
+
+    const userId = subscription.metadata?.user_id;
+    const plan = subscription.metadata?.plan;
+    if (!userId || !["plus", "vip"].includes(plan)) return sendJson(res, 400, { error: "Subscription is missing its member or plan metadata." });
+    const item = subscription.items?.data?.[0];
+    const periodStart = subscription.current_period_start || item?.current_period_start || null;
+    const periodEnd = subscription.current_period_end || item?.current_period_end || null;
+    const row = {
+      user_id: userId,
+      provider: "stripe",
+      provider_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id,
+      provider_subscription_id: subscription.id,
+      plan,
+      status: subscription.status,
+      current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
+      current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+      updated_at: new Date().toISOString()
+    };
+    const response = await fetch(supabaseUrl.replace(/\\/$/, "") + "/rest/v1/subscriptions?on_conflict=provider_subscription_id", {
+      method: "POST",
+      headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(row)
+    });
+    if (!response.ok) return sendJson(res, 502, { error: "Could not sync the subscription to the member account." });
+    return sendJson(res, 200, { received: true });
+  } catch {
+    return sendJson(res, 500, { error: "Webhook processing failed. Stripe can retry this event." });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
 
@@ -130,6 +278,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
     return res.end("ok");
   }
+  if (pathname === "/api/stripe/create-checkout") return handleStripeCheckout(req, res);
+  if (pathname === "/api/stripe/webhook") return handleStripeWebhook(req, res);
   if (pathname === "/api/product-check") return handleProductCheck(req, res);
   if (pathname === "/api/mimi-voice") return handleMimiVoice(req, res);
 
