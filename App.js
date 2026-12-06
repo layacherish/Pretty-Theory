@@ -129,6 +129,14 @@ export default function App() {
   const [mimiStep, setMimiStep] = useState(0);
   const [makeupZone, setMakeupZone] = useState("Blush");
   const [glowLoaded, setGlowLoaded] = useState(false);
+  const [ritualPoints, setRitualPoints] = useState(0);
+  const [ritualStreak, setRitualStreak] = useState(0);
+  const [ritualLastCompletedDate, setRitualLastCompletedDate] = useState(null);
+  const [ritualQuizChoice, setRitualQuizChoice] = useState("");
+  const [ritualQuizDone, setRitualQuizDone] = useState(false);
+  const [ritualQuizMessage, setRitualQuizMessage] = useState("");
+  const [emailPreferences, setEmailPreferences] = useState({product_updates:false,skin_ritual_reminders:false,welcome_back_emails:false,reminder_time:"20:00"});
+  const [emailPreferenceMessage, setEmailPreferenceMessage] = useState("");
   const [communityPosts, setCommunityPosts] = useState([]);
   const [communityCaption, setCommunityCaption] = useState("");
   const [communityMedia, setCommunityMedia] = useState(null);
@@ -320,6 +328,106 @@ export default function App() {
     } else {
       setReminderMessage("Notifications are off in your browser settings. Your Glow Club will still be here when you visit.");
     }
+  };
+
+
+  useEffect(() => {
+    let active = true;
+    if (!authUser) {
+      setEmailPreferences({product_updates:false,skin_ritual_reminders:false,welcome_back_emails:false,reminder_time:"20:00"});
+      setRitualQuizDone(false);
+      return () => { active = false; };
+    }
+    (async () => {
+      const [progressResult, preferencesResult] = await Promise.all([
+        supabase.from("skin_ritual_progress").select("*").eq("user_id",authUser.id).maybeSingle(),
+        supabase.from("email_preferences").select("*").eq("user_id",authUser.id).maybeSingle()
+      ]);
+      if (!active) return;
+      if (!progressResult.error && progressResult.data) {
+        const p = progressResult.data;
+        const today = new Date().toISOString().slice(0,10);
+        setRitualPoints(p.points || 0);
+        setRitualStreak(p.streak || 0);
+        setRitualLastCompletedDate(p.last_completed_date || null);
+        setRitualQuizDone(p.quiz_completed_date === today);
+        if (p.last_completed_date === today && Array.isArray(p.completed_tasks)) setGlowDone(p.completed_tasks);
+      }
+      if (!preferencesResult.error && preferencesResult.data) {
+        const p = preferencesResult.data;
+        setEmailPreferences({
+          product_updates:!!p.product_updates,
+          skin_ritual_reminders:!!p.skin_ritual_reminders,
+          welcome_back_emails:!!p.welcome_back_emails,
+          reminder_time:String(p.reminder_time || "20:00").slice(0,5)
+        });
+      }
+    })().catch(() => {});
+    return () => { active = false; };
+  }, [authUser,supabase]);
+
+  const toggleGlowTask = async title => {
+    const today = new Date().toISOString().slice(0,10);
+    const wasDone = glowDone.includes(title);
+    const nextDone = wasDone ? glowDone.filter(x=>x!==title) : [...glowDone,title];
+    setGlowDone(nextDone);
+    const nextPoints = ritualPoints + (wasDone ? 0 : 5);
+    let nextStreak = ritualStreak;
+    let nextLastDate = ritualLastCompletedDate;
+    if (nextDone.length === 3 && nextLastDate !== today) {
+      const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+      nextStreak = nextLastDate === yesterday ? ritualStreak + 1 : 1;
+      nextLastDate = today;
+    }
+    if (!wasDone) setRitualPoints(nextPoints);
+    setRitualStreak(nextStreak);
+    setRitualLastCompletedDate(nextLastDate);
+    if (authUser) {
+      const {error} = await supabase.from("skin_ritual_progress").upsert({
+        user_id:authUser.id,points:nextPoints,streak:nextStreak,last_completed_date:nextLastDate,
+        completed_tasks:nextDone,quiz_completed_date:ritualQuizDone?today:null,updated_at:new Date().toISOString()
+      });
+      if (error) setRitualQuizMessage("Your progress couldn't sync just now. Please try again.");
+    }
+  };
+
+  const answerRitualQuiz = async answer => {
+    setRitualQuizChoice(answer);
+    if (answer !== "gentle" || ritualQuizDone) {
+      setRitualQuizMessage(answer === "gentle" ? "You already earned today's points, pretty. Come back tomorrow for a new one. ♡" : "Not quite — Mimi says keep it gentle. Try again! ♡");
+      return;
+    }
+    const today = new Date().toISOString().slice(0,10);
+    const nextPoints = ritualPoints + 10;
+    setRitualPoints(nextPoints);
+    setRitualQuizDone(true);
+    setRitualQuizMessage("That's it! Mimi is proud of you. +10 glow points ✨");
+    if (authUser) {
+      const {error} = await supabase.from("skin_ritual_progress").upsert({
+        user_id:authUser.id,points:nextPoints,streak:ritualStreak,last_completed_date:ritualLastCompletedDate,
+        completed_tasks:glowDone,quiz_completed_date:today,updated_at:new Date().toISOString()
+      });
+      if (error) setRitualQuizMessage("You got it! We'll sync your points when your connection is back. ♡");
+    }
+  };
+
+  const saveEmailPreferences = async next => {
+    setEmailPreferences(next);
+    setEmailPreferenceMessage("");
+    if (!authUser) {
+      setEmailPreferenceMessage("Sign in to save your email preferences. ♡");
+      return;
+    }
+    const {error} = await supabase.from("email_preferences").upsert({
+      user_id:authUser.id,
+      product_updates:!!next.product_updates,
+      skin_ritual_reminders:!!next.skin_ritual_reminders,
+      welcome_back_emails:!!next.welcome_back_emails,
+      reminder_time:next.reminder_time || "20:00",
+      marketing_consent_at:next.product_updates?new Date().toISOString():null,
+      updated_at:new Date().toISOString()
+    });
+    setEmailPreferenceMessage(error ? "We couldn't save that just yet. Please try again." : "Your email preferences are saved. ♡");
   };
 
   const toggle = (value, list, setter) => setter(list.includes(value) ? list.filter(x => x !== value) : [...list, value]);
@@ -951,7 +1059,34 @@ export default function App() {
       </View>}
       {webPage==="Skin Rituals" && <View style={w.section}><Text style={w.sectionKicker}>THE SKIN RITUAL ROOM</Text><Text style={w.sectionTitle}>A little extra care, the right way.</Text><Text style={w.sectionLead}>How-to guides for masks, lip care, eye patches, exfoliation, and weekly reset routines. Product labels always come first because timing varies by formula.</Text>
         <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={76}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR LITTLE BEAUTY BESTIE</Text></View><Text style={w.mimiSparkle}>♡</Text></View><Text style={w.mimiBubble}>“Hey pretty! Let's wash that face together, one tiny step at a time. No rushing, okayyy? 💗”</Text><Text style={w.mimiStepCount}>FACE-WASH ROUTINE · STEP {skinBuddyStep+1} OF {skinBuddySteps.length}</Text><Text style={w.mimiStepTitle}>{skinBuddySteps[skinBuddyStep][0]}</Text><Text style={w.mimiStepCopy}>{skinBuddySteps[skinBuddyStep][1]}</Text><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setSkinBuddyStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setSkinBuddyStep(v=>v>=skinBuddySteps.length-1?0:v+1)}><Text style={w.mimiNextText}>{skinBuddyStep===skinBuddySteps.length-1?"Start again ♡":"Next step →"}</Text></Pressable></View><Text style={w.mimiFoot}>Mimi's tip: use products made for your skin and follow each label. If something stings or burns, rinse it off and stop using it.</Text></View>
-        <View style={w.dailyGame}><View style={w.gameTop}><View><Text style={w.gameKicker}>✦ PRETTY THEORY PLUS</Text><Text style={w.gameTitle}>The Daily Glow Club</Text></View><Text style={w.gameCrown}>♡</Text></View><Text style={w.gameCopy}>Tiny feel-good beauty missions, made to fit real life. Check in, collect glow points, and celebrate showing up for yourself — no pressure and no perfection.</Text><View style={w.gameProgress}><Text style={w.gameProgressText}>TODAY'S GLOW METER</Text><Text style={w.gameProgressText}>{glowDone.length} / 3 little wins</Text></View><View style={w.gameBar}><View style={[w.gameBarFill,{width:(glowDone.length/3*100)+"%"}]}/></View>{[["☀","AM glow","Cleanse, moisturize, and apply SPF."],["♡","A little extra","Choose one optional ritual, like a hydrating mask — follow its label timer."],["☾","PM reset","Gently cleanse and moisturize before winding down."]].map(([icon,title,copy])=><Pressable key={title} onPress={()=>setGlowDone(old=>old.includes(title)?old.filter(x=>x!==title):[...old,title])} style={[w.gameTask,glowDone.includes(title)&&w.gameTaskDone]}><Text style={w.gameTaskIcon}>{glowDone.includes(title)?"✓":icon}</Text><View style={{flex:1}}><Text style={w.gameTaskTitle}>{title}</Text><Text style={w.gameTaskCopy}>{copy}</Text></View><Text style={w.gameLock}>{glowDone.includes(title)?"✦":"🔒"}</Text></Pressable>)}<View style={w.gameReward}><Text style={w.gameRewardTitle}>Your little rewards ✧</Text><Text style={w.gameRewardCopy}>Glow points · weekly badges · gentle streaks · surprise mini-guides</Text></View><View style={w.reminderPanel}><Text style={w.noteTitle}>A gentle nudge, at your time ♡</Text><Text style={w.noteCopy}>Choose a daily reminder for your little self-care moment.</Text><View style={w.reminderControls}><WebTextInput value={reminderTime} onChangeText={setReminderTime} placeholder="20:00" style={w.reminderInput}/><Pressable onPress={enableGlowReminder} style={w.reminderButton}><Text style={w.reminderButtonText}>{remindersEnabled?"Reminder on ✓":"Set my reminder ♡"}</Text></Pressable></View>{!!reminderMessage&&<Text style={w.reminderStatus}>{reminderMessage}</Text>}<Text style={w.reminderFine}>Browser reminders only work while this page remains open and notifications are allowed. Scheduled push reminders can be added for the native app later.</Text></View><Pressable style={w.gameButton} onPress={()=>setWebPage("Membership")}><Text style={w.gameButtonText}>Unlock with Pretty Theory Plus →</Text></Pressable><Text style={w.gameFine}>Membership is planned; sign-in and payment are not active yet. This is a preview of the Plus experience.</Text></View>
+        <View style={w.dailyGame}>
+          <View style={w.gameTop}><View><Text style={w.gameKicker}>✦ YOUR DAILY BEAUTY BREAK</Text><Text style={w.gameTitle}>Mimi's Glow Club</Text></View><Text style={w.gameCrown}>♡</Text></View>
+          <Text style={w.gameCopy}>Little real-life missions, quick beauty games, and gentle progress. Mimi is here to play along — no pressure, no perfect-skin rules.</Text>
+          <View style={{flexDirection:"row",gap:10,marginBottom:16}}>
+            <View style={{flex:1,backgroundColor:"#F5E8E5",borderRadius:14,padding:13}}><Text style={w.gameKicker}>GLOW POINTS</Text><Text style={{fontSize:24,color:C.wine,fontFamily:"Georgia"}}>{ritualPoints} ✦</Text></View>
+            <View style={{flex:1,backgroundColor:"#F5E8E5",borderRadius:14,padding:13}}><Text style={w.gameKicker}>GENTLE STREAK</Text><Text style={{fontSize:24,color:C.wine,fontFamily:"Georgia"}}>{ritualStreak} days ♡</Text></View>
+          </View>
+          <View style={w.gameProgress}><Text style={w.gameProgressText}>TODAY'S LITTLE WINS</Text><Text style={w.gameProgressText}>{glowDone.length} / 3 complete</Text></View>
+          <View style={w.gameBar}><View style={[w.gameBarFill,{width:(glowDone.length/3*100)+"%"}]}/></View>
+          {[["☀","AM glow","Cleanse gently, moisturize, and finish with broad-spectrum SPF 30+."],["♡","Your skin's mood","Choose one optional, skin-comfortable ritual. Follow the product label."],["☾","PM reset","Remove makeup if worn, cleanse gently, and moisturize."]].map(([icon,title,copy])=><Pressable key={title} onPress={()=>toggleGlowTask(title)} style={[w.gameTask,glowDone.includes(title)&&w.gameTaskDone]}><Text style={w.gameTaskIcon}>{glowDone.includes(title)?"✓":icon}</Text><View style={{flex:1}}><Text style={w.gameTaskTitle}>{title}</Text><Text style={w.gameTaskCopy}>{copy}</Text></View><Text style={w.gameLock}>{glowDone.includes(title)?"✦":"＋"}</Text></Pressable>)}
+          <View style={w.gameReward}><Text style={w.gameRewardTitle}>Mimi's Ingredient Detective ✧</Text><Text style={w.gameRewardCopy}>Quick question: your face feels tight after washing. What's the gentlest next move?</Text>
+            {[[ "gentle","Use a gentle cleanser and a comfortable moisturizer" ],["scrub","Scrub until your skin feels squeaky-clean"],["strong","Layer several strong exfoliating products"]].map(([value,label])=><Pressable key={value} onPress={()=>answerRitualQuiz(value)} style={{backgroundColor:ritualQuizChoice===value?"#F4E1E1":C.white,borderWidth:1,borderColor:ritualQuizChoice===value?C.rose:C.line,borderRadius:12,padding:12,marginTop:8}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}
+            {!!ritualQuizMessage&&<Text style={w.reminderStatus}>{ritualQuizMessage}</Text>}
+            {ritualQuizDone&&<Text style={{fontSize:10,color:C.rose,fontWeight:"800",marginTop:8}}>TODAY'S MINI GAME COMPLETE · +10 ✦</Text>}
+          </View>
+          <View style={w.gameReward}><Text style={w.gameRewardTitle}>Your little milestones ✧</Text><Text style={w.gameRewardCopy}>Earn points for showing up, build gentle streaks, and unlock mini-guides and badges as you go. Progress is encouragement, not a skin score.</Text></View>
+          <View style={w.reminderPanel}><Text style={w.noteTitle}>A gentle nudge, at your time ♡</Text><Text style={w.noteCopy}>Choose a daily reminder for your little self-care moment.</Text><View style={w.reminderControls}><WebTextInput value={reminderTime} onChangeText={setReminderTime} placeholder="20:00" style={w.reminderInput}/><Pressable onPress={enableGlowReminder} style={w.reminderButton}><Text style={w.reminderButtonText}>{remindersEnabled?"Reminder on ✓":"Set browser reminder ♡"}</Text></Pressable></View>{!!reminderMessage&&<Text style={w.reminderStatus}>{reminderMessage}</Text>}<Text style={w.reminderFine}>Browser reminders only work while this page remains open and notifications are allowed.</Text></View>
+        </View>
+        <View style={w.reminderPanel}>
+          <Text style={w.noteTitle}>Pretty Theory email notes ♡</Text>
+          <Text style={w.noteCopy}>Choose the updates you actually want. Account security emails stay on for everyone.</Text>
+          {[[ "product_updates","Beauty updates, new tutorials & launches" ],["skin_ritual_reminders","Skin Ritual reminders by email" ],["welcome_back_emails","Occasional Mimi welcome-back notes" ]].map(([key,label])=><Pressable key={key} onPress={()=>saveEmailPreferences({...emailPreferences,[key]:!emailPreferences[key]})} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={{flex:1,fontSize:12,color:C.wine}}>{label}</Text><View style={{width:42,height:24,borderRadius:14,backgroundColor:emailPreferences[key]?C.wine:"#E7DAD7",justifyContent:"center",padding:3,alignItems:emailPreferences[key]?"flex-end":"flex-start"}}><View style={{width:18,height:18,borderRadius:10,backgroundColor:C.white}}/></View></Pressable>)}
+          <Text style={{fontSize:10,color:C.muted,marginTop:12}}>Email reminder time</Text>
+          <WebTextInput value={emailPreferences.reminder_time} onChangeText={v=>setEmailPreferences(p=>({...p,reminder_time:v}))} placeholder="20:00" style={w.reminderInput}/>
+          <Pressable onPress={()=>saveEmailPreferences(emailPreferences)} style={w.reminderButton}><Text style={w.reminderButtonText}>Save email preferences ♡</Text></Pressable>
+          {!!emailPreferenceMessage&&<Text style={w.reminderStatus}>{emailPreferenceMessage}</Text>}
+          <Text style={w.reminderFine}>You can change these choices any time. Email campaigns and scheduled reminders will activate once Pretty Theory's mail delivery is connected.</Text>
+        </View>
         <View style={w.guidePanel}><Text style={w.guideHeading}>YOUR GENTLE WEEKLY RESET</Text>{[["Daily","Cleanse gently, moisturize, and use broad-spectrum SPF 30+ in the morning."],["Optional weekly treatment","Choose one mask based on how your skin feels. Avoid stacking multiple active treatments."],["As needed","Use a lip mask or eye patches according to their package directions; these are optional extras."],["After any mask","Rinse if directed, pat dry, moisturize, and skip other irritating products if skin feels sensitive."]].map(([t,d])=><View key={t} style={w.guideRow}><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Remember</Text><Text style={w.noteCopy}>There is no universal mask timer. Follow the exact product label; leaving a rinse-off mask on longer can irritate skin. Keep products out of the eye itself and stop if you feel burning, swelling, or significant irritation.</Text></View></View>}
       {webPage==="Mimi's Studio" && <View style={w.section}>
         <Text style={w.sectionKicker}>MEET MIMI · YOUR BEAUTY GUIDE</Text>
