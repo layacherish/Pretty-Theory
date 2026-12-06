@@ -1,8 +1,13 @@
+import { requireUser, sendJson } from "../lib/server-auth.js";
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
+  let auth;
+  try { auth = await requireUser(req); } catch { return sendJson(res,503,{error:"Secure account verification is not configured yet."}); }
+  if (auth.error) return sendJson(res,auth.status,{error:auth.error});
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return res.status(503).json({ error: "The AI service is not connected yet. Add OPENAI_API_KEY to the Vercel project's Environment Variables, then redeploy." });
