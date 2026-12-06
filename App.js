@@ -222,6 +222,29 @@ export default function App() {
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const resetFirstVisit = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("reset-age-check") !== "1") return;
+        window.localStorage.removeItem("pretty-theory-age-gate-v2");
+        window.localStorage.removeItem("pretty-theory-welcome-seen-v2");
+        setAgeGateStatus("pending");
+        setWelcomeIntroSeen(false);
+        setBirthDateEntry("");
+        setBirthMonth("");
+        setBirthDay("");
+        setBirthYear("");
+        setAgeGateMessage("");
+        window.history.replaceState({}, "", window.location.pathname);
+      } catch (_) {}
+    };
+    resetFirstVisit();
+    window.addEventListener("pageshow", resetFirstVisit);
+    return () => window.removeEventListener("pageshow", resetFirstVisit);
+  }, []);
+
 
   useEffect(() => {
     let active = true;
