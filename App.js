@@ -351,7 +351,9 @@ export default function App() {
         setRitualStreak(p.streak || 0);
         setRitualLastCompletedDate(p.last_completed_date || null);
         setRitualQuizDone(p.quiz_completed_date === today);
-        if (p.last_completed_date === today && Array.isArray(p.completed_tasks)) setGlowDone(p.completed_tasks);
+        setGlowDone(p.last_completed_date === today && Array.isArray(p.completed_tasks) ? p.completed_tasks : []);
+      } else if (!progressResult.error) {
+        setRitualPoints(0); setRitualStreak(0); setRitualLastCompletedDate(null); setRitualQuizDone(false); setGlowDone([]);
       }
       if (!preferencesResult.error && preferencesResult.data) {
         const p = preferencesResult.data;
@@ -371,15 +373,16 @@ export default function App() {
     const wasDone = glowDone.includes(title);
     const nextDone = wasDone ? glowDone.filter(x=>x!==title) : [...glowDone,title];
     setGlowDone(nextDone);
-    const nextPoints = ritualPoints + (wasDone ? 0 : 5);
+    let nextPoints = ritualPoints;
     let nextStreak = ritualStreak;
     let nextLastDate = ritualLastCompletedDate;
     if (nextDone.length === 3 && nextLastDate !== today) {
+      nextPoints += 15;
       const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
       nextStreak = nextLastDate === yesterday ? ritualStreak + 1 : 1;
       nextLastDate = today;
+      setRitualPoints(nextPoints);
     }
-    if (!wasDone) setRitualPoints(nextPoints);
     setRitualStreak(nextStreak);
     setRitualLastCompletedDate(nextLastDate);
     if (authUser) {
