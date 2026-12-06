@@ -7,10 +7,10 @@ export default async function handler(req, res) {
   let auth;
   try { auth = await requireUser(req); } catch { return sendJson(res, 503, { error: "Secure account verification is not configured yet." }); }
   if (auth.error) return sendJson(res, auth.status, { error: auth.error });
-  const { admin, user } = auth;
+  const { supabase, user } = auth;
   if (!user.email) return sendJson(res, 400, { error: "Add an email address to your account before starting VIP." });
 
-  const { data: existing, error: lookupError } = await admin.from("subscriptions")
+  const { data: existing, error: lookupError } = await supabase.from("subscriptions")
     .select("status,provider_customer_id").eq("user_id", user.id).eq("plan", "vip")
     .in("status", ["active", "trialing", "past_due"]).order("updated_at", { ascending: false }).limit(1).maybeSingle();
   if (lookupError) return sendJson(res, 500, { error: "We couldn't check your membership status. Please try again." });
