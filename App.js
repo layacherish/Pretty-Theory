@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
+import MemberFeatures from "./MemberFeatures";
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
   StyleSheet, StatusBar, Platform, useWindowDimensions
@@ -83,7 +84,12 @@ export default function App() {
   const [accountError,setAccountError] = useState("");
   const [authUser,setAuthUser] = useState(null);
   const [tab, setTab] = useState("Home");
-  const [webPage, setWebPage] = useState("Home");
+  const [webPage, setWebPage] = useState(() => Platform.OS === "web" && typeof window !== "undefined" && window.location.pathname === "/vip-invite" ? "VIP Invite" : "Home");
+  const [membershipInfo,setMembershipInfo] = useState(null);
+  const [checkoutBusy,setCheckoutBusy] = useState(false);
+  const [checkoutMessage,setCheckoutMessage] = useState("");
+  const [pwaUpdateReady,setPwaUpdateReady] = useState(false);
+  const updateWorkerRef = useRef(null);
   const [scanStep, setScanStep] = useState(0);
   const [skinType, setSkinType] = useState("Not sure yet");
   const [concerns, setConcerns] = useState([]);
@@ -170,6 +176,86 @@ export default function App() {
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => setAuthUser(session?.user || null));
     return () => { mounted = false; subscription.unsubscribe(); };
   }, [supabase]);
+
+  useEffect(() => {
+    let active = true;
+    if (!authUser) { setMembershipInfo(null); return () => { active = false; }; }
+    supabase.from("subscriptions").select("plan,status,current_period_end,provider")
+      .eq("user_id",authUser.id).eq("plan","vip")
+      .order("updated_at",{ascending:false}).limit(1).maybeSingle()
+      .then(({data,error}) => { if(active && !error) setMembershipInfo(data || null); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [authUser,supabase]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    let active = true;
+    const onControllerChange = () => { if(active && typeof window !== "undefined") window.location.reload(); };
+    navigator.serviceWorker.addEventListener("controllerchange",onControllerChange);
+    navigator.serviceWorker.register("/service-worker.js").then(reg => {
+      if(!active) return;
+      updateWorkerRef.current = reg.waiting || null;
+      if(reg.waiting) setPwaUpdateReady(true);
+      reg.addEventListener("updatefound",() => {
+        const installing = reg.installing;
+        if(!installing) return;
+        installing.addEventListener("statechange",() => {
+          if(installing.state === "installed" && navigator.serviceWorker.controller) {
+            updateWorkerRef.current = reg.waiting || installing;
+            setPwaUpdateReady(true);
+          }
+        });
+      });
+      reg.update().catch(() => {});
+    }).catch(() => {});
+    return () => {
+      active = false;
+      navigator.serviceWorker.removeEventListener("controllerchange",onControllerChange);
+    };
+  }, []);
+
+  const applyPrettyTheoryUpdate = () => {
+    if(updateWorkerRef.current) updateWorkerRef.current.postMessage("PRETTY_THEORY_SKIP_WAITING");
+    else if(typeof window !== "undefined") window.location.reload();
+  };
+
+  const beginVipCheckout = async (inviteOffer=false) => {
+    if(!authUser) {
+      setCheckoutMessage("Please sign in or create your free account before starting VIP.");
+      setWebPage("Account");
+      return;
+    }
+    setCheckoutBusy(true); setCheckoutMessage("");
+    try {
+      const {data:{session}} = await supabase.auth.getSession();
+      if(!session?.access_token) throw new Error("Please sign in again to continue.");
+      const response = await fetch("/api/stripe-checkout",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+        body:JSON.stringify({promoCode:inviteOffer?"PRETTYVIP":""})
+      });
+      const result = await response.json();
+      if(!response.ok) throw new Error(result.error || "Checkout is not available right now.");
+      if(result.url && typeof window !== "undefined") window.location.assign(result.url);
+      else throw new Error("Stripe did not return a checkout link.");
+    } catch(error) {
+      setCheckoutMessage(error?.message || "We couldn't open secure checkout. Please try again.");
+    } finally { setCheckoutBusy(false); }
+  };
+
+  const openVipBillingPortal = async () => {
+    if(!authUser) { setWebPage("Account"); return; }
+    setCheckoutBusy(true); setCheckoutMessage("");
+    try {
+      const {data:{session}} = await supabase.auth.getSession();
+      const response = await fetch("/api/stripe-portal",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token}});
+      const result = await response.json();
+      if(!response.ok) throw new Error(result.error || "Billing management is unavailable.");
+      if(result.url && typeof window !== "undefined") window.location.assign(result.url);
+    } catch(error) { setCheckoutMessage(error?.message || "We couldn't open billing management."); }
+    finally { setCheckoutBusy(false); }
+  };
 
 
   useEffect(() => {
@@ -318,7 +404,7 @@ export default function App() {
 
   const enableGlowReminder = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
-      setReminderMessage("This browser doesn't support notifications. You can still visit your Glow Club anytime.");
+      setReminderMessage("This browser doesn't support notifications. You can still visit Skin Rituals anytime.");
       return;
     }
     const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
@@ -368,49 +454,49 @@ export default function App() {
     return () => { active = false; };
   }, [authUser,supabase]);
 
+  const persistRitualProgress = async (tasks,quizCorrect=false) => {
+    if(!authUser) throw new Error("Sign in to save your Skin Rituals progress and earn Glow Points.");
+    const {data:{session}} = await supabase.auth.getSession();
+    const response = await fetch("/api/skin-ritual-progress",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+      body:JSON.stringify({completedTasks:tasks,quizCorrect})
+    });
+    const result = await response.json();
+    if(!response.ok || !result.progress) throw new Error(result.error || "Your progress couldn't be saved.");
+    const p=result.progress;
+    setRitualPoints(p.points||0);
+    setRitualStreak(p.streak||0);
+    setRitualLastCompletedDate(p.last_completed_date||null);
+    setRitualQuizDone(p.quiz_completed_date===new Date().toISOString().slice(0,10));
+    return p;
+  };
+
   const toggleGlowTask = async title => {
-    const today = new Date().toISOString().slice(0,10);
     const wasDone = glowDone.includes(title);
     const nextDone = wasDone ? glowDone.filter(x=>x!==title) : [...glowDone,title];
     setGlowDone(nextDone);
-    let nextPoints = ritualPoints;
-    let nextStreak = ritualStreak;
-    let nextLastDate = ritualLastCompletedDate;
-    if (nextDone.length === 3 && nextLastDate !== today) {
-      nextPoints += 15;
-      const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
-      nextStreak = nextLastDate === yesterday ? ritualStreak + 1 : 1;
-      nextLastDate = today;
-      setRitualPoints(nextPoints);
-    }
-    setRitualStreak(nextStreak);
-    setRitualLastCompletedDate(nextLastDate);
-    if (authUser) {
-      const {error} = await supabase.from("skin_ritual_progress").upsert({
-        user_id:authUser.id,points:nextPoints,streak:nextStreak,last_completed_date:nextLastDate,
-        completed_tasks:nextDone,quiz_completed_date:ritualQuizDone?today:null,updated_at:new Date().toISOString()
-      });
-      if (error) setRitualQuizMessage("Your progress couldn't sync just now. Please try again.");
+    try {
+      await persistRitualProgress(nextDone,false);
+      setRitualQuizMessage(nextDone.length===3 ? "Your daily ritual is complete. Mimi is proud of you! ♡" : "Your Skin Rituals progress is saved.");
+    } catch(error) {
+      setGlowDone(glowDone);
+      setRitualQuizMessage(error?.message || "Your progress couldn't sync just now. Please try again.");
     }
   };
 
   const answerRitualQuiz = async answer => {
     setRitualQuizChoice(answer);
-    if (answer !== "gentle" || ritualQuizDone) {
-      setRitualQuizMessage(answer === "gentle" ? "You already earned today's points, pretty. Come back tomorrow for a new one. ♡" : "Not quite — Mimi says keep it gentle. Try again! ♡");
+    if(answer!=="gentle" || ritualQuizDone) {
+      setRitualQuizMessage(answer==="gentle" ? "You already earned today's points, pretty. Come back tomorrow for a new one. ♡" : "Not quite — Mimi says keep it gentle. Try again! ♡");
       return;
     }
-    const today = new Date().toISOString().slice(0,10);
-    const nextPoints = ritualPoints + 10;
-    setRitualPoints(nextPoints);
-    setRitualQuizDone(true);
-    setRitualQuizMessage("That's it! Mimi is proud of you. +10 glow points ✨");
-    if (authUser) {
-      const {error} = await supabase.from("skin_ritual_progress").upsert({
-        user_id:authUser.id,points:nextPoints,streak:ritualStreak,last_completed_date:ritualLastCompletedDate,
-        completed_tasks:glowDone,quiz_completed_date:today,updated_at:new Date().toISOString()
-      });
-      if (error) setRitualQuizMessage("You got it! We'll sync your points when your connection is back. ♡");
+    try {
+      await persistRitualProgress(glowDone,true);
+      setRitualQuizDone(true);
+      setRitualQuizMessage("That's it! Mimi is proud of you. +10 Glow Points ✨");
+    } catch(error) {
+      setRitualQuizMessage(error?.message || "Sign in to save your answer and Glow Points.");
     }
   };
 
@@ -847,7 +933,7 @@ export default function App() {
           {communityBusy?<Text style={textStyle}>Loading your beauty community…</Text>:filtered.length?filtered.map(renderPost):<View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Your feed is ready for its next look.</Text><Text style={web?w.noteCopy:s.infoText}>Approved member posts will appear here. Share the first look or follow another member to fill your feed.</Text></View>}
         </>}
       </>}
-      <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer beauty space</Text><Text style={web?w.noteCopy:s.infoText}>Posts and comments are reviewed before appearing publicly. Anonymous posts hide your profile name on the post. You can report posts or block members. DMs are not available.</Text></View>
+      <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer beauty space</Text><Text style={web?w.noteCopy:s.infoText}>Posts and comments are reviewed before appearing publicly. Anonymous posts hide your profile name on the post. You can report posts or block members. Private messages are available only between mutual followers. Mimi's inbox is one-way.</Text></View>
     </ScrollView>;
   };
   const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
@@ -863,6 +949,7 @@ export default function App() {
   ];
   const WebSite = <View style={w.site}>
     <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text></View>
+    {pwaUpdateReady && <Pressable onPress={applyPrettyTheoryUpdate} style={{backgroundColor:C.blush,paddingVertical:10,paddingHorizontal:18,alignItems:"center"}}><Text style={{fontSize:11,color:C.wine,fontWeight:"800"}}>A Pretty Theory update is ready · Tap to refresh and get the latest version</Text></Pressable>}
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
         <View style={w.headerMobileTop}>
@@ -1063,7 +1150,7 @@ export default function App() {
       {webPage==="Skin Rituals" && <View style={w.section}><Text style={w.sectionKicker}>THE SKIN RITUAL ROOM</Text><Text style={w.sectionTitle}>A little extra care, the right way.</Text><Text style={w.sectionLead}>How-to guides for masks, lip care, eye patches, exfoliation, and weekly reset routines. Product labels always come first because timing varies by formula.</Text>
         <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={76}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR LITTLE BEAUTY BESTIE</Text></View><Text style={w.mimiSparkle}>♡</Text></View><Text style={w.mimiBubble}>“Hey pretty! Let's wash that face together, one tiny step at a time. No rushing, okayyy? 💗”</Text><Text style={w.mimiStepCount}>FACE-WASH ROUTINE · STEP {skinBuddyStep+1} OF {skinBuddySteps.length}</Text><Text style={w.mimiStepTitle}>{skinBuddySteps[skinBuddyStep][0]}</Text><Text style={w.mimiStepCopy}>{skinBuddySteps[skinBuddyStep][1]}</Text><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setSkinBuddyStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setSkinBuddyStep(v=>v>=skinBuddySteps.length-1?0:v+1)}><Text style={w.mimiNextText}>{skinBuddyStep===skinBuddySteps.length-1?"Start again ♡":"Next step →"}</Text></Pressable></View><Text style={w.mimiFoot}>Mimi's tip: use products made for your skin and follow each label. If something stings or burns, rinse it off and stop using it.</Text></View>
         <View style={w.dailyGame}>
-          <View style={w.gameTop}><View><Text style={w.gameKicker}>✦ YOUR DAILY BEAUTY BREAK</Text><Text style={w.gameTitle}>Mimi's Glow Club</Text></View><Text style={w.gameCrown}>♡</Text></View>
+          <View style={w.gameTop}><View><Text style={w.gameKicker}>✦ YOUR DAILY BEAUTY BREAK</Text><Text style={w.gameTitle}>Skin Rituals</Text></View><Text style={w.gameCrown}>♡</Text></View>
           <Text style={w.gameCopy}>Little real-life missions, quick beauty games, and gentle progress. Mimi is here to play along — no pressure, no perfect-skin rules.</Text>
           <View style={{flexDirection:"row",gap:10,marginBottom:16}}>
             <View style={{flex:1,backgroundColor:"#F5E8E5",borderRadius:14,padding:13}}><Text style={w.gameKicker}>GLOW POINTS</Text><Text style={{fontSize:24,color:C.wine,fontFamily:"Georgia"}}>{ritualPoints} ✦</Text></View>
