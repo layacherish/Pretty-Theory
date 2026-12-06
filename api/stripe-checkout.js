@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { allowedSiteOrigin, requireUser, sendJson } from "../lib/server-auth.js";
 
 export default async function handler(req, res) {
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
   const suppliedInviteCode = String(body.promoCode || "").trim().toUpperCase();
   const expectedInviteBuffer = Buffer.from(expectedInviteCode.toUpperCase());
   const suppliedInviteBuffer = Buffer.from(suppliedInviteCode);
-  const inviteOffer = !!expectedInviteCode && suppliedInviteBuffer.length === expectedInviteBuffer.length && require("node:crypto").timingSafeEqual(suppliedInviteBuffer, expectedInviteBuffer);
+  const inviteOffer = !!expectedInviteCode && suppliedInviteBuffer.length === expectedInviteBuffer.length && timingSafeEqual(suppliedInviteBuffer, expectedInviteBuffer);
   const params = new URLSearchParams();
   params.set("mode", "subscription");
   params.set("customer_email", user.email);
