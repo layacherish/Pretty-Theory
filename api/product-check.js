@@ -1,7 +1,18 @@
+import { requireUser, sendJson } from "../lib/server-auth.js";
+
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
+  let auth;
+  try { auth = await requireUser(req); } catch { return sendJson(res,503,{error:"Secure account verification is not configured yet."}); }
+  if (auth.error) return sendJson(res,auth.status,{error:auth.error});
+  const [{data:profile},{data:subscription}] = await Promise.all([
+    auth.supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle(),
+    auth.supabase.from("subscriptions").select("status").eq("user_id",auth.user.id).eq("plan","vip").in("status",["active","trialing"]).order("updated_at",{ascending:false}).limit(1).maybeSingle()
+  ]);
+  const ownerAccess = ["admin","owner"].includes(profile?.role);
+  if (!ownerAccess && !subscription) return sendJson(res,403,{error:"Product Check is a VIP feature. Join VIP to unlock it."});
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "Pretty Check AI is not connected yet. Add OPENAI_API_KEY to Vercel Environment Variables, then redeploy." });
+  if (!apiKey) return sendJson(res,503,{error:"Product Check AI is not connected on this preview yet."});
   const { image, kind, details, profile } = req.body || {};
   if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(image) || image.length > 4_200_000) return res.status(400).json({ error: "Upload a PNG, JPG, or WEBP image under 3 MB." });
   if (!["Skincare", "Makeup"].includes(kind)) return res.status(400).json({ error: "Choose skincare or makeup." });
