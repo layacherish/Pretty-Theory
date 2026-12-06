@@ -20,10 +20,16 @@
       "bundler": "metro",
       "output": "single",
       "name": "Pretty Theory | Beauty, Made Personal",
-      "shortName": "Pretty Theory",
+      "shortName": "Pretty",
       "themeColor": "#451321",
       "backgroundColor": "#FAF6F1",
-      "description": "Discover skincare routines, makeup tips, lash and brow care, body care, nail care, and affordable beauty recommendations with Pretty Theory."
+      "description": "Discover skincare routines, makeup tips, lash and brow care, body care, nail care, and affordable beauty recommendations with Pretty Theory.",
+      "favicon": "./public/icon-192.png",
+      "lang": "en",
+      "scope": "/",
+      "display": "standalone",
+      "startUrl": "/",
+      "orientation": "portrait"
     },
     "plugins": [
       [
