@@ -1241,7 +1241,11 @@ export default function App() {
               <Text style={{fontFamily:"Georgia",fontSize:14,color:C.wine}}>{title}</Text><Text style={{fontSize:11,color:C.ink,lineHeight:17,marginTop:5}}>{body}</Text><Text style={{fontSize:9,color:C.muted,marginTop:7}}>Mimi · @prettytheory · Official</Text>
             </View>)}
           </View>
-          <Pressable onPress={()=>setCommunityView("About")} style={{backgroundColor:C.wine,borderRadius:20,padding:12,alignSelf:"stretch",marginTop:12}}><Text style={{color:C.cream,textAlign:"center",fontSize:12,fontWeight:"700"}}>How the Velvet Lounge works →</Text></Pressable>
+          <View style={{alignSelf:"stretch",backgroundColor:"#F4E2E5",borderRadius:16,padding:13,marginTop:12}}>
+            <Text style={{fontFamily:"Georgia",fontSize:17,color:C.wine}}>How the Velvet Lounge works ♡</Text>
+            <Text style={{fontSize:11,color:C.ink,lineHeight:18,marginTop:7}}>♡ Create a profile, add a bio, and choose your own look.{"\n"}♡ Share makeup looks, skincare routines, tutorials, questions, and beauty finds.{"\n"}♡ Follow other members to keep up with their posts.{"\n"}♡ Messages are intended for mutual followers only.{"\n"}♡ Be kind, respect privacy, and use report or block if something feels wrong.</Text>
+            <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:8}}>Community posting, messaging, reporting, and blocking are still preview features until their live services are connected.</Text>
+          </View>
           <Pressable onPress={leaveMimiOwner} style={{marginTop:16}}><Text style={web?w.textLink:s.smallLink}>Leave owner preview ↗</Text></Pressable></View> : !authUser ? <View style={{alignItems:"center",padding:22}}>
           <Text style={web?w.topicTitle:s.resultTitle}>Your Velvet Lounge profile ♡</Text>
           <Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to set up your profile, add a picture, and keep your details saved.</Text>
