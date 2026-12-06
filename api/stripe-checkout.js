@@ -17,7 +17,11 @@ export default async function handler(req, res) {
   if (existing) return sendJson(res, 409, { error: "You already have a VIP membership. Use Manage membership to update billing or cancel." });
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const inviteOffer = String(body.promoCode || "").trim().toUpperCase() === "PRETTYVIP";
+  const expectedInviteCode = String(process.env.PRETTY_THEORY_VIP_INVITE_CODE || "");
+  const suppliedInviteCode = String(body.promoCode || "").trim().toUpperCase();
+  const expectedInviteBuffer = Buffer.from(expectedInviteCode.toUpperCase());
+  const suppliedInviteBuffer = Buffer.from(suppliedInviteCode);
+  const inviteOffer = !!expectedInviteCode && suppliedInviteBuffer.length === expectedInviteBuffer.length && require("node:crypto").timingSafeEqual(suppliedInviteBuffer, expectedInviteBuffer);
   const params = new URLSearchParams();
   params.set("mode", "subscription");
   params.set("customer_email", user.email);
@@ -36,8 +40,8 @@ export default async function handler(req, res) {
     if (!coupon) return sendJson(res, 503, { error: "The VIP invitation is not active yet. The owner still needs to finish the Stripe promotion setup." });
     params.set("subscription_data[trial_period_days]", "90");
     params.set("discounts[0][coupon]", coupon);
-    params.set("metadata[offer]", "PRETTYVIP");
-    params.set("subscription_data[metadata][offer]", "PRETTYVIP");
+    params.set("metadata[offer]", "private-vip-invite");
+    params.set("subscription_data[metadata][offer]", "private-vip-invite");
   }
   const origin = allowedSiteOrigin(req);
   params.set("success_url", origin + "/?membership=success");
