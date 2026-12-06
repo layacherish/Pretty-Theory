@@ -159,7 +159,12 @@ export default function App() {
   const [ritualQuizMessage, setRitualQuizMessage] = useState("");
   const [emailPreferences, setEmailPreferences] = useState({product_updates:false,skin_ritual_reminders:false,welcome_back_emails:false,reminder_time:"20:00"});
   const [emailPreferenceMessage, setEmailPreferenceMessage] = useState("");
-  const [communityPosts, setCommunityPosts] = useState([]);
+  const [communityPosts, setCommunityPosts] = useState([
+    {id:"mimi-welcome",identity:"Mimi",category:"Welcome",caption:"Welcome to The Velvet Lounge, beauty besties! 🎀 This is your space to share your looks, swap tips, ask questions, and celebrate each other. Keep it kind, keep it fun, and let’s glow together. ♡",likes:128,media:null},
+    {id:"mimi-skincare",identity:"Mimi",category:"Skincare",caption:"A little skincare reminder: keep your routine simple. Cleanse gently, moisturize, and wear SPF during the day. You don’t need a 10-step routine to care for your skin. ✨",likes:96,media:null},
+    {id:"mimi-makeup",identity:"Mimi",category:"Makeup look",caption:"Beginner makeup tip 💋 Start with a light layer and build slowly. Blend a little at a time, and remember makeup is for having fun—not hiding who you are!",likes:84,media:null},
+    {id:"mimi-community",identity:"Mimi",category:"Community",caption:"What are you loving lately? Share a favorite lip gloss, your everyday beauty essential, or a tip that made getting ready easier. Let’s inspire each other! 💗",likes:112,media:null}
+  ]);
   const [communityCaption, setCommunityCaption] = useState("");
   const [communityMedia, setCommunityMedia] = useState(null);
   const [communityIdentity, setCommunityIdentity] = useState("Anonymous");
@@ -1201,7 +1206,7 @@ export default function App() {
     <View style={{backgroundColor:"#FFF7F3",borderRadius:14,borderWidth:1,borderColor:"#E6D2CE",padding:12,marginTop:4}}><Text style={{fontSize:11,color:C.wine,lineHeight:17}}>Digital delivery only. Points are not deducted until the gift-card provider is connected and the reward can be fulfilled.</Text></View>
   </>:glowBankSection==="Mimi’s Closet"?<>
     <Text style={{fontFamily:"Georgia",fontSize:22,color:C.wine,marginTop:20}}>Mimi’s Closet ♡</Text><Text style={{fontSize:11,color:C.muted,marginTop:5,marginBottom:12}}>Little profile extras to make your space feel like you.</Text>
-    {[["🎀","Velvet Bow Banner","Free profile style"],["✧","Golden Sparkle Frame","Free profile style"],["♛","Pretty Theory Nameplate","Free profile style"]].map(([icon,label,desc])=><View key={label} style={{flexDirection:"row",alignItems:"center",padding:12,backgroundColor:"#F8E6E8",borderRadius:14,marginBottom:8}}><Text style={{fontSize:25,marginRight:12}}>{icon}</Text><View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:13,color:C.wine}}>{label}</Text><Text style={{fontSize:10,color:C.muted}}>{desc}</Text></View><Text style={{fontSize:10,color:C.wine}}>♡</Text></View>)}
+    {[["🎀","Velvet Bow Banner","Unlock for 500 Glow Points"],["✧","Golden Sparkle Frame","Unlock for 800 Glow Points"],["♛","Pretty Theory Nameplate","Unlock for 1,000 Glow Points"]].map(([icon,label,desc])=><View key={label} style={{flexDirection:"row",alignItems:"center",padding:12,backgroundColor:"#F8E6E8",borderRadius:14,marginBottom:8}}><Text style={{fontSize:25,marginRight:12}}>{icon}</Text><View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:13,color:C.wine}}>{label}</Text><Text style={{fontSize:10,color:C.muted}}>{desc}</Text></View><Text style={{fontSize:10,color:C.wine}}>♡</Text></View>)}
     <Pressable onPress={()=>setCommunityView("My profile")} style={{backgroundColor:C.wine,borderRadius:22,padding:12,alignItems:"center",marginTop:8}}><Text style={{color:C.cream,fontWeight:"700",fontSize:12}}>Customize my profile →</Text></Pressable>
   </>:<>
     <Text style={{fontFamily:"Georgia",fontSize:22,color:C.wine,marginTop:20}}>Your Rewards ♡</Text><Text style={{fontSize:11,color:C.muted,marginTop:5,marginBottom:12}}>Your redeemed rewards and delivery updates will appear here.</Text>
@@ -1223,7 +1228,21 @@ export default function App() {
   </Modal>
   <Pressable onPress={()=>{if(web)setWebPage("Mimi's Studio");else setTab("Mimi");}} style={[web?w.primaryButton:s.darkButton,{marginTop:18}]}><Text style={web?w.primaryButtonText:s.darkButtonText}>Earn more Glow Points →</Text></Pressable><Pressable onPress={()=>setCommunityView("Feed")} style={{marginTop:14,alignSelf:"center"}}><Text style={web?w.textLink:s.smallLink}>← Back to the Lounge</Text></Pressable>
 </View> : communityView==="My profile"?<View style={cardStyle}>
-        {mimiOwnerAccess ? <View style={{alignItems:"center",padding:22}}><View style={{width:96,height:96,borderRadius:50,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12}}><MimiMascot size={74}/></View><Text style={web?w.topicTitle:s.resultTitle}>Mimi</Text><Text style={[textStyle,{marginTop:4}]}>@prettytheory · OFFICIAL</Text><View style={{backgroundColor:C.pale,borderRadius:12,padding:13,marginTop:12}}><Text style={[textStyle,{textAlign:"center"}]}>The official Pretty Theory beauty bestie. This is your private owner preview; member accounts and public profile access stay separate.</Text></View><Pressable onPress={leaveMimiOwner} style={{marginTop:16}}><Text style={web?w.textLink:s.smallLink}>Leave owner preview ↗</Text></Pressable></View> : !authUser ? <View style={{alignItems:"center",padding:22}}>
+        {mimiOwnerAccess ? <View style={{alignItems:"center",padding:22}}><View style={{width:96,height:96,borderRadius:50,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12}}><MimiMascot size={74}/></View><Text style={web?w.topicTitle:s.resultTitle}>Mimi</Text><Text style={[textStyle,{marginTop:4}]}>@prettytheory · OFFICIAL</Text><View style={{backgroundColor:C.pale,borderRadius:12,padding:13,marginTop:12}}><Text style={[textStyle,{textAlign:"center"}]}>The official Pretty Theory beauty bestie. This is your private owner preview; member accounts and public profile access stay separate.</Text></View>
+          <View style={{alignSelf:"stretch",marginTop:18,backgroundColor:"#FFF7F3",borderRadius:18,borderWidth:1,borderColor:C.gold,padding:13}}>
+            <Text style={{fontFamily:"Georgia",fontSize:20,color:C.wine,textAlign:"center"}}>Mimi’s Posts ♡</Text>
+            <Text style={{fontSize:10,color:C.muted,textAlign:"center",marginTop:4,marginBottom:12}}>A few notes from your beauty bestie</Text>
+            {[
+              ["Welcome to the Lounge 🎀","Welcome to The Velvet Lounge, beauty besties! This is your space to share your looks, swap tips, ask questions, and celebrate each other. Keep it kind, keep it fun, and let’s glow together. ♡"],
+              ["A simple skincare reminder ✨","Keep your routine simple: cleanse gently, moisturize, and wear SPF during the day. You don’t need a 10-step routine to care for your skin."],
+              ["Makeup is for having fun 💋","Beginner tip: start with a light layer and build slowly. Blend a little at a time, and remember makeup is for having fun—not hiding who you are!"],
+              ["Let’s inspire each other 💗","What are you loving lately? Share a favorite lip gloss, your everyday beauty essential, or a tip that made getting ready easier."]
+            ].map(([title,body])=><View key={title} style={{backgroundColor:"#F8E6E8",borderRadius:14,padding:12,marginBottom:9,borderWidth:1,borderColor:"#E6C5CA"}}>
+              <Text style={{fontFamily:"Georgia",fontSize:14,color:C.wine}}>{title}</Text><Text style={{fontSize:11,color:C.ink,lineHeight:17,marginTop:5}}>{body}</Text><Text style={{fontSize:9,color:C.muted,marginTop:7}}>Mimi · @prettytheory · Official</Text>
+            </View>)}
+          </View>
+          <Pressable onPress={()=>setCommunityView("About")} style={{backgroundColor:C.wine,borderRadius:20,padding:12,alignSelf:"stretch",marginTop:12}}><Text style={{color:C.cream,textAlign:"center",fontSize:12,fontWeight:"700"}}>How the Velvet Lounge works →</Text></Pressable>
+          <Pressable onPress={leaveMimiOwner} style={{marginTop:16}}><Text style={web?w.textLink:s.smallLink}>Leave owner preview ↗</Text></Pressable></View> : !authUser ? <View style={{alignItems:"center",padding:22}}>
           <Text style={web?w.topicTitle:s.resultTitle}>Your Velvet Lounge profile ♡</Text>
           <Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to set up your profile, add a picture, and keep your details saved.</Text>
           <Pressable onPress={()=>setWebPage("Account")} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Sign in / join free →</Text></Pressable>
