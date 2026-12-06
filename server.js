@@ -149,12 +149,12 @@ async function handleStripeCheckout(req, res) {
   const anonKey = process.env.SUPABASE_ANON_KEY || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
   if (!stripeKey || !supabaseUrl || !anonKey) return sendJson(res, 503, { error: "Membership checkout is not configured yet." });
 
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token || token === req.headers.authorization) return sendJson(res, 401, { error: "Please sign in before choosing a membership." });
 
   let userResponse;
   try {
-    userResponse = await fetch(supabaseUrl.replace(/\\/$/, "") + "/auth/v1/user", {
+    userResponse = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
       headers: { apikey: anonKey, Authorization: "Bearer " + token }
     });
   } catch { return sendJson(res, 502, { error: "We couldn't verify your account. Please try again." }); }
@@ -201,7 +201,7 @@ function verifyStripeSignature(rawBody, signatureHeader, secret) {
   const parts = signatureHeader.split(",").map(part => part.split("="));
   const timestamp = parts.find(([key]) => key === "t")?.[1];
   const signatures = parts.filter(([key]) => key === "v1").map(([, value]) => value);
-  if (!timestamp || !/^\\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
   const expected = crypto.createHmac("sha256", secret).update(timestamp + "." + rawBody.toString("utf8")).digest("hex");
   return signatures.some(value => {
     try {
@@ -260,7 +260,7 @@ async function handleStripeWebhook(req, res) {
       current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
       updated_at: new Date().toISOString()
     };
-    const response = await fetch(supabaseUrl.replace(/\\/$/, "") + "/rest/v1/subscriptions?on_conflict=provider_subscription_id", {
+    const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/subscriptions?on_conflict=provider_subscription_id", {
       method: "POST",
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify(row)
