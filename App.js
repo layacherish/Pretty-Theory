@@ -897,6 +897,9 @@ export default function App() {
     </ScrollView>
   </SafeAreaView>;
 
+  const monthOptions = ["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>({label,value:String(index+1)}));
+  const dayOptions = Array.from({length:31},(_,index)=>({label:String(index+1),value:String(index+1)}));
+  const yearOptions = Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return {label:String(year),value:String(year)};});
   const AgeGateScreen = () => <SafeAreaView style={[s.safe,{flex:1,backgroundColor:C.cream}]}>
     <StatusBar barStyle="dark-content" backgroundColor={C.cream}/>
     <ScrollView
@@ -915,26 +918,31 @@ export default function App() {
         <Text style={{fontSize:23,color:C.cream,fontFamily:"Georgia",marginBottom:10}}>Before you come in…</Text>
         <Text style={{fontSize:14,lineHeight:22,color:"#F3E8E4",marginBottom:16}}>Please enter your date of birth so we can check that you meet our minimum age of 13.</Text>
         <View style={{width:"100%",marginBottom:10}}>
-          <View style={{flexDirection:"row",alignItems:"stretch",gap:8,width:"100%"}}>
-            {React.createElement("select", {
-              value: birthMonth,
-              "aria-label": "Birth month",
-              onChange: event => { setBirthMonth(event.target.value); setAgeGateMessage(""); },
-              flex: 1, minWidth: 0, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthMonth ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
-            }, [React.createElement("option", {key:"", value:""}, "Month"), ...["January","February","March","April","May","June","July","August","September","October","November","December"].map((label,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},label))])}
-            {React.createElement("select", {
-              value: birthDay,
-              "aria-label": "Birth day",
-              onChange: event => { setBirthDay(event.target.value); setAgeGateMessage(""); },
-              width: 76, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthDay ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
-            }, [React.createElement("option", {key:"", value:""}, "Day"), ...Array.from({length:31},(_,index)=>React.createElement("option",{key:String(index+1),value:String(index+1)},String(index+1)))])}
-            {React.createElement("select", {
-              value: birthYear,
-              "aria-label": "Birth year",
-              onChange: event => { setBirthYear(event.target.value); setAgeGateMessage(""); },
-              width: 96, height: 54, padding: 10, border: "1px solid #D8C8C4", borderRadius: 12, backgroundColor: C.cream, color: birthYear ? C.ink : "#8F7D7D", fontSize: 14, appearance: "auto", WebkitAppearance: "menulist", pointerEvents: "auto", touchAction: "manipulation", position: "relative", zIndex: 50
-            }, [React.createElement("option", {key:"", value:""}, "Year"), ...Array.from({length:new Date().getFullYear()-1899},(_,index)=>{const year=new Date().getFullYear()-index;return React.createElement("option",{key:String(year),value:String(year)},String(year));})])}
+          <View style={{flexDirection:"row",alignItems:"center",gap:8,width:"100%"}}>
+            {[
+              {id:"month",label:"Month",value:birthMonth,display:birthMonth ? monthOptions.find(option=>option.value===birthMonth)?.label : "Month",flex:1},
+              {id:"day",label:"Day",value:birthDay,display:birthDay || "Day",flex:0.72},
+              {id:"year",label:"Year",value:birthYear,display:birthYear || "Year",flex:0.95}
+            ].map(field=><View key={field.id} style={{flex:field.flex,minWidth:0}}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Birth ${field.label}`} onPress={()=>setAgePickerOpen(agePickerOpen===field.id?"":field.id)} style={{height:54,paddingHorizontal:10,borderWidth:1,borderColor:"#D8C8C4",borderRadius:12,backgroundColor:C.cream,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+                <Text numberOfLines={1} style={{fontSize:14,color:field.value?C.ink:"#8F7D7D"}}>{field.display}</Text>
+                <Text style={{fontSize:12,color:C.muted,marginLeft:4}}>⌄</Text>
+              </Pressable>
+            </View>)}
           </View>
+          {agePickerOpen ? <View style={{marginTop:8,maxHeight:210,borderWidth:1,borderColor:"#D8C8C4",borderRadius:12,backgroundColor:C.cream,overflow:"hidden"}}>
+            <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+              {(agePickerOpen==="month"?monthOptions:agePickerOpen==="day"?dayOptions:yearOptions).map(option=><Pressable key={option.value} onPress={()=>{
+                if(agePickerOpen==="month") setBirthMonth(option.value);
+                else if(agePickerOpen==="day") setBirthDay(option.value);
+                else setBirthYear(option.value);
+                setAgePickerOpen("");
+                setAgeGateMessage("");
+              }} style={{minHeight:42,paddingHorizontal:14,paddingVertical:10,justifyContent:"center",backgroundColor:((agePickerOpen==="month"&&birthMonth===option.value)||(agePickerOpen==="day"&&birthDay===option.value)||(agePickerOpen==="year"&&birthYear===option.value))?"#EAD9D7":C.cream}}>
+                <Text style={{fontSize:14,color:C.ink}}>{option.label}</Text>
+              </Pressable>)}
+            </ScrollView>
+          </View> : null}
         </View>        {ageGateMessage ? <Text style={{color:"#FFD8D8",fontSize:12,marginBottom:10}}>{ageGateMessage}</Text> : null}
         <Pressable onPress={submitAgeGate} style={{backgroundColor:C.gold,borderRadius:12,padding:14,alignItems:"center"}}>
           <Text style={{color:C.deep,fontWeight:"800",fontSize:14}}>Continue</Text>
