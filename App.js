@@ -187,11 +187,10 @@ export default function App() {
   const [loungeStyle, setLoungeStyle] = useState({banner:"satin",frame:"bow",nameplate:"velvet"});
   const [loungeStyleMessage, setLoungeStyleMessage] = useState("");
   const [glowBankSection, setGlowBankSection] = useState("Rewards");
-  const [giftCardSelection, setGiftCardSelection] = useState(null);
-  const [giftCardEmail, setGiftCardEmail] = useState("");
-  const [giftCardModalOpen, setGiftCardModalOpen] = useState(false);
-  const [giftCardNotice, setGiftCardNotice] = useState("");
   const [glowRewardHistory, setGlowRewardHistory] = useState([]);
+  const [unlockedRewardIds, setUnlockedRewardIds] = useState([]);
+  const [glowRedeemBusy, setGlowRedeemBusy] = useState(false);
+  const [glowRedeemNotice, setGlowRedeemNotice] = useState("");
 
   useEffect(() => {
     const savedStyle = authUser?.user_metadata?.velvet_lounge_style;
@@ -200,7 +199,52 @@ export default function App() {
     } else setLoungeStyle({banner:"satin",frame:"bow",nameplate:"velvet"});
   }, [authUser?.id]);
 
+  useEffect(() => {
+    if (!authUser || !supabase) { setGlowRewardHistory([]); setUnlockedRewardIds([]); return; }
+    let active = true;
+    (async () => {
+      const {data,error} = await supabase.from("glow_redemptions").select("reward_id,points_spent,created_at").eq("user_id",authUser.id).order("created_at",{ascending:false});
+      if (!active || error) return;
+      setGlowRewardHistory(data || []);
+      setUnlockedRewardIds([...new Set((data || []).map(row => row.reward_id))]);
+    })();
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  const redeemGlowReward = async (rewardId, label) => {
+    if (!authUser || !supabase) { setGlowRedeemNotice("Please sign in to redeem Glow Bank rewards."); return; }
+    if (glowRedeemBusy) return;
+    setGlowRedeemBusy(true);
+    setGlowRedeemNotice("");
+    const {error} = await supabase.rpc("redeem_glow_reward",{p_reward_id:rewardId});
+    if (error) {
+      setGlowRedeemNotice(error.message?.includes("not have enough") ? "You don't have enough Glow Points yet. Keep earning and try again! ♡" : error.message || "We couldn't redeem that reward. Please try again.");
+      setGlowRedeemBusy(false);
+      return;
+    }
+    const [progressResult,historyResult] = await Promise.all([
+      supabase.from("skin_ritual_progress").select("points").eq("user_id",authUser.id).maybeSingle(),
+      supabase.from("glow_redemptions").select("reward_id,points_spent,created_at").eq("user_id",authUser.id).order("created_at",{ascending:false})
+    ]);
+    if (progressResult.data) setRitualPoints(progressResult.data.points || 0);
+    if (!historyResult.error) {
+      setGlowRewardHistory(historyResult.data || []);
+      setUnlockedRewardIds([...new Set((historyResult.data || []).map(row => row.reward_id))]);
+    } else setUnlockedRewardIds(previous => [...new Set([...previous,rewardId])]);
+    setGlowRedeemNotice(`${label} is unlocked! Your Glow Points have been updated. ♡`);
+    setGlowRedeemBusy(false);
+  };
+
   const saveLoungeStyle = async (kind, value) => {
+    const requiredReward = kind === "banner" && value !== "satin" ? "velvet_bow_banner"
+      : kind === "frame" && value !== "bow" ? "golden_sparkle_frame"
+      : kind === "nameplate" && value !== "velvet" ? "pretty_theory_nameplate" : null;
+    if (requiredReward && !mimiOwnerAccess && !unlockedRewardIds.includes(requiredReward)) {
+      setLoungeStyleMessage("Unlock this profile extra in Mimi's Closet with Glow Points first. ♡");
+      setCommunityView("Glow Bank");
+      setGlowBankSection("Mimi’s Closet");
+      return;
+    }
     const next = {...loungeStyle,[kind]:value};
     setLoungeStyle(next);
     setLoungeStyleMessage("Saving your new look…");
@@ -1170,6 +1214,11 @@ export default function App() {
         <View style={{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:12}}>{["Posts","About","Favorites","Glow Bank"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v==="Posts"?"Feed":v)} style={{flexGrow:1,backgroundColor:(v==="Posts"&&communityView==="Feed")||(v===communityView)?"#76213F":"#F5E3E5",borderRadius:18,paddingVertical:9,paddingHorizontal:10,alignItems:"center",borderWidth:1,borderColor:"#D9A8B2"}}><Text style={{fontSize:11,color:(v==="Posts"&&communityView==="Feed")||(v===communityView)?C.white:C.wine,fontWeight:"700"}}>{v}</Text></Pressable>)}</View>
       </View>
       <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>Your beauty community. Share your looks, find inspiration, and meet your beauty people.</Text>
+      <View style={{backgroundColor:"#F8E6E8",borderRadius:18,borderWidth:1,borderColor:"#E6C5CA",padding:13,marginBottom:16}}>
+        <Text style={{fontFamily:"Georgia",fontSize:17,color:C.wine}}>How the Velvet Lounge works ♡</Text>
+        <Text style={{fontSize:11,color:C.muted,lineHeight:17,marginTop:6}}>Create your profile, choose your look, and share beauty posts with the community. Follow members whose posts you love. When two members follow each other, they can message privately. Be kind, keep personal details private, and use report or block if something feels wrong.</Text>
+        <Text style={{fontSize:11,color:C.wine,lineHeight:17,marginTop:7}}>Mimi shares tips and announcements to help everyone feel welcome. Browse the feed, visit profiles, and use Glow Bank to unlock profile extras.</Text>
+      </View>
       <View style={{flexDirection:"row",gap:10,marginBottom:18}}>{["Feed","My profile"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v)} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
       {!authUser && !mimiOwnerAccess ? <View style={cardStyle}><View style={{alignItems:"center",padding:22}}><Text style={web?w.topicTitle:s.resultTitle}>The Velvet Lounge is for members ♡</Text><Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to explore profiles and take part in the community.</Text><Pressable onPress={()=>setWebPage("Account")} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Sign in / join free →</Text></Pressable></View></View> : communityView==="Glow Bank"?<View style={{backgroundColor:"#FBE9E9",borderRadius:24,padding:14,borderWidth:1,borderColor:"#E7C1C8",marginBottom:18}}>
   <View style={{backgroundColor:"#F5D9DD",borderRadius:22,padding:14,borderWidth:1,borderColor:"#E8C3C9"}}>
@@ -1183,49 +1232,28 @@ export default function App() {
     </View>
   </View>
   <View style={{flexDirection:"row",backgroundColor:"#F3D7DC",borderRadius:20,marginTop:12,padding:3,borderWidth:1,borderColor:"#E6BDC5"}}>
-    {["Rewards","Gift Cards","Mimi’s Closet","More"].map(tab=><Pressable key={tab} onPress={()=>setGlowBankSection(tab)} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:10,paddingHorizontal:2,borderRadius:18,backgroundColor:glowBankSection===tab?C.wine:"transparent"}}><Text style={{fontFamily:"Georgia",fontSize:tab==="Mimi’s Closet"?9:10,color:glowBankSection===tab?C.cream:C.wine,fontWeight:"700",textAlign:"center"}}>{tab}</Text></Pressable>)}
+    {["Rewards","Mimi’s Closet","More"].map(tab=><Pressable key={tab} onPress={()=>setGlowBankSection(tab)} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:10,paddingHorizontal:2,borderRadius:18,backgroundColor:glowBankSection===tab?C.wine:"transparent"}}><Text style={{fontFamily:"Georgia",fontSize:tab==="Mimi’s Closet"?9:10,color:glowBankSection===tab?C.cream:C.wine,fontWeight:"700",textAlign:"center"}}>{tab}</Text></Pressable>)}
   </View>
   {glowBankSection==="Rewards"?<>
-    <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:10}}><Text style={{fontFamily:"Georgia",fontSize:21,color:C.wine}}>✧ Featured Rewards ✧</Text><Pressable onPress={()=>setGlowBankSection("Gift Cards")}><Text style={{fontSize:11,color:C.wine}}>See All ›</Text></Pressable></View>
-    <View style={{flexDirection:"row",gap:10}}>
-      {[{brand:"Ulta Beauty",value:"$25",points:2300,mark:"ULTA",color:"#641D32"},{brand:"Target",value:"$25",points:2300,mark:"target",color:"#B7193F"}].map(item=><Pressable key={item.brand} onPress={()=>{setGiftCardSelection(item);setGiftCardEmail(authUser?.email||"");setGiftCardNotice("");setGiftCardModalOpen(true);}} style={{flex:1,backgroundColor:"#F8E6E8",borderRadius:18,borderWidth:1,borderColor:"#E6C5CA",padding:10,alignItems:"center"}}>
-        <View style={{height:88,width:"100%",borderRadius:12,backgroundColor:item.color,alignItems:"center",justifyContent:"center"}}><Text style={{fontFamily:"Georgia",fontSize:21,color:"#FFFFFF",fontWeight:"700"}}>{item.mark}</Text><Text style={{fontSize:8,color:"#FFFFFF",letterSpacing:2}}>DIGITAL GIFT CARD</Text></View><Text style={{fontFamily:"Georgia",fontSize:13,color:C.wine,textAlign:"center",marginTop:9}}>{item.brand} e-Gift Card</Text><Text style={{fontSize:11,color:C.muted}}>{item.value} Value</Text><Text style={{fontSize:11,color:C.cream,backgroundColor:C.wine,borderRadius:20,paddingVertical:7,paddingHorizontal:10,marginTop:8,fontWeight:"700"}}>⭐ {item.points.toLocaleString()} GP</Text>
-      </Pressable>)}
+    <View style={{marginTop:20,backgroundColor:"#F8E6E8",borderRadius:18,padding:15,borderWidth:1,borderColor:"#E6C5CA"}}>
+      <Text style={{fontFamily:"Georgia",fontSize:21,color:C.wine}}>✧ Rewards made for your profile ✧</Text>
+      <Text style={{fontSize:11,color:C.muted,lineHeight:17,marginTop:6}}>Use your Glow Points to unlock banners, frames and nameplates. Rewards are not free — points are taken from your balance only when a redemption succeeds.</Text>
+      <Pressable onPress={()=>setGlowBankSection("Mimi’s Closet")} style={{backgroundColor:C.wine,borderRadius:22,padding:12,alignItems:"center",marginTop:12}}><Text style={{color:C.cream,fontWeight:"700",fontSize:12}}>Explore Mimi's Closet →</Text></Pressable>
     </View>
-    <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:10}}><Text style={{fontFamily:"Georgia",fontSize:21,color:C.wine}}>✧ Gift Cards ✧</Text><Pressable onPress={()=>setGlowBankSection("Gift Cards")}><Text style={{fontSize:11,color:C.wine}}>See All ›</Text></Pressable></View>
-    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
-      {[{brand:"Sally Beauty",value:"$10",points:1000,mark:"SALLY BEAUTY",color:"#E9AFC1"},{brand:"Target",value:"$25",points:2300,mark:"target",color:"#B7193F"},{brand:"Sephora",value:"$50",points:4200,mark:"SEPHORA",color:"#161616"},{brand:"Ulta Beauty",value:"$25",points:2300,mark:"ULTA",color:"#641D32"}].map(item=><Pressable key={item.brand} onPress={()=>{setGiftCardSelection(item);setGiftCardEmail(authUser?.email||"");setGiftCardNotice("");setGiftCardModalOpen(true);}} style={{width:"48%",backgroundColor:"#F8E6E8",borderRadius:16,borderWidth:1,borderColor:"#E6C5CA",padding:9,alignItems:"center"}}>
-        <View style={{height:66,width:"100%",borderRadius:9,backgroundColor:item.color,alignItems:"center",justifyContent:"center"}}><Text style={{fontFamily:"Georgia",fontSize:15,color:item.brand==="Sally Beauty"?"#8B2445":"#FFFFFF",fontWeight:"700",textAlign:"center"}}>{item.mark}</Text></View><Text style={{fontFamily:"Georgia",fontSize:12,color:C.wine,marginTop:7}}>{item.brand}</Text><Text style={{fontSize:10,color:C.muted}}>{item.value} e-Gift Card</Text><Text style={{fontSize:11,color:C.cream,backgroundColor:C.wine,borderRadius:18,paddingVertical:6,paddingHorizontal:10,marginTop:7,fontWeight:"700"}}>⭐ {item.points.toLocaleString()} GP</Text>
-      </Pressable>)}
-    </View>
-  </>:glowBankSection==="Gift Cards"?<>
-    <Text style={{fontFamily:"Georgia",fontSize:22,color:C.wine,marginTop:20,marginBottom:5}}>Digital Gift Cards ♡</Text><Text style={{fontSize:11,color:C.muted,marginBottom:12}}>Choose a digital card and send it to your email. No physical cards.</Text>
-    {[{brand:"Sally Beauty",value:"$10",points:1000,mark:"SALLY BEAUTY",color:"#E9AFC1"},{brand:"Target",value:"$25",points:2300,mark:"target",color:"#B7193F"},{brand:"Ulta Beauty",value:"$25",points:2300,mark:"ULTA BEAUTY",color:"#641D32"},{brand:"Sephora",value:"$50",points:4200,mark:"SEPHORA",color:"#161616"}].map(item=><Pressable key={item.brand} onPress={()=>{setGiftCardSelection(item);setGiftCardEmail(authUser?.email||"");setGiftCardNotice("");setGiftCardModalOpen(true);}} style={{flexDirection:"row",alignItems:"center",backgroundColor:"#F8E6E8",borderRadius:16,borderWidth:1,borderColor:"#E6C5CA",padding:11,marginBottom:9}}>
-      <View style={{width:90,height:56,borderRadius:8,backgroundColor:item.color,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:11,color:"#FFFFFF",fontWeight:"800",textAlign:"center"}}>{item.mark}</Text><Text style={{fontSize:7,color:"#FFFFFF",letterSpacing:1}}>E-GIFT</Text></View><View style={{flex:1,marginLeft:12}}><Text style={{fontFamily:"Georgia",fontSize:14,color:C.wine}}>{item.brand}</Text><Text style={{fontSize:11,color:C.muted}}>{item.value} digital gift card</Text><Text style={{fontSize:11,color:C.wine,fontWeight:"700",marginTop:4}}>{item.points.toLocaleString()} Glow Points</Text></View><Text style={{fontSize:23,color:C.wine}}>›</Text>
-    </Pressable>)}
-    <View style={{backgroundColor:"#FFF7F3",borderRadius:14,borderWidth:1,borderColor:"#E6D2CE",padding:12,marginTop:4}}><Text style={{fontSize:11,color:C.wine,lineHeight:17}}>Digital delivery only. Points are not deducted until the gift-card provider is connected and the reward can be fulfilled.</Text></View>
-  </>:glowBankSection==="Mimi’s Closet"?<>
+    <Text style={{fontSize:10,color:C.muted,textAlign:"center",marginTop:12}}>Your Glow Points balance is shared with Skin Rituals. ♡</Text>
+  </>  </>:glowBankSection==="Mimi’s Closet"?<>
     <Text style={{fontFamily:"Georgia",fontSize:22,color:C.wine,marginTop:20}}>Mimi’s Closet ♡</Text><Text style={{fontSize:11,color:C.muted,marginTop:5,marginBottom:12}}>Little profile extras to make your space feel like you.</Text>
-    {[["🎀","Velvet Bow Banner","Unlock for 500 Glow Points"],["✧","Golden Sparkle Frame","Unlock for 800 Glow Points"],["♛","Pretty Theory Nameplate","Unlock for 1,000 Glow Points"]].map(([icon,label,desc])=><View key={label} style={{flexDirection:"row",alignItems:"center",padding:12,backgroundColor:"#F8E6E8",borderRadius:14,marginBottom:8}}><Text style={{fontSize:25,marginRight:12}}>{icon}</Text><View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:13,color:C.wine}}>{label}</Text><Text style={{fontSize:10,color:C.muted}}>{desc}</Text></View><Text style={{fontSize:10,color:C.wine}}>♡</Text></View>)}
+    {[{id:"velvet_bow_banner",icon:"🎀",label:"Velvet Bow Banner",points:500},{id:"golden_sparkle_frame",icon:"✧",label:"Golden Sparkle Frame",points:800},{id:"pretty_theory_nameplate",icon:"♛",label:"Pretty Theory Nameplate",points:1000}].map(item=><View key={item.id} style={{flexDirection:"row",alignItems:"center",padding:12,backgroundColor:"#F8E6E8",borderRadius:14,marginBottom:8,borderWidth:1,borderColor:"#E6C5CA"}}><Text style={{fontSize:25,marginRight:12}}>{item.icon}</Text><View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:13,color:C.wine}}>{item.label}</Text><Text style={{fontSize:10,color:C.muted}}>{unlockedRewardIds.includes(item.id)?"Already unlocked ♡":`Unlock for ${item.points.toLocaleString()} Glow Points`}</Text></View><Pressable disabled={unlockedRewardIds.includes(item.id)||glowRedeemBusy} onPress={()=>redeemGlowReward(item.id,item.label)} style={{backgroundColor:unlockedRewardIds.includes(item.id)?"#D9C7C8":C.wine,borderRadius:18,paddingVertical:8,paddingHorizontal:11}}><Text style={{fontSize:10,color:C.cream,fontWeight:"700"}}>{unlockedRewardIds.includes(item.id)?"Unlocked":glowRedeemBusy?"Please wait":"Redeem"}</Text></Pressable></View>)}
+    {glowRedeemNotice?<Text style={{fontSize:11,color:C.wine,marginTop:8}}>{glowRedeemNotice}</Text>:null}
     <Pressable onPress={()=>setCommunityView("My profile")} style={{backgroundColor:C.wine,borderRadius:22,padding:12,alignItems:"center",marginTop:8}}><Text style={{color:C.cream,fontWeight:"700",fontSize:12}}>Customize my profile →</Text></Pressable>
   </>:<>
     <Text style={{fontFamily:"Georgia",fontSize:22,color:C.wine,marginTop:20}}>Your Rewards ♡</Text><Text style={{fontSize:11,color:C.muted,marginTop:5,marginBottom:12}}>Your redeemed rewards and delivery updates will appear here.</Text>
-    {glowRewardHistory.length?glowRewardHistory.map((item,index)=><View key={index} style={{backgroundColor:"#F8E6E8",borderRadius:13,padding:12,marginBottom:8}}><Text style={{fontFamily:"Georgia",fontSize:14,color:C.wine}}>{item.brand} · {item.value}</Text><Text style={{fontSize:10,color:C.muted}}>E-gift card · {item.status}</Text></View>):<View style={{backgroundColor:"#F8E6E8",borderRadius:16,padding:18,alignItems:"center"}}><Text style={{fontSize:32}}>🎁</Text><Text style={{fontFamily:"Georgia",fontSize:15,color:C.wine,marginTop:5}}>Your rewards will appear here ♡</Text><Text style={{fontSize:10,color:C.muted,textAlign:"center",marginTop:4}}>No rewards redeemed yet.</Text></View>}
-    <Pressable onPress={()=>setGlowBankSection("Gift Cards")} style={{backgroundColor:C.wine,borderRadius:22,padding:12,alignItems:"center",marginTop:12}}><Text style={{color:C.cream,fontSize:12,fontWeight:"700"}}>Browse e-Gift Cards →</Text></Pressable>
+    {glowRewardHistory.length?glowRewardHistory.map((item,index)=><View key={index} style={{backgroundColor:"#F8E6E8",borderRadius:13,padding:12,marginBottom:8}}><Text style={{fontFamily:"Georgia",fontSize:14,color:C.wine}}>{item.brand} · {item.value}</Text><Text style={{fontSize:10,color:C.muted}}>Profile reward · Unlocked</Text></View>):<View style={{backgroundColor:"#F8E6E8",borderRadius:16,padding:18,alignItems:"center"}}><Text style={{fontSize:32}}>🎁</Text><Text style={{fontFamily:"Georgia",fontSize:15,color:C.wine,marginTop:5}}>Your rewards will appear here ♡</Text><Text style={{fontSize:10,color:C.muted,textAlign:"center",marginTop:4}}>No rewards redeemed yet.</Text></View>}
+    
   </>}
   <View style={{backgroundColor:"#F4DDE1",borderRadius:18,padding:13,marginTop:18,flexDirection:"row",alignItems:"center",borderWidth:1,borderColor:"#E5BFC6"}}><Text style={{fontSize:34,marginRight:12}}>🎁</Text><View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:16,color:C.wine}}>Your Rewards ♡</Text><Text style={{fontSize:10,color:C.muted}}>Your redeemed rewards and delivery updates appear here.</Text></View><Pressable onPress={()=>setGlowBankSection("More")}><Text style={{fontSize:11,color:C.wine}}>History ›</Text></Pressable></View>
-  <Text style={{fontSize:9,color:C.muted,textAlign:"center",marginTop:12}}>Digital gift cards only · Delivery setup is required before redemptions can go live.</Text>
-  <Modal visible={giftCardModalOpen} transparent animationType="fade" onRequestClose={()=>setGiftCardModalOpen(false)}>
-    <View style={{flex:1,backgroundColor:"rgba(48,18,29,.58)",justifyContent:"center",padding:20}}><View style={{backgroundColor:"#FFF7F3",borderRadius:24,padding:20,borderWidth:2,borderColor:C.gold}}>
-      <Text style={{fontFamily:"Georgia",fontSize:23,color:C.wine,textAlign:"center"}}>Your e-Gift Card ♡</Text>
-      {giftCardSelection?<><Text style={{fontFamily:"Georgia",fontSize:16,color:C.wine,textAlign:"center",marginTop:10}}>{giftCardSelection.brand} · {giftCardSelection.value}</Text><Text style={{fontSize:12,color:C.muted,textAlign:"center",marginTop:4}}>{giftCardSelection.points.toLocaleString()} Glow Points</Text></>:null}
-      <Text style={{fontSize:11,color:C.wine,marginTop:18,marginBottom:7,fontWeight:"700"}}>EMAIL FOR DIGITAL DELIVERY</Text><TextInput value={giftCardEmail} onChangeText={setGiftCardEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} placeholder="you@example.com" placeholderTextColor={C.muted} style={{backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#D9B8B8",borderRadius:12,padding:12,color:C.ink}}/>
-      <View style={{backgroundColor:"#F6E3E6",borderRadius:12,padding:11,marginTop:12}}><Text style={{fontSize:10,color:C.wine,lineHeight:16}}>Preview only: the gift-card provider is not connected yet. No points will be deducted and no card will be sent until real delivery is activated.</Text></View>
-      {giftCardNotice?<Text style={{fontSize:11,color:C.wine,marginTop:10}}>{giftCardNotice}</Text>:null}
-      <Pressable onPress={()=>{if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(giftCardEmail.trim())){setGiftCardNotice("Please enter a valid email address.");return;}setGiftCardNotice("Your delivery email is ready. E-gift card ordering will activate after the rewards provider is connected.");}} style={{backgroundColor:C.wine,borderRadius:22,padding:13,alignItems:"center",marginTop:14}}><Text style={{color:C.cream,fontWeight:"700",fontSize:12}}>Continue</Text></Pressable>
-      <Pressable onPress={()=>setGiftCardModalOpen(false)} style={{padding:12,alignItems:"center"}}><Text style={{color:C.wine,fontSize:12}}>Cancel</Text></Pressable>
-    </View></View>
-  </Modal>
+  <Text style={{fontSize:9,color:C.muted,textAlign:"center",marginTop:12}}>Profile rewards use Glow Points. Redeem to unlock your extras.</Text>
+
   <Pressable onPress={()=>{if(web)setWebPage("Mimi's Studio");else setTab("Mimi");}} style={[web?w.primaryButton:s.darkButton,{marginTop:18}]}><Text style={web?w.primaryButtonText:s.darkButtonText}>Earn more Glow Points →</Text></Pressable><Pressable onPress={()=>setCommunityView("Feed")} style={{marginTop:14,alignSelf:"center"}}><Text style={web?w.textLink:s.smallLink}>← Back to the Lounge</Text></Pressable>
 </View> : communityView==="My profile"?<View style={cardStyle}>
         {mimiOwnerAccess ? <View style={{alignItems:"center",padding:22}}><View style={{width:96,height:96,borderRadius:50,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:12}}><MimiMascot size={74}/></View><Text style={web?w.topicTitle:s.resultTitle}>Mimi</Text><Text style={[textStyle,{marginTop:4}]}>@prettytheory · OFFICIAL</Text><View style={{backgroundColor:C.pale,borderRadius:12,padding:13,marginTop:12}}><Text style={[textStyle,{textAlign:"center"}]}>The official Pretty Theory beauty bestie. This is your private owner preview; member accounts and public profile access stay separate.</Text></View>
