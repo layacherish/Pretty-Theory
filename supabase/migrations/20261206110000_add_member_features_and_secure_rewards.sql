@@ -484,10 +484,10 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $mimi_lookup$
   select profile_id from private.mimi_official_accounts
   where singleton_id = 1 and auth.uid() is not null;
-$$;
+$mimi_lookup$;
 revoke all on function public.get_mimi_profile_id() from public, anon;
 grant execute on function public.get_mimi_profile_id() to authenticated;
 
