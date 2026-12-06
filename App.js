@@ -493,7 +493,7 @@ export default function App() {
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
     {eyebrow:"LASHES & BROWS",title:"The little details matter",copy:"Explore gentle care basics, brow shaping concepts, and lash-friendly beauty habits."}
   ];
-  const WebSite = () => <View style={w.site}>
+  const WebSite = <View style={w.site}>
     <View style={w.topNotice}><Text style={w.topNoticeText}>A MORE THOUGHTFUL WAY TO DO BEAUTY ✦</Text></View>
     <View style={[w.header,isNarrowScreen&&w.headerMobile]}>
       {isNarrowScreen ? <>
@@ -531,7 +531,7 @@ export default function App() {
         </View>}
         <View style={w.notePanel}><Text style={w.noteTitle}>Explore before you join</Text><Text style={w.noteCopy}>Browse the beauty guides, Pretty Scan, Mimi's lessons, makeup tools, and more without creating an account.</Text><Pressable onPress={()=>setWebPage("Explore")} style={{marginTop:12}}><Text style={w.textLink}>Explore all features →</Text></Pressable></View>
       </View>}
-      {webPage==="Community" && <Community web/>}
+      {webPage==="Community" && Community({web:true})}
       {webPage==="Home" && <>
         <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingTop:24}]}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
@@ -702,7 +702,7 @@ export default function App() {
     <View pointerEvents="none" style={w.mimiGlobal}><MimiMascot size={58}/></View>
   </View>;
 
-  if (Platform.OS === "web") return <WebSite />;
+  if (Platform.OS === "web") return WebSite;
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
     <Header/>
