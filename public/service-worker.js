@@ -6,4 +6,8 @@ self.addEventListener("activate", event => event.waitUntil(self.clients.claim())
 self.addEventListener("message", event => {
   if (event.data === "PRETTY_THEORY_SKIP_WAITING") self.skipWaiting();
 });
-/* No fetch cache: all requests reach the latest deployed site. */
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
+  // Network-only: the app always checks the live website and never caches member data.
+  event.respondWith(fetch(event.request));
+});
