@@ -184,12 +184,17 @@ async function handleStripeCheckout(req, res) {
       if (Array.isArray(priorVipRows) && priorVipRows.length) {
         return sendJson(res, 409, { error: "PRETTYVIP is for first-time VIP subscribers only." });
       }
-      const promoUrl = "https://api.stripe.com/v1/promotion_codes?active=true&code=PRETTYVIP&limit=100&expand[]=data.coupon";
+      const promoUrl = "https://api.stripe.com/v1/promotion_codes?active=true&code=PRETTYVIP&limit=100&expand[]=data.promotion.coupon";
       const promoResponse = await fetch(promoUrl, { headers: { Authorization: "Bearer " + stripeKey } });
       const promoData = await promoResponse.json();
       if (!promoResponse.ok) return sendJson(res, 502, { error: "We couldn't verify PRETTYVIP with Stripe. Please try again." });
       const promotion = (promoData.data || []).find(item => String(item.code || "").toUpperCase() === "PRETTYVIP" && item.active);
-      const coupon = promotion && promotion.coupon;
+      let coupon = promotion?.promotion?.type === "coupon" ? promotion.promotion.coupon : promotion?.coupon;
+      if (typeof coupon === "string") {
+        const couponResponse = await fetch("https://api.stripe.com/v1/coupons/" + encodeURIComponent(coupon), { headers: { Authorization: "Bearer " + stripeKey } });
+        if (!couponResponse.ok) return sendJson(res, 502, { error: "We couldn't verify the PRETTYVIP discount. Please try again." });
+        coupon = await couponResponse.json();
+      }
       if (!promotion || !coupon || typeof coupon !== "object" || Number(coupon.percent_off) !== 50 || coupon.duration !== "forever") {
         return sendJson(res, 400, { error: "PRETTYVIP isn't configured with the correct VIP offer yet." });
       }
