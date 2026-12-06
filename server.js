@@ -1,6 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const DIST = path.resolve(process.cwd(), "dist");
@@ -201,11 +202,11 @@ function verifyStripeSignature(rawBody, signatureHeader, secret) {
   const timestamp = parts.find(([key]) => key === "t")?.[1];
   const signatures = parts.filter(([key]) => key === "v1").map(([, value]) => value);
   if (!timestamp || !/^\\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
-  const expected = require("node:crypto").createHmac("sha256", secret).update(timestamp + "." + rawBody.toString("utf8")).digest("hex");
+  const expected = crypto.createHmac("sha256", secret).update(timestamp + "." + rawBody.toString("utf8")).digest("hex");
   return signatures.some(value => {
     try {
       const a = Buffer.from(value, "hex"), b = Buffer.from(expected, "hex");
-      return a.length === b.length && require("node:crypto").timingSafeEqual(a, b);
+      return a.length === b.length && crypto.timingSafeEqual(a, b);
     } catch { return false; }
   });
 }
