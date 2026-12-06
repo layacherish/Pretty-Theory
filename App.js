@@ -79,6 +79,12 @@ export default function App() {
   const [ageGateStatus, setAgeGateStatus] = useState(() => {
     if (typeof window === "undefined") return "checking";
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reset-age-check") === "1") {
+        window.localStorage.removeItem("pretty-theory-age-gate-v2");
+        window.localStorage.removeItem("pretty-theory-welcome-seen-v2");
+        return "pending";
+      }
       const saved = window.localStorage.getItem("pretty-theory-age-gate-v2");
       return saved === "allowed" || saved === "blocked" ? saved : "pending";
     } catch (_) { return "pending"; }
