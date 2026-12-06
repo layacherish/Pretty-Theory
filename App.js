@@ -179,6 +179,25 @@ export default function App() {
   const [communityProfileLoading, setCommunityProfileLoading] = useState(false);
   const [communityProfileSaving, setCommunityProfileSaving] = useState(false);
   const [communityProfileMessage, setCommunityProfileMessage] = useState("");
+  const [loungeStyle, setLoungeStyle] = useState({banner:"satin",frame:"bow",nameplate:"velvet"});
+  const [loungeStyleMessage, setLoungeStyleMessage] = useState("");
+
+  useEffect(() => {
+    const savedStyle = authUser?.user_metadata?.velvet_lounge_style;
+    if (savedStyle && typeof savedStyle === "object") {
+      setLoungeStyle({banner:savedStyle.banner || "satin",frame:savedStyle.frame || "bow",nameplate:savedStyle.nameplate || "velvet"});
+    } else setLoungeStyle({banner:"satin",frame:"bow",nameplate:"velvet"});
+  }, [authUser?.id]);
+
+  const saveLoungeStyle = async (kind, value) => {
+    const next = {...loungeStyle,[kind]:value};
+    setLoungeStyle(next);
+    setLoungeStyleMessage("Saving your new look…");
+    if (!authUser || !supabase) { setLoungeStyleMessage("Sign in to save your Velvet Lounge style to your account."); return; }
+    const {data,error} = await supabase.auth.updateUser({data:{...(authUser.user_metadata || {}),velvet_lounge_style:next}});
+    if (error) setLoungeStyleMessage("Your preview changed, but we couldn't sync it. Please try again.");
+    else { setAuthUser(data.user); setLoungeStyleMessage("Your new Velvet Lounge look is saved, beauty! ♡"); }
+  };
 
   useEffect(() => {
     if (Platform.OS !== "web" || !isMimiOwnerRoute) return;
@@ -1124,7 +1143,21 @@ export default function App() {
     const mainCategories=["Makeup look","Tutorial","Skincare"], extraCategories=["Product review","Lashes & brows","Nails"];
     const initials=(communityDisplayName.trim().split(/\s+/).map(x=>x[0]).join("").slice(0,2)||"B").toUpperCase();
     const cardStyle=web?w.topicCard:s.guideCard, textStyle=web?w.topicCopy:s.actionDetail;
+    const bannerBg = loungeStyle.banner==="satin" ? "#681A36" : loungeStyle.banner==="wave" ? "#E9C7CF" : "#F4DDE0";
+    const bannerFg = loungeStyle.banner==="satin" ? "#FFF4F1" : "#641D32";
+    const frameBorder = loungeStyle.frame==="none" ? "transparent" : loungeStyle.frame==="pearl" ? "#E9D8D0" : "#C6A16B";
+    const nameplateLabel = ({velvet:"The Velvet Lounge ✨",bow:"🎀",crown:"♛",heart:"♡",none:""})[loungeStyle.nameplate];
     return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined}>
+      <View style={{backgroundColor:"#F8E5E7",borderRadius:24,borderWidth:1,borderColor:"#E5BFC6",padding:14,marginBottom:18}}>
+        <View style={{backgroundColor:bannerBg,borderRadius:18,paddingVertical:18,paddingHorizontal:12,alignItems:"center",borderWidth:1,borderColor:C.gold}}><Text style={{fontFamily:"Georgia",fontStyle:"italic",fontSize:26,color:bannerFg,textAlign:"center"}}>{loungeStyle.banner==="satin"?"🎀  Velvet Lounge ♡":loungeStyle.banner==="wave"?"✧  Pretty in Pink  ✧":"❀  Bloom & Glow  ❀"}</Text></View>
+        <View style={{flexDirection:"row",alignItems:"center",gap:12,marginTop:14}}>
+          <View style={{width:78,height:78,borderRadius:42,backgroundColor:"#F4D9DE",borderWidth:3,borderColor:frameBorder,alignItems:"center",justifyContent:"center",overflow:"hidden"}}>{mimiOwnerAccess?<MimiMascot size={68}/>:communityAvatarUrl?<Image source={{uri:communityAvatarUrl}} style={{width:72,height:72,borderRadius:38}} resizeMode="cover"/>:<Text style={{fontSize:24,color:C.wine,fontWeight:"700"}}>{initials}</Text>}</View>
+          <View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:22,color:C.wine}}>{mimiOwnerAccess?"Mimi ♡":communityDisplayName}</Text><Text style={{fontSize:11,color:C.burgundy,marginTop:2}}>@{mimiOwnerAccess?"mimisglowclub":communityHandle}</Text>{mimiOwnerAccess?<Text style={{fontSize:9,color:C.wine,marginTop:5}}>♛ Official Pretty Theory</Text>:null}<Text style={{fontSize:11,color:C.muted,marginTop:5}}>{mimiOwnerAccess?"Your beauty bestie 💋":communityBio}</Text>{nameplateLabel?<View style={{alignSelf:"flex-start",backgroundColor:C.wine,borderRadius:16,paddingVertical:4,paddingHorizontal:9,marginTop:6}}><Text style={{fontSize:9,color:C.cream}}>{nameplateLabel}</Text></View>:null}</View>
+          <Pressable onPress={()=>setCommunityView("My profile")} style={{backgroundColor:C.wine,borderRadius:22,paddingVertical:9,paddingHorizontal:12}}><Text style={{color:C.white,fontSize:10,fontWeight:"700"}}>Edit</Text></Pressable>
+        </View>
+        <View style={{flexDirection:"row",justifyContent:"space-around",backgroundColor:"#F1D5DA",borderRadius:15,paddingVertical:12,marginTop:14}}>{[["♡","Likes"],["☏","Comments"],["♧","Followers"],["＋","Following"]].map(([v,l])=><View key={l} style={{alignItems:"center",flex:1}}><Text style={{fontSize:18,color:C.wine}}>{v}</Text><Text style={{fontSize:10,color:C.wine,marginTop:3}}>{l}</Text></View>)}</View>
+        <View style={{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:12}}>{["Posts","About","Favorites","Glow Bank"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v==="Posts"?"Feed":v)} style={{flexGrow:1,backgroundColor:(v==="Posts"&&communityView==="Feed")||(v===communityView)?"#76213F":"#F5E3E5",borderRadius:18,paddingVertical:9,paddingHorizontal:10,alignItems:"center",borderWidth:1,borderColor:"#D9A8B2"}}><Text style={{fontSize:11,color:(v==="Posts"&&communityView==="Feed")||(v===communityView)?C.white:C.wine,fontWeight:"700"}}>{v}</Text></Pressable>)}</View>
+      </View>
       <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>Your beauty community. Share your looks, find inspiration, and meet your beauty people.</Text>
       <View style={{flexDirection:"row",gap:10,marginBottom:18}}>{["Feed","My profile"].map(v=><Pressable key={v} onPress={()=>setCommunityView(v)} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
       {!authUser && !mimiOwnerAccess ? <View style={cardStyle}><View style={{alignItems:"center",padding:22}}><Text style={web?w.topicTitle:s.resultTitle}>The Velvet Lounge is for members ♡</Text><Text style={[textStyle,{textAlign:"center",marginVertical:12}]}>Create a free Pretty Theory account or sign in to explore profiles and take part in the community.</Text><Pressable onPress={()=>setWebPage("Account")} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Sign in / join free →</Text></Pressable></View></View> : communityView==="My profile"?<View style={cardStyle}>
@@ -1150,7 +1183,18 @@ export default function App() {
           <Text style={web?w.guideCopy:s.infoText}>BIO · UP TO 160 CHARACTERS</Text>
           <TextInput value={communityBio} onChangeText={setCommunityBio} maxLength={160} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={[web?w.search:s.search,{minHeight:88,textAlignVertical:"top"}]}/>
           <Text style={web?w.guideCopy:s.infoText}>{communityBio.length}/160 · Your bio and profile picture can be updated anytime.</Text>
-          <Pressable onPress={saveCommunityProfile} disabled={communityProfileSaving} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityProfileSaving?"Saving…":"Save profile changes →"}</Text></Pressable>
+          <Pressable onPress={saveCommunityProfile} disabled={communityProfileSaving} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityProfileSaving?"Saving…":"Save profile changes →"}</Text></Pressable>          <View style={{backgroundColor:"#FFF8F3",borderWidth:1,borderColor:"#D8B98D",borderRadius:20,padding:14,marginTop:20,marginBottom:16}}>
+            <View style={{alignSelf:"center",backgroundColor:C.wine,borderRadius:24,paddingVertical:9,paddingHorizontal:24,marginTop:-28,borderWidth:2,borderColor:C.gold}}><Text style={{fontFamily:"Georgia",fontSize:19,color:C.cream,fontWeight:"700"}}>Profile Style</Text></View>
+            <Text style={{fontSize:11,color:C.muted,textAlign:"center",fontStyle:"italic",marginVertical:12}}>Give your profile a signature look inside Pretty Theory! ✨</Text>
+            <Text style={{fontFamily:"Georgia",fontSize:17,color:C.wine,marginBottom:9}}>🎀 Banners</Text>
+            <View style={{flexDirection:"row",gap:7,marginBottom:16}}>{[["satin","🎀","Satin bow","#681A36"],["wave","✧","Blush sparkle","#E9C7CF"],["floral","❀","Pink floral","#F4DDE0"]].map(([id,mark,label,bg])=><Pressable key={id} onPress={()=>saveLoungeStyle("banner",id)} style={{flex:1,height:66,borderRadius:12,backgroundColor:bg,borderWidth:loungeStyle.banner===id?3:1,borderColor:loungeStyle.banner===id?C.wine:"#D8B98D",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:23,color:id==="satin"?C.cream:C.wine}}>{mark}</Text><Text style={{fontSize:8,color:id==="satin"?C.cream:C.wine,marginTop:3}}>{label}</Text>{loungeStyle.banner===id?<Text style={{position:"absolute",right:5,top:2,color:id==="satin"?C.cream:C.wine,fontWeight:"800"}}>✓</Text>:null}</Pressable>)}</View>
+            <View style={{height:1,backgroundColor:"#E9D9C9",marginBottom:14}}/><Text style={{fontFamily:"Georgia",fontSize:17,color:C.wine,marginBottom:9}}>♡ Profile Frames</Text>
+            <View style={{flexDirection:"row",justifyContent:"space-between",gap:5,marginBottom:16}}>{[["none","⊘"],["gold","✧"],["bow","🎀"],["pearl","◌"],["leaf","❧"],["scallop","❀"]].map(([id,mark])=><Pressable key={id} onPress={()=>saveLoungeStyle("frame",id)} style={{width:44,height:48,borderRadius:25,borderWidth:loungeStyle.frame===id?3:1,borderColor:loungeStyle.frame===id?C.wine:C.gold,backgroundColor:"#F9E8E6",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:21,color:C.wine}}>{mark}</Text>{loungeStyle.frame===id?<Text style={{position:"absolute",right:-3,top:-5,color:C.wine,fontWeight:"900"}}>✓</Text>:null}</Pressable>)}</View>
+            <View style={{height:1,backgroundColor:"#E9D9C9",marginBottom:14}}/><Text style={{fontFamily:"Georgia",fontSize:17,color:C.wine,marginBottom:9}}>♛ Badges / Nameplates</Text>
+            <View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:12}}>{[["none","None"],["velvet","The Velvet Lounge ✨"],["bow","🎀"],["crown","♛"],["heart","♡"]].map(([id,label])=><Pressable key={id} onPress={()=>saveLoungeStyle("nameplate",id)} style={{borderRadius:22,paddingVertical:8,paddingHorizontal:12,backgroundColor:loungeStyle.nameplate===id?C.wine:"#F8E7E7",borderWidth:1,borderColor:loungeStyle.nameplate===id?C.gold:"#D9B8B8"}}><Text style={{fontSize:10,color:loungeStyle.nameplate===id?C.cream:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}</View>
+            <View style={{backgroundColor:"#F4E2E5",borderRadius:14,padding:12,marginTop:5}}><Text style={{fontFamily:"Georgia",fontSize:15,color:C.wine}}>✦ Glow Bank connection</Text><Text style={{fontSize:11,color:C.muted,marginTop:4}}>Your current balance: {ritualPoints} Glow Points. Earn points through Skin Rituals and use your Glow Bank for available rewards. Profile looks are free to customize.</Text><Pressable onPress={()=>setCommunityView("Glow Bank")} style={{marginTop:9,alignSelf:"flex-start",backgroundColor:C.wine,borderRadius:18,paddingVertical:8,paddingHorizontal:13}}><Text style={{fontSize:10,color:C.cream,fontWeight:"700"}}>View my Glow Bank →</Text></Pressable></View>
+            {loungeStyleMessage?<Text style={{fontSize:10,color:C.wine,marginTop:10}}>{loungeStyleMessage}</Text>:null}
+          </View>
           {communityProfileMessage?<Text style={[textStyle,{marginTop:10}]}>{communityProfileMessage}</Text>:null}
         </>}
         <Text style={web?w.guideHeading:s.eyebrow}>YOUR PUBLIC POSTS</Text>{communityPosts.filter(p=>p.identity!=="Anonymous").length===0?<Text style={textStyle}>Your public posts will appear here.</Text>:communityPosts.filter(p=>p.identity!=="Anonymous").map(p=><Text key={p.id} style={textStyle}>{p.caption||p.category}</Text>)}
@@ -1595,7 +1639,7 @@ export default function App() {
   return <SafeAreaView style={s.safe}>
     <StatusBar barStyle="light-content" backgroundColor={C.deep}/>
     <Header/>
-    <View style={{flex:1}}><Current/></View>
+    <View style={{flex:1}}>{Current()}</View>
     <View style={s.tabbar}>{nav.map(([name,icon])=><Pressable key={name} onPress={()=>go(name)} style={s.tab}><Text style={[s.tabIcon,tab===name&&s.tabSelected]}>{icon}</Text><Text style={[s.tabText,tab===name&&s.tabTextSelected]}>{name==="Community"?"Velvet Lounge":name}</Text></Pressable>)}</View>
     <View pointerEvents="none" style={w.mimiNativeGlobal}><MimiMascot size={48}/></View>
   </SafeAreaView>;
