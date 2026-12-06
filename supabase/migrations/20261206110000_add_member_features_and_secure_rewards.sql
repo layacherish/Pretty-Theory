@@ -466,3 +466,64 @@ drop trigger if exists mimi_inbox_guard_update on public.mimi_inbox_messages;
 create trigger mimi_inbox_guard_update before update on public.mimi_inbox_messages
   for each row execute function private.guard_mimi_inbox_update();
 revoke all on function private.guard_mimi_inbox_update() from public, anon, authenticated;
+
+
+-- The official Mimi profile is a one-way announcement account, never a member-to-member DM target.
+create or replace function private.is_mimi_profile(p_profile_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from private.mimi_official_accounts
+    where singleton_id = 1 and profile_id = p_profile_id
+  );
+$$;
+revoke all on function private.is_mimi_profile(uuid) from public, anon;
+grant execute on function private.is_mimi_profile(uuid) to authenticated;
+
+create or replace function public.get_mimi_profile_id()
+returns uuid
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select profile_id from private.mimi_official_accounts where singleton_id = 1;
+$$;
+revoke all on function public.get_mimi_profile_id() from public, anon;
+grant execute on function public.get_mimi_profile_id() to authenticated;
+
+drop policy if exists "mutual followers can read their messages" on public.direct_messages;
+create policy "mutual followers can read their messages" on public.direct_messages
+  for select to authenticated using (
+    (sender_id = (select auth.uid()) or recipient_id = (select auth.uid()))
+    and exists (select 1 from public.follows f where f.follower_id = sender_id and f.following_id = recipient_id)
+    and exists (select 1 from public.follows f where f.follower_id = recipient_id and f.following_id = sender_id)
+    and not exists (
+      select 1 from public.blocks b
+      where (b.blocker_id = sender_id and b.blocked_id = recipient_id)
+         or (b.blocker_id = recipient_id and b.blocked_id = sender_id)
+    )
+    and not private.is_mimi_profile(sender_id)
+    and not private.is_mimi_profile(recipient_id)
+    and not ((sender_id = (select auth.uid()) and deleted_by_sender)
+          or (recipient_id = (select auth.uid()) and deleted_by_recipient))
+  );
+
+drop policy if exists "only mutual followers can send messages" on public.direct_messages;
+create policy "only mutual followers can send messages" on public.direct_messages
+  for insert to authenticated with check (
+    sender_id = (select auth.uid())
+    and exists (select 1 from public.follows f where f.follower_id = sender_id and f.following_id = recipient_id)
+    and exists (select 1 from public.follows f where f.follower_id = recipient_id and f.following_id = sender_id)
+    and not exists (
+      select 1 from public.blocks b
+      where (b.blocker_id = sender_id and b.blocked_id = recipient_id)
+         or (b.blocker_id = recipient_id and b.blocked_id = sender_id)
+    )
+    and not private.is_mimi_profile(sender_id)
+    and not private.is_mimi_profile(recipient_id)
+  );
