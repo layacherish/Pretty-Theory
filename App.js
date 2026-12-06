@@ -235,7 +235,7 @@ export default function App() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "We couldn't check that code. Please try again.");
       setVipInviteAccepted(true);
-      setVipInviteMessage("Your private VIP invitation is confirmed! Your offer is saved for when VIP subscriptions open.");
+      setVipInviteMessage("Your private VIP invitation is confirmed for this visit. We’ll apply the offer when VIP subscriptions officially open.");
     } catch(error) {
       setVipInviteMessage(error?.message || "That code couldn't be verified. Check it and try again.");
     } finally {
@@ -1206,7 +1206,7 @@ export default function App() {
         <View style={[w.notePanel,{marginTop:18}]}>
           <Text style={w.noteTitle}>A private invitation from Mimi</Text>
           <Text style={w.noteCopy}>VIP invitations are shared directly by Pretty Theory. If you received a code from us, enter it below to verify your special offer.</Text>
-          <TextInput value={vipInviteCode} onChangeText={v=>{setVipInviteCode(v.toUpperCase());setVipInviteAccepted(false);setVipInviteMessage("");}} placeholder="Enter your private VIP code" autoCapitalize="characters" autoCorrect={false} style={w.input}/>
+          <TextInput value={vipInviteCode} onChangeText={v=>{setVipInviteCode(v.toUpperCase());setVipInviteAccepted(false);setVipInviteMessage("");}} placeholder="Enter your private VIP code" autoCapitalize="characters" autoCorrect={false} style={{borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.white,paddingHorizontal:14,paddingVertical:13,marginTop:12,marginBottom:12,color:C.ink,fontSize:14}}/>
           <Pressable style={w.mimiNext} disabled={vipInviteBusy} onPress={validateVipInvitation}>
             <Text style={w.mimiNextText}>{vipInviteBusy?"Checking invitation…":"Verify my invitation →"}</Text>
           </Pressable>
