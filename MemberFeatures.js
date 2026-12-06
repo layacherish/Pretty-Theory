@@ -112,7 +112,8 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
         ]);
         if(e1||e2) throw e1||e2;
         const followerSet=new Set((followers||[]).map(x=>x.follower_id));
-        const mutual=(following||[]).map(x=>x.following_id).filter(id=>followerSet.has(id)&&id!==user.id);
+        const {data:mimiProfileId}=await supabase.rpc("get_mimi_profile_id");
+        const mutual=(following||[]).map(x=>x.following_id).filter(id=>followerSet.has(id)&&id!==user.id&&id!==mimiProfileId);
         if(mutual.length){
           const {data,error}=await supabase.from("profiles").select("id,username,display_name,bio,avatar_path").in("id",mutual).order("display_name");
           if(error) throw error; setMembers(data||[]);
@@ -181,6 +182,8 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
 
   const removeItem = async (table,id) => {
     if(!requireUser()) return;
+    const item=items.find(x=>x.id===id);
+    if(table==="beauty_journal_entries"&&item?.photo_path) await supabase.storage.from("private-beauty-journal").remove([item.photo_path]);
     const {error}=await supabase.from(table).delete().eq("id",id);
     if(error) setNotice(error.message); else {setItems(old=>old.filter(x=>x.id!==id));setNotice("Removed.");}
   };
@@ -209,7 +212,8 @@ export default function MemberFeatures({ page, supabase, user, onNavigate, point
         supabase.from("follows").select("follower_id").eq("following_id",user.id)
       ]);
       const fset=new Set((followers||[]).map(x=>x.follower_id));
-      const mutual=(following||[]).map(x=>x.following_id).filter(id=>fset.has(id)&&id!==user.id);
+      const {data:mimiProfileId}=await supabase.rpc("get_mimi_profile_id");
+      const mutual=(following||[]).map(x=>x.following_id).filter(id=>fset.has(id)&&id!==user.id&&id!==mimiProfileId);
       if(!mutual.length){setMembers([]);return;}
       const {data,error}=await supabase.from("profiles").select("id,username,display_name,bio").in("id",mutual).or("username.ilike.%"+search.replace(/[%_,]/g,"")+"%,display_name.ilike.%"+search.replace(/[%_,]/g,"")+"%");
       if(error) throw error;setMembers(data||[]);
