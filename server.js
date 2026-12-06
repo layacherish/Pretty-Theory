@@ -189,7 +189,10 @@ async function handleStripeCheckout(req, res) {
   try {
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: stripeHeaders(), body: params });
     const data = await response.json();
-    if (!response.ok || !data.url) return sendJson(res, 502, { error: "Stripe couldn't start checkout. Please try again." });
+    if (!response.ok || !data.url) {
+      console.error("Stripe checkout API error", { status: response.status, type: data.error?.type || null, code: data.error?.code || null, param: data.error?.param || null, message: data.error?.message || "No checkout URL returned" });
+      return sendJson(res, 502, { error: "Stripe couldn't start checkout. Please try again." });
+    }
     return sendJson(res, 200, { url: data.url });
   } catch {
     return sendJson(res, 502, { error: "Stripe checkout is temporarily unavailable." });
