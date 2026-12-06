@@ -411,3 +411,58 @@ grant execute on function public.redeem_glow_reward(text) to authenticated;
 
 revoke all on function private.send_mimi_follow_welcome() from public, anon, authenticated;
 revoke all on function private.guard_direct_message_update() from public, anon, authenticated;
+
+
+-- Participants can change only their own read/deleted state; message content is immutable.
+create or replace function private.guard_direct_message_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.id is distinct from old.id
+     or new.sender_id is distinct from old.sender_id
+     or new.recipient_id is distinct from old.recipient_id
+     or new.body is distinct from old.body
+     or new.media_path is distinct from old.media_path
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Message content and participants cannot be edited.';
+  end if;
+  if auth.uid() = old.recipient_id then
+    if new.deleted_by_sender is distinct from old.deleted_by_sender then
+      raise exception 'You can only change your own message visibility.';
+    end if;
+  elsif auth.uid() = old.sender_id then
+    if new.read_at is distinct from old.read_at
+       or new.deleted_by_recipient is distinct from old.deleted_by_recipient then
+      raise exception 'You can only change your own message visibility.';
+    end if;
+  else
+    raise exception 'You are not a participant in this message.';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function private.guard_mimi_inbox_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or auth.uid() <> old.user_id
+     or new.id is distinct from old.id
+     or new.user_id is distinct from old.user_id
+     or new.title is distinct from old.title
+     or new.body is distinct from old.body
+     or new.message_type is distinct from old.message_type
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Mimi messages are one-way and cannot be edited.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists mimi_inbox_guard_update on public.mimi_inbox_messages;
+create trigger mimi_inbox_guard_update before update on public.mimi_inbox_messages
+  for each row execute function private.guard_mimi_inbox_update();
+revoke all on function private.guard_mimi_inbox_update() from public, anon, authenticated;
