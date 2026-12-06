@@ -112,6 +112,19 @@ export default function App() {
   const [communityBio, setCommunityBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");
   const [communityDisplayName, setCommunityDisplayName] = useState("Beauty Bestie");
 
+  // Load Google AdSense on the website only (not native iOS/Android).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (document.getElementById("pretty-theory-adsense")) return;
+
+    const adsenseScript = document.createElement("script");
+    adsenseScript.id = "pretty-theory-adsense";
+    adsenseScript.async = true;
+    adsenseScript.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1897145385479954";
+    adsenseScript.crossOrigin = "anonymous";
+    document.head.appendChild(adsenseScript);
+  }, []);
+
   useEffect(() => {
     let active = true;
     const today = new Date().toISOString().slice(0,10);
