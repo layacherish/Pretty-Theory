@@ -298,7 +298,9 @@ create policy "members read own skin ritual progress" on public.skin_ritual_prog
 revoke insert, update, delete on public.skin_ritual_progress from anon, authenticated;
 grant select on public.skin_ritual_progress to authenticated;
 
-create or replace function public.complete_skin_ritual(
+grant usage on schema private to authenticated;
+
+create or replace function private.complete_skin_ritual_for_user(
   p_user_id uuid,
   p_completed_tasks text[],
   p_quiz_correct boolean default false
@@ -317,9 +319,6 @@ declare
   next_streak integer := 0;
   yesterday date := ((now() at time zone 'utc')::date - 1);
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
-    raise exception 'Not authorized.';
-  end if;
   if p_user_id is null or exists (select 1 from unnest(tasks) t where t not in ('AM glow','Your skin''s mood','PM reset')) then
     raise exception 'Invalid ritual progress.';
   end if;
@@ -351,10 +350,24 @@ begin
   return current_row;
 end;
 $$;
-revoke all on function public.complete_skin_ritual(uuid,text[],boolean) from public, anon, authenticated;
-grant execute on function public.complete_skin_ritual(uuid,text[],boolean) to service_role;
+revoke all on function private.complete_skin_ritual_for_user(uuid,text[],boolean) from public, anon;
+grant execute on function private.complete_skin_ritual_for_user(uuid,text[],boolean) to authenticated;
 
-create or replace function public.redeem_glow_reward(p_user_id uuid,p_reward_id text)
+create or replace function public.complete_skin_ritual(
+  p_completed_tasks text[],
+  p_quiz_correct boolean default false
+)
+returns public.skin_ritual_progress
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.complete_skin_ritual_for_user((select auth.uid()),p_completed_tasks,p_quiz_correct);
+$$;
+revoke all on function public.complete_skin_ritual(text[],boolean) from public, anon;
+grant execute on function public.complete_skin_ritual(text[],boolean) to authenticated;
+
+create or replace function private.redeem_glow_reward_for_user(p_user_id uuid,p_reward_id text)
 returns public.glow_redemptions
 language plpgsql
 security definer
@@ -365,9 +378,7 @@ declare
   current_points integer;
   redemption public.glow_redemptions;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
-    raise exception 'Not authorized.';
-  end if;
+  if p_user_id is null then raise exception 'Sign in to redeem rewards.'; end if;
   reward_cost := case p_reward_id
     when 'mimi-stickers' then 120
     when 'mini-lesson' then 220
@@ -384,5 +395,19 @@ begin
   return redemption;
 end;
 $$;
-revoke all on function public.redeem_glow_reward(uuid,text) from public, anon, authenticated;
-grant execute on function public.redeem_glow_reward(uuid,text) to service_role;
+revoke all on function private.redeem_glow_reward_for_user(uuid,text) from public, anon;
+grant execute on function private.redeem_glow_reward_for_user(uuid,text) to authenticated;
+
+create or replace function public.redeem_glow_reward(p_reward_id text)
+returns public.glow_redemptions
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.redeem_glow_reward_for_user((select auth.uid()),p_reward_id);
+$$;
+revoke all on function public.redeem_glow_reward(text) from public, anon;
+grant execute on function public.redeem_glow_reward(text) to authenticated;
+
+revoke all on function private.send_mimi_follow_welcome() from public, anon, authenticated;
+revoke all on function private.guard_direct_message_update() from public, anon, authenticated;
