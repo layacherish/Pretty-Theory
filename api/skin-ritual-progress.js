@@ -8,8 +8,7 @@ export default async function handler(req, res) {
   const tasks = Array.isArray(req.body?.completedTasks) ? req.body.completedTasks : [];
   const allowed = ["AM glow", "Your skin's mood", "PM reset"];
   if (tasks.some(t => !allowed.includes(t))) return sendJson(res, 400, { error: "That ritual step isn't recognized." });
-  const { data, error } = await auth.admin.rpc("complete_skin_ritual", {
-    p_user_id: auth.user.id,
+  const { data, error } = await auth.supabase.rpc("complete_skin_ritual", {
     p_completed_tasks: tasks,
     p_quiz_correct: req.body?.quizCorrect === true
   });
