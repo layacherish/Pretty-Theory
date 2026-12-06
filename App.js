@@ -159,6 +159,9 @@ export default function App() {
   const [communityDisplayName, setCommunityDisplayName] = useState("Beauty Bestie");
   const [communityBusy, setCommunityBusy] = useState(false);
   const [communityProfile, setCommunityProfile] = useState(null);
+  const [communityAvatarFile,setCommunityAvatarFile] = useState(null);
+  const [communityAvatarPreview,setCommunityAvatarPreview] = useState("");
+  const [communityAvatarBusy,setCommunityAvatarBusy] = useState(false);
   const [communitySearch, setCommunitySearch] = useState("");
   const [communitySearchResults, setCommunitySearchResults] = useState([]);
   const [selectedCommunityProfile, setSelectedCommunityProfile] = useState(null);
@@ -268,6 +271,7 @@ export default function App() {
         setCommunityHandle(profile.username||"beautybestie");
         setCommunityDisplayName(profile.display_name||"Beauty Bestie");
         setCommunityBio(profile.bio||"");
+        setCommunityAvatarPreview(profile.avatar_path ? supabase.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl : "");
         const [{data:posts,error:postsError},{data:likes,error:likesError},{data:follows,error:followsError},{data:blocks,error:blocksError},{data:comments,error:commentsError}] = await Promise.all([
           supabase.from("posts").select("id,author_id,category,caption,media_path,media_type,display_anonymous,moderation_status,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_path,role)").order("created_at",{ascending:false}).limit(80),
           supabase.from("likes").select("post_id,user_id"),
@@ -725,6 +729,47 @@ export default function App() {
     } catch(_){setCommunityNotice("The media picker isn't available on this device yet.");}
   };
 
+  const pickCommunityAvatarNative = async () => {
+    try {
+      const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if(!permission.granted){setCommunityNotice("Allow photo-library access to choose a profile picture.");return;}
+      const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:["images"],allowsEditing:true,aspect:[1,1],quality:0.85});
+      if(!result.canceled&&result.assets?.[0]){
+        const asset=result.assets[0];
+        setCommunityAvatarFile({uri:asset.uri,name:asset.fileName||"profile-photo.jpg",type:asset.mimeType||"image/jpeg"});
+        setCommunityAvatarPreview(asset.uri);
+      }
+    } catch(_){setCommunityNotice("The photo picker isn't available on this device yet.");}
+  };
+
+  const saveCommunityProfile = async () => {
+    if(!authUser)return;
+    setCommunityAvatarBusy(true);setCommunityNotice("");
+    try{
+      let avatarPath=communityProfile?.avatar_path||null;
+      if(communityAvatarFile){
+        const type=communityAvatarFile.type||"image/jpeg";
+        const ext=(communityAvatarFile.name||"profile.jpg").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+        const path=authUser.id+"/"+Date.now()+"."+ext;
+        let body=communityAvatarFile;
+        if(Platform.OS!=="web"&&communityAvatarFile.uri){const response=await fetch(communityAvatarFile.uri);body=await response.blob();}
+        const {error:uploadError}=await supabase.storage.from("avatars").upload(path,body,{contentType:type,upsert:false});
+        if(uploadError)throw uploadError;
+        avatarPath=path;
+      }
+      const {data,error}=await supabase.from("profiles").update({
+        display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),
+        avatar_path:avatarPath,updated_at:new Date().toISOString()
+      }).eq("id",authUser.id).select("*").single();
+      if(error)throw error;
+      setCommunityProfile(data);
+      setCommunityAvatarFile(null);
+      setCommunityAvatarPreview(data.avatar_path?supabase.storage.from("avatars").getPublicUrl(data.avatar_path).data.publicUrl:"");
+      setCommunityNotice("Your profile was saved. ♡");
+    }catch(e){setCommunityNotice(e.message||"Couldn't save your profile. Please try again.");}
+    finally{setCommunityAvatarBusy(false);}
+  };
+
   const refreshLounge = async () => {
     if(!authUser)return;
     const {data:posts,error}=await supabase.from("posts").select("id,author_id,category,caption,media_path,media_type,display_anonymous,moderation_status,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_path,role)").order("created_at",{ascending:false}).limit(80);
@@ -886,13 +931,15 @@ export default function App() {
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",gap:8,marginBottom:16,flexWrap:"wrap"}}>{["Feed","Following","My profile","Messages"].map(v=><Pressable key={v} onPress={()=>{if(v==="Messages"){setWebPage("Velvet Messages");return;}setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
         {communityView==="My profile"?<View style={cardStyle}>
-          <View style={{alignItems:"center",paddingVertical:16}}><View style={{width:82,height:82,borderRadius:44,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:10}}><Text style={{fontSize:27,color:C.cream,fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{communityDisplayName}</Text><Text style={textStyle}>@{communityHandle}</Text><Text style={[textStyle,{textAlign:"center",maxWidth:420}]}>{communityBio}</Text>
+          <View style={{alignItems:"center",paddingVertical:16}}>{communityAvatarPreview?<Image source={{uri:communityAvatarPreview}} style={{width:82,height:82,borderRadius:44,borderWidth:3,borderColor:C.gold,marginBottom:10}}/>:<View style={{width:82,height:82,borderRadius:44,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:10}}><Text style={{fontSize:27,color:C.cream,fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View>}<Text style={web?w.topicTitle:s.resultTitle}>{communityDisplayName}</Text><Text style={textStyle}>@{communityHandle}</Text><Text style={[textStyle,{textAlign:"center",maxWidth:420}]}>{communityBio}</Text>
             <View style={{flexDirection:"row",gap:25,marginTop:15}}>{[[communityPosts.filter(p=>p.author_id===authUser.id).length,"POSTS"],[communityFollowerCount,"FOLLOWERS"],[communityFollowingCount,"FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:20,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={web?w.priceHint:s.guideCategory}>{l}</Text></View>)}</View></View>
           <Text style={web?w.guideHeading:s.eyebrow}>EDIT YOUR PROFILE</Text>
+           <Pressable onPress={()=>{if(web){const el=document.getElementById("pretty-profile-avatar");if(el)el.click();}else pickCommunityAvatarNative();}} style={web?w.uploadBox:s.actionCard}><Text style={web?w.uploadTitle:s.actionTitle}>{communityAvatarPreview?"Change profile picture":"＋ Add a profile picture"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Choose a clear photo that represents you.</Text></Pressable>
+           {web&&React.createElement("input",{id:"pretty-profile-avatar",type:"file",accept:"image/png,image/jpeg,image/webp",style:{display:"none"},onChange:e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>5*1024*1024){setCommunityNotice("Choose a profile picture under 5 MB.");return;}setCommunityAvatarFile(file);setCommunityAvatarPreview(URL.createObjectURL(file));}})}
           <WebTextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
           <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
           <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
-          <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Save profile →</Text></Pressable>
+          <Pressable disabled={communityAvatarBusy} onPress={saveCommunityProfile} style={[web?w.primaryButton:s.darkButton,{opacity:communityAvatarBusy?0.6:1}]}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityAvatarBusy?"Saving…":"Save profile →"}</Text></Pressable>
           {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
           <Text style={web?w.guideHeading:s.eyebrow}>YOUR POSTS</Text>{communityPosts.filter(p=>p.author_id===authUser.id).map(renderPost)}
           {communityPendingCount>0?<Text style={textStyle}>{communityPendingCount} post(s) waiting for safety review.</Text>:null}
