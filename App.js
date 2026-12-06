@@ -331,6 +331,13 @@ export default function App() {
     } catch (_) {}
     setBirthDateEntry("");
     setBirthMonth(""); setBirthDay(""); setBirthYear("");
+    if (result === "allowed") {
+      setWelcomeIntroSeen(false);
+      try {
+        if (typeof window !== "undefined") window.localStorage.removeItem("pretty-theory-welcome-seen-v1");
+        else await AsyncStorage.removeItem("pretty-theory-welcome-seen-v1");
+      } catch (_) {}
+    }
     setAgeGateStatus(result);
   };
 
