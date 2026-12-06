@@ -941,7 +941,7 @@ export default function App() {
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home","Explore","Community","Mimi's Studio","Pretty Scan","Membership","Account"];
+  const webNav = ["Home","Explore","Community","Mimi's Studio","Pretty Scanner","Membership","Account"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -1018,7 +1018,7 @@ export default function App() {
           <Text style={w.sectionKicker}>PICK UP WHERE YOU LEFT OFF</Text>
           <View style={w.cardGrid}>
             {[
-              ["PRETTY SCAN","Understand your skin","Get a guided skin profile and budget-aware routine.","Pretty Scan","✧"],
+              ["PRETTY SCANNER","Understand your skin","Get a guided skin profile and optional photo observations.","Pretty Scanner","✧"],
               ["MIMI'S STUDIO","Learn it step by step","Beauty lessons with your beauty buddy, Mimi.","Mimi's Studio","M"],
               ["MAKEUP","Find your signature look","Shade matching, face placement, and event-ready tutorials.","Makeup","💄"],
               ["SKIN RITUALS","Make time for your routine","Gentle daily and weekly skin-care rituals.","Skin Rituals","☼"]
@@ -1035,7 +1035,7 @@ export default function App() {
           <View style={{marginTop:24}}>
             <Text style={w.sectionKicker}>YOUR FULL BEAUTY TOOLKIT</Text><Text style={w.sectionTitle}>Everything, neatly in one place.</Text>
             <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:14}}>
-              {["Skin Guide","Makeup","Makeup Map","Feature Match","Lashes & Brows","Body Care","Nails","Beauty Playground","Product Guide","Event Edit","Membership","Glow Bank","My Pretty Theory","Ingredient Checker","Pretty Check","My Beauty Journal","My Beauty Shelf","My Beauty Moodboard","Beauty Calendar","Velvet Messages","Mimi's Inbox","Add to Home Screen","Pretty Theory Edit","Beauty of the Week"].map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:22,paddingVertical:10,paddingHorizontal:13}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{item}  ›</Text></Pressable>)}
+              {["Pretty Scanner","Skin Guide","Skin Rituals","Makeup","Makeup Map","Feature Match","Lashes & Brows","Body Care","Nails","Beauty Playground","Product Guide","Product Check","Event Edit","Membership","Glow Bank","My Pretty Theory","My Beauty Journey","Ingredient Checker","Pretty Check","My Beauty Journal","My Beauty Shelf","My Beauty Moodboard","Beauty Calendar","Velvet Messages","Mimi's Inbox","Mimi's Corner","Add to Home Screen","Pretty Theory Edit","Beauty of the Week"].map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:22,paddingVertical:10,paddingHorizontal:13}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{item}  ›</Text></Pressable>)}
             </View>
           </View>
         </View>
@@ -1043,13 +1043,13 @@ export default function App() {
       {webPage==="Explore" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Explore your beauty space.</Text><Text style={w.sectionLead}>A clean little directory for every feature — choose what you want to learn or do next.</Text>
         {[
-          ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan"],
+          ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scanner"],
           ["MAKEUP STUDIO","Makeup","Makeup Map","Feature Match","Event Edit"],
           ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground"],
-          ["COMMUNITY & MORE","Community","Mimi's Studio","Product Guide","Membership","Glow Bank","Velvet Messages","Mimi's Inbox","My Pretty Theory","About"]
+          ["COMMUNITY & MORE","Community","Velvet Messages","Mimi's Inbox","Mimi's Corner","My Pretty Theory","My Beauty Journey","Glow Bank","Ingredient Checker","Product Guide","Product Check","Membership","About"]
         ].map(([heading,...items])=><View key={heading} style={{marginBottom:22}}><Text style={w.sectionKicker}>{heading}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}>{items.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,minWidth:isNarrowScreen?"46%":180,flexGrow:1}}><Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>{item}</Text><Text style={{fontSize:10,color:C.muted,marginTop:4}}>Explore feature  ↗</Text></Pressable>)}</View></View>)}
       </View>}
-      {webPage==="Pretty Scan" && <View style={w.section}>
+      {["Pretty Scan","Pretty Scanner"].includes(webPage) && <View style={w.section}>
         <Text style={w.sectionKicker}>PRETTY SCANNER · GUIDED SKIN PROFILE</Text><Text style={w.sectionTitle}>Let's get to know your skin.</Text><Text style={w.sectionLead}>Answer the questions about how your skin behaves. The result is a practical skin-type estimate, not a medical diagnosis. You do not need to upload a photo to get your skin profile.</Text>
         <View style={[w.guidePanel,isNarrowScreen&&w.guidePanelMobile]}>
           <Text style={w.guideHeading}>OPTIONAL · PHOTO FOR VISIBLE SKIN OBSERVATIONS</Text>
@@ -1080,7 +1080,7 @@ export default function App() {
 
 
       {webPage==="Product Check" && <View style={w.section}>
-        <Text style={w.sectionKicker}>VIP BEAUTY TOOL · PRETTY CHECK</Text>
+        <Text style={w.sectionKicker}>VIP BEAUTY TOOL · PRODUCT CHECK</Text>
         <Text style={w.sectionTitle}>Before you use it, check it.</Text>
         <Text style={w.sectionLead}>Upload a clear photo of your skincare or makeup product. Mimi will help explain what it does and whether it may suit your skin profile. For the best result, include the front label and a clear photo of the ingredient list or makeup shade name.</Text>
         <View style={w.guidePanel}>
@@ -1232,7 +1232,7 @@ export default function App() {
         {!!checkoutMessage&&<View style={w.notePanel}><Text style={w.noteCopy}>{checkoutMessage}</Text></View>}
         <Text style={w.priceHint}>The invitation only works after the owner connects Stripe and creates the matching 50%-off recurring coupon. Your card is not charged during the free trial; recurring billing starts after the 3-month trial unless you cancel first.</Text>
       </View>}
-      {["My Pretty Theory","My Beauty Journey","Glow Bank","My Beauty Journal","My Beauty Shelf","My Beauty Moodboard","Beauty Calendar","Pretty Check","Ingredient Checker","Velvet Messages","Mimi's Inbox","Add to Home Screen","Pretty Theory Edit","Beauty of the Week"].includes(webPage) && <MemberFeatures page={webPage} supabase={supabase} user={authUser} onNavigate={setWebPage} points={ritualPoints}/>}
+      {["My Pretty Theory","My Beauty Journey","Glow Bank","My Beauty Journal","My Beauty Shelf","My Beauty Moodboard","Beauty Calendar","Pretty Check","Ingredient Checker","Velvet Messages","Mimi's Inbox","Mimi's Corner","Add to Home Screen","Pretty Theory Edit","Beauty of the Week"].includes(webPage) && <MemberFeatures page={webPage} supabase={supabase} user={authUser} onNavigate={setWebPage} points={ritualPoints}/>}
       {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, body care, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
       <View style={w.footer}><View><Text style={w.footerLogo}>Pretty Theory ✦</Text><Text style={w.footerLine}>BEAUTY, MADE PERSONAL.</Text></View><Text style={w.footerCopy}>Thoughtful beauty education. Affordable discovery. More confidence in every routine.</Text><Text style={w.footerFine}>Prices are approximate, can change by retailer, and links are ordinary shopping links — affiliate relationships are not active unless clearly disclosed.</Text><Text style={w.footerFine}>Educational content only. Not medical advice. Product availability, prices, and suitability vary. Affiliate and sponsored relationships will be disclosed when active.</Text><Text style={w.footerFine}>© 2026 Pretty Theory</Text></View>
     </ScrollView>
