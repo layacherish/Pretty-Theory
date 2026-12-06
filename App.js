@@ -50,20 +50,23 @@ function ActionCard({ icon, title, detail, onPress, light }) {
 }
 
 function WebTextInput(props) {
-  if (Platform.OS !== "web") return <WebTextInput {...props} />;
+  if (Platform.OS !== "web") return <TextInput {...props} />;
   const { value, onChangeText, placeholder, multiline, secureTextEntry, keyboardType, style, ...rest } = props;
+  const isEmail = keyboardType === "email-address";
   const shared = {
     value: value == null ? "" : value,
-    onChange: e => onChangeText && onChangeText(e.target.value),
+    onChange: e => onChangeText && onChangeText(e.currentTarget.value),
     placeholder,
     autoCapitalize: rest.autoCapitalize || "sentences",
     autoCorrect: rest.autoCorrect,
     disabled: rest.editable === false,
-    style: { boxSizing:"border-box", width:"100%", minWidth:0, fontFamily:"Arial,sans-serif", fontSize:16, color:C.ink, backgroundColor:C.white, border:"1px solid "+C.line, borderRadius:13, padding:"13px 15px", marginBottom:15, outline:"none", pointerEvents:"auto", userSelect:"text", WebkitUserSelect:"text", touchAction:"manipulation", ...style },
+    spellCheck: isEmail || secureTextEntry ? false : undefined,
+    enterKeyHint: multiline ? "enter" : "done",
+    style: { boxSizing:"border-box", display:"block", width:"100%", minWidth:0, minHeight:46, fontFamily:"Arial,sans-serif", fontSize:16, lineHeight:"20px", color:C.ink, backgroundColor:C.white, border:"1px solid "+C.line, borderRadius:13, padding:"13px 15px", marginBottom:15, outline:"none", pointerEvents:"auto", userSelect:"text", WebkitUserSelect:"text", WebkitAppearance:"none", WebkitTapHighlightColor:"transparent", touchAction:"manipulation", position:"relative", zIndex:1, ...style },
     ...Object.fromEntries(Object.entries(rest).filter(([k]) => !["editable","textContentType","onSubmitEditing"].includes(k)))
   };
-  if (multiline) return React.createElement("textarea",{...shared,rows:4,style:{...shared.style,minHeight:104,resize:"vertical"}});
-  return React.createElement("input",{...shared,type:secureTextEntry?"password":keyboardType==="email-address"?"email":"text",autoComplete:secureTextEntry?"current-password":keyboardType==="email-address"?"email":"off"});
+  if (multiline) return React.createElement("textarea",{...shared,rows:4,style:{...shared.style,minHeight:112,resize:"vertical"}});
+  return React.createElement("input",{...shared,type:secureTextEntry?"password":isEmail?"email":"text",inputMode:isEmail?"email":undefined,autoComplete:secureTextEntry?"current-password":isEmail?"email":"off"});
 }
 
 export default function App() {
@@ -507,7 +510,7 @@ export default function App() {
         <Pressable style={w.headerCta} onPress={()=>setWebPage("Account")}><Text style={w.headerCtaText}>Join / Log in ♡</Text></Pressable>
       </>}
     </View>
-    <ScrollView style={w.webScroll} contentContainerStyle={w.webContent}>
+    <ScrollView style={w.webScroll} contentContainerStyle={w.webContent} keyboardShouldPersistTaps="always" keyboardDismissMode="on-drag">
       {webPage==="Account" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>PRETTY THEORY MEMBERS</Text>
         <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>{authUser ? "Welcome back, pretty." : accountMode==="signup" ? "Come on in, beauty." : "Good to see you again."}</Text>
