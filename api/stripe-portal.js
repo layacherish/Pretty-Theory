@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   let auth;
   try { auth = await requireUser(req); } catch { return sendJson(res, 503, { error: "Secure account verification is not configured yet." }); }
   if (auth.error) return sendJson(res, auth.status, { error: auth.error });
-  const { data: subscription, error } = await auth.admin.from("subscriptions").select("provider_customer_id")
+  const { data: subscription, error } = await auth.supabase.from("subscriptions").select("provider_customer_id")
     .eq("user_id", auth.user.id).eq("provider", "stripe").not("provider_customer_id", "is", null)
     .order("updated_at", { ascending: false }).limit(1).maybeSingle();
   if (error) return sendJson(res, 500, { error: "We couldn't find your billing details." });
