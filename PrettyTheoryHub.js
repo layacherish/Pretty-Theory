@@ -87,10 +87,11 @@ export default function PrettyTheoryHub({ user, supabase, initialSection="Skin R
     if(gameDone)return;
     const key=game+" · "+activity;
     const completed=[...(memory.rituals?.completed||[])];
-    if(!completed.includes(key)) completed.push(key);
-    await saveMemory({...memory,rituals:{...(memory.rituals||{}),completed,points:(memory.rituals?.points||0)+10,unlocked:[...new Set([...(memory.rituals?.unlocked||[]),"First Glow"]) ]}});
+    const alreadyCompleted=completed.includes(key);
+    if(!alreadyCompleted) completed.push(key);
+    await saveMemory({...memory,rituals:{...(memory.rituals||{}),completed,points:(memory.rituals?.points||0)+(alreadyCompleted?0:10),unlocked:[...new Set([...(memory.rituals?.unlocked||[]),"First Glow"]) ]}});
     setGameDone(true);
-    setNotice("You did it! +10 Glow Points ✦");
+    setNotice(alreadyCompleted?"You've already earned points for this activity. Replay it anytime!":"You did it! +10 Glow Points ✦");
   };
   const saveLook=async()=>{
     if(!lookName.trim()){setNotice("Give your look a name first.");return;}
