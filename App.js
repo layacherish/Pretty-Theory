@@ -101,7 +101,8 @@ export default function App() {
   const [notificationPrefs,setNotificationPrefs] = useState({community:true,mimi:true,skinRituals:true,membership:true});
   const [authUser,setAuthUser] = useState(null);
   const [tab, setTab] = useState("Home");
-  const [webPage, setWebPage] = useState("Home");
+  const isVelvetMemberPreview = Platform.OS === "web" && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("velvet-preview") === "member";
+  const [webPage, setWebPage] = useState(() => isVelvetMemberPreview ? "Community" : "Home");
   const [scanStep, setScanStep] = useState(0);
   const [skinType, setSkinType] = useState("Not sure yet");
   const [concerns, setConcerns] = useState([]);
@@ -1100,13 +1101,73 @@ export default function App() {
       <View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>A safer beauty space</Text><Text style={web?w.noteCopy:s.infoText}>Posts and comments are reviewed before appearing publicly. Anonymous posts hide your profile name on the post. You can report posts or block members. DMs are not available.</Text></View>
     </ScrollView>;
   };
+  const VelvetMemberPreview = () => {
+    const [view,setView] = useState("Feed");
+    const [liked,setLiked] = useState([]);
+    const [following,setFollowing] = useState([]);
+    const demoPosts = [
+      {id:"mimi-guide",name:"Mimi ♡",handle:"@mimisglowclub",official:true,category:"WELCOME",caption:"Your first time in the Velvet Lounge? 🎀\n\nHiii pretty! I'm so happy you're here. This is your little beauty corner to meet other girls, share what you're loving, and learn from each other.\n\n01 · Make your profile yours — add your name, username, bio, and a little personality.\n02 · Find your beauty people — search members and follow the ones whose posts you enjoy.\n03 · Share a post — choose a category, write a caption, and add a photo or video.\n04 · Show some love — like posts and leave kind comments.\n05 · Keep it safe & sweet — be kind, protect your privacy, and report anything that feels wrong.\n\nWith love, Mimi ♡",likes:842,comments:214},
+      {id:"post1",name:"Sofia",handle:"@sofiasglow",category:"Skincare",caption:"Finally found a simple night routine that I can actually stick to. Cleanser, moisturizer, and done ♡",likes:28,comments:6},
+      {id:"post2",name:"Jade",handle:"@jadebeauty",category:"Makeup look",caption:"Soft rosy makeup for today 🎀 still learning but having fun with it!",likes:46,comments:9}
+    ];
+    return <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+      <Text style={w.sectionKicker}>THE VELVET LOUNGE · MEMBER PREVIEW</Text>
+      <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Your beauty girls, your little corner.</Text>
+      <Text style={w.sectionLead}>You're viewing a sample member experience. This is a private preview mode for review only — no account is created and no changes are saved.</Text>
+      <View style={{backgroundColor:"#451321",borderRadius:20,padding:20,marginBottom:18}}>
+        <Text style={{color:"#E7C4C7",fontSize:10,letterSpacing:2}}>PRETTY THEORY</Text>
+        <Text style={{color:"#FFF8F2",fontSize:29,fontFamily:"Georgia",fontStyle:"italic",marginTop:8}}>Velvet Lounge ♡</Text>
+        <Text style={{color:"#EBC3CD",fontSize:11,marginTop:6}}>A LITTLE SPACE FOR ALL THINGS PRETTY 🎀</Text>
+      </View>
+      <View style={{flexDirection:"row",gap:8,flexWrap:"wrap",marginBottom:16}}>
+        {["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>setView(v)} style={[w.tag,view===v&&w.selectedTag]}><Text style={[w.tagText,view===v&&w.selectedTagText]}>{v}</Text></Pressable>)}
+      </View>
+      {view==="My profile" ? <View style={w.guidePanel}>
+        <View style={{alignItems:"center",paddingVertical:14}}>
+          <View style={{width:82,height:82,borderRadius:44,backgroundColor:"#641D32",borderWidth:3,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:27,color:"#FFF8F2",fontWeight:"700"}}>BB</Text></View>
+          <Text style={{fontSize:24,color:"#641D32",fontFamily:"Georgia",marginTop:10}}>Beauty Bestie ♡</Text>
+          <Text style={w.guideCopy}>@beautybestie_demo</Text>
+          <Text style={[w.guideCopy,{textAlign:"center",marginTop:8}]}>Beauty lover · sharing looks, routines & little discoveries ♡</Text>
+        </View>
+        <View style={{flexDirection:"row",justifyContent:"space-around",paddingVertical:15,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line}}>
+          {[["2","POSTS"],["18","FOLLOWERS"],["24","FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:19,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={w.priceHint}>{l}</Text></View>)}
+        </View>
+        <Text style={[w.guideCopy,{marginTop:15}]}>Posts · About · Favorites · Glow Bank</Text>
+        <Text style={[w.guideCopy,{marginTop:8}]}>This sample profile shows what a member profile looks like. Editing and uploads are disabled in this walkthrough.</Text>
+      </View> : <>
+        <View style={w.guidePanel}>
+          <Text style={w.guideHeading}>WELCOME FROM MIMI ♡ · OFFICIAL</Text>
+          <Text style={{fontSize:21,lineHeight:28,color:C.wine,fontFamily:"Georgia",marginBottom:10}}>Your first time in the Velvet Lounge? 🎀</Text>
+          <Text style={w.guideCopy}>{demoPosts[0].caption}</Text>
+          <View style={{flexDirection:"row",gap:18,marginTop:14}}>
+            <Text style={w.priceHint}>♡ {demoPosts[0].likes} likes</Text><Text style={w.priceHint}>☷ {demoPosts[0].comments} comments</Text>
+          </View>
+        </View>
+        <Text style={[w.sectionTitle,{fontSize:24,marginBottom:12}]}>The Lounge feed</Text>
+        {demoPosts.slice(1).filter(p=>view!=="Following"||following.includes(p.id)).map(p=><View key={p.id} style={[w.guidePanel,{marginBottom:12}]}>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+            <View><Text style={w.topicTitle}>{p.name}</Text><Text style={w.guideCopy}>{p.handle} · {p.category}</Text></View>
+            <Pressable onPress={()=>setFollowing(old=>old.includes(p.id)?old.filter(x=>x!==p.id):[...old,p.id])} style={w.secondaryButton}><Text style={w.secondaryButtonText}>{following.includes(p.id)?"Following":"Follow"}</Text></Pressable>
+          </View>
+          <Text style={w.guideCopy}>{p.caption}</Text>
+          <View style={{flexDirection:"row",gap:18,marginTop:14}}>
+            <Pressable onPress={()=>setLiked(old=>old.includes(p.id)?old.filter(x=>x!==p.id):[...old,p.id])}><Text style={w.textLink}>{liked.includes(p.id)?"♥ Liked":"♡ Like"} · {p.likes+(liked.includes(p.id)?1:0)}</Text></Pressable>
+            <Text style={w.priceHint}>Comments · {p.comments}</Text>
+          </View>
+        </View>)}
+        {view==="Following"&&following.length===0?<View style={w.notePanel}><Text style={w.noteCopy}>Follow a member in the For you feed and their posts will appear here. ♡</Text></View>:null}
+      </>}
+      <View style={w.notePanel}><Text style={w.noteTitle}>Demo-only member view</Text><Text style={w.noteCopy}>Likes and follows here are just sample interactions in this browser session. They do not touch member accounts, posts, or the live Pretty Theory website.</Text></View>
+    </View>;
+  };
+
   const MimiStudio = () => <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>YOUR BEAUTY COMPANION</Text><View style={{alignItems:"center",marginBottom:18}}><MimiMascot size={94}/></View><Text style={s.pageTitle}>Mimi's Studio.</Text><Text style={s.body}>Pick a beauty topic. Mimi keeps each lesson short, clear, and easy to follow — and you can tap to hear her talk you through it.</Text><Pressable onPress={()=>go("Map")} style={s.actionCard}><Text style={{fontSize:24,marginRight:12}}>◉</Text><View style={{flex:1}}><Text style={s.actionTitle}>Interactive makeup map</Text><Text style={s.actionDetail}>Tap the face to learn where products go.</Text></View><Text style={s.chevron}>›</Text></Pressable><View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:18}}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pill key={item} label={item} active={mimiCategory===item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}}/>)}</View><View style={s.profileCard}><Text style={s.eyebrow}>{mimiCategory.toUpperCase()} · STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text><Text style={s.actionTitle}>{mimiLessons[mimiCategory][mimiStep][0]}</Text><Text style={s.actionDetail}>{mimiLessons[mimiCategory][mimiStep][1]}</Text><Pressable onPress={()=>speakMimi(mimiLessons[mimiCategory][mimiStep].join(". "))}><Text style={s.smallLink}>▶ Hear Mimi explain this step</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between",marginTop:18}}><Pressable onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={s.smallLink}>Back</Text></Pressable><Pressable onPress={()=>setMimiStep(v=>v>=mimiLessons[mimiCategory].length-1?0:v+1)}><Text style={s.smallLink}>{mimiStep>=mimiLessons[mimiCategory].length-1?"Start again":"Next step →"}</Text></Pressable></View></View><Text style={s.actionDetail}>Video demonstrations are available in Mimi's Studio on the website. Videos are from their original creators.</Text></ScrollView>;
   const screens = {Home,Scan,Routine,Library,Products,Makeup,Profile,Premium,Mimi:MimiStudio,Map:MakeupMap,Community};
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
   const webNav = ["Home","Explore","Event Edit","Community","Mimi's Studio","Pretty Scan","Skin Rituals","My Beauty Shelf","Beauty Calendar","Membership","Notifications","Account"];
-  const visibleWebNav = authUser ? webNav : ["Home","Account"];
+  const visibleWebNav = (authUser || isVelvetMemberPreview) ? webNav : ["Home","Account"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -1198,7 +1259,7 @@ export default function App() {
         </View>
         <View style={w.notePanel}><Text style={w.noteTitle}>You're in control</Text><Text style={w.noteCopy}>This preview stores notification choices in the current session. Email and push delivery preferences will need to be connected to the notification service before launch.</Text></View>
       </View>}
-      {webPage==="Community" && Community({web:true})}
+      {webPage==="Community" && (isVelvetMemberPreview ? <VelvetMemberPreview/> : Community({web:true}))}
       {webPage==="Home" && (authUser ? <>
         <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingTop:24}]}>
           {welcomeNotice ? <View style={[w.notePanel,{flexDirection:"row",alignItems:"center",gap:10,marginBottom:18}]}><Text style={[w.noteCopy,{flex:1}]}>{welcomeNotice}</Text><Pressable onPress={dismissWelcomeNotice}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View> : null}
