@@ -27,6 +27,13 @@ const guides = [
   { title: "Body care layering", category: "Body", detail: "Make the most of your shower routine." },
   { title: "Nail care at home", category: "Nails", detail: "Easy ways to care for natural nails." }
 ];
+const learningVideos = [
+  { id:"aad-sunscreen", youtubeId:"9pg-OybGGCc", category:"Skin care", level:"Beginner", title:"How to apply sunscreen: dermatologist tips", creator:"American Academy of Dermatology", credibility:"Dermatology organization", note:"Learn how much to apply, where to apply it, and when to reapply. Sunscreen is one part of sun protection." },
+  { id:"skin-barrier", youtubeId:"QoyCh2mXKX0", category:"Skin concerns", level:"Beginner", title:"Skin barrier damage explained + how to care for it", creator:"Dr. Aleksandra Brown, DO, FAAD", credibility:"Board-certified dermatologist", note:"Understand what the skin barrier does and why over-exfoliating or layering too many actives can irritate skin.", disclosure:"Creator may use affiliate links." },
+  { id:"acne-routine", youtubeId:"sRsgmeHc4rk", category:"Skin concerns", level:"Beginner", title:"An affordable routine for acne-prone skin", creator:"Dr. Aleksandra Brown, DO, FAAD", credibility:"Board-certified dermatologist", note:"A dermatologist walks through cleanser, moisturizer, sunscreen, and common acne-treatment options.", disclosure:"Creator may use affiliate links; product mentions are not endorsements by Pretty Theory." },
+  { id:"makeup-beginner", youtubeId:"imgklZ01gKk", category:"Makeup", level:"Beginner", title:"Beginner makeup step by step", creator:"Christen Dominique", credibility:"Verified professional beauty educator", note:"Follow a full everyday makeup look, from skin prep and base to brows, eyes, cheeks, and lips." },
+  { id:"foundation-technique", youtubeId:"5gT3x4cdbJY", category:"Makeup", level:"Beginner–intermediate", title:"How to apply foundation like a pro", creator:"Wayne Goss", credibility:"Professional makeup artist", note:"See a professional demonstrate foundation application and blending technique." }
+];
 let mimiAudioPlayer = null;
 
 const products = [
@@ -142,6 +149,23 @@ export default function App() {
   const [makeupBuddyStep, setMakeupBuddyStep] = useState(0);
   const [mimiCategory, setMimiCategory] = useState("Skin care");
   const [mimiStep, setMimiStep] = useState(0);
+  const [tutorialFilter, setTutorialFilter] = useState("All");
+  const [savedTutorials, setSavedTutorials] = useState([]);
+  const [watchedTutorials, setWatchedTutorials] = useState([]);
+  const [tutorialsLoaded, setTutorialsLoaded] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem("prettyTheoryLearningProgress").then(raw => {
+      if (raw) {
+        const data = JSON.parse(raw);
+        setSavedTutorials(Array.isArray(data.saved) ? data.saved : []);
+        setWatchedTutorials(Array.isArray(data.watched) ? data.watched : []);
+      }
+    }).catch(() => {}).finally(() => setTutorialsLoaded(true));
+  }, []);
+  useEffect(() => {
+    if (tutorialsLoaded) AsyncStorage.setItem("prettyTheoryLearningProgress", JSON.stringify({saved:savedTutorials,watched:watchedTutorials})).catch(() => {});
+  }, [tutorialsLoaded, savedTutorials, watchedTutorials]);
+
   const [makeupZone, setMakeupZone] = useState("Blush");
   const [glowLoaded, setGlowLoaded] = useState(false);
   const [ritualPoints, setRitualPoints] = useState(0);
@@ -1264,10 +1288,23 @@ export default function App() {
         <Text style={w.sectionTitle}>What are we learning today?</Text>
         <View style={w.tagWrap}>{["Skin care","Makeup","Lashes","Brows","Body","Nails","Fragrance"].map(item=><Pressable key={item} onPress={()=>{setMimiCategory(item);setMimiStep(0);}} style={[w.tag,mimiCategory===item&&w.selectedTag]}><Text style={[w.tagText,mimiCategory===item&&w.selectedTagText]}>{item}</Text></Pressable>)}</View>
         <View style={w.guidePanel}><Text style={w.guideHeading}>{mimiCategory.toUpperCase()} · MINI LESSON</Text><Text style={w.topicTitle}>{(mimiLessons[mimiCategory])[mimiStep][0]}</Text><Text style={w.topicCopy}>{(mimiLessons[mimiCategory])[mimiStep][1]}</Text><Pressable style={w.mimiBack} onPress={()=>speakMimi((mimiLessons[mimiCategory])[mimiStep][0]+". "+(mimiLessons[mimiCategory])[mimiStep][1])}><Text style={w.mimiBackText}>▶ Hear Mimi explain this step</Text></Pressable><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setMimiStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setMimiStep(v=>v>=(mimiLessons[mimiCategory]).length-1?0:v+1)}><Text style={w.mimiNextText}>{mimiStep>=(mimiLessons[mimiCategory]).length-1?"Start again":"Next step →"}</Text></Pressable></View><Text style={w.guideCopy}>STEP {mimiStep+1} OF {mimiLessons[mimiCategory].length}</Text></View>
-        <Text style={w.sectionTitle}>Watch and learn</Text><Text style={w.sectionLead}>Real demonstrations from beauty educators. Mimi's notes tell you what to look for.</Text>
-        <View style={w.videoCard}><View style={w.videoFrame}>{React.createElement("iframe",{title:"Simple skincare routine by dermatologist",src:"https://www.youtube-nocookie.com/embed/DUBrDEtmdmM",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View><Text style={w.guideHeading}>SKIN CARE · DERMATOLOGIST</Text><Text style={w.guideTitle}>A simple, science-backed skincare routine</Text><Text style={w.guideCopy}>Mimi says: watch for the basic order — cleanse, optional treatment, moisturize, then sunscreen in the morning.</Text></View>
-        <View style={w.videoCard}><View style={w.videoFrame}>{React.createElement("iframe",{title:"Beginner makeup step by step",src:"https://www.youtube-nocookie.com/embed/imgklZ01gKk",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View><Text style={w.guideHeading}>MAKEUP · BEGINNER FRIENDLY</Text><Text style={w.guideTitle}>A full makeup routine, explained step by step</Text><Text style={w.guideCopy}>Mimi says: pause whenever you need. You do not need every product shown to create your own look.</Text></View>
-        <View style={w.notePanel}><Text style={w.noteTitle}>Mimi keeps it simple</Text><Text style={w.noteCopy}>Videos are made by their original creators and play from YouTube. Mimi's mini-lessons are Pretty Theory's own beginner-friendly guides; she is not edited into those creators' videos.</Text></View>
+        <Text style={w.sectionTitle}>Watch, learn & practise</Text>
+        <Text style={w.sectionLead}>A growing library of real demonstrations, selected for clear teaching and credible sources. Start with the basics, pause whenever you need, and learn at your own pace.</Text>
+        <View style={w.tagWrap}>{["All","Skin care","Skin concerns","Makeup"].map(item=><Pressable key={item} onPress={()=>setTutorialFilter(item)} style={[w.tag,tutorialFilter===item&&w.selectedTag]}><Text style={[w.tagText,tutorialFilter===item&&w.selectedTagText]}>{item}</Text></Pressable>)}</View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Your learning progress ♡</Text><Text style={w.noteCopy}>{watchedTutorials.length} of {learningVideos.length} lessons marked watched · {savedTutorials.length} saved for later. Your progress is saved on this device.</Text></View>
+        {learningVideos.filter(video=>tutorialFilter==="All"||video.category===tutorialFilter).map(video=><View key={video.id} style={w.videoCard}>
+          <View style={w.videoFrame}>{React.createElement("iframe",{title:video.title,src:"https://www.youtube-nocookie.com/embed/"+video.youtubeId,loading:"lazy",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:true,style:{width:"100%",height:"100%",border:0}})}</View>
+          <Text style={w.guideHeading}>{video.category.toUpperCase()} · {video.level.toUpperCase()}</Text>
+          <Text style={w.guideTitle}>{video.title}</Text>
+          <Text style={w.guideCopy}>By {video.creator} · {video.credibility}</Text>
+          <Text style={w.guideCopy}>{video.note}</Text>
+          {!!video.disclosure&&<Text style={w.reminderFine}>{video.disclosure}</Text>}
+          <View style={{flexDirection:"row",gap:8,flexWrap:"wrap",marginTop:12}}>
+            <Pressable onPress={()=>setSavedTutorials(current=>current.includes(video.id)?current.filter(id=>id!==video.id):[...current,video.id])} style={w.mimiBack}><Text style={w.mimiBackText}>{savedTutorials.includes(video.id)?"✓ Saved":"♡ Save for later"}</Text></Pressable>
+            <Pressable onPress={()=>setWatchedTutorials(current=>current.includes(video.id)?current.filter(id=>id!==video.id):[...current,video.id])} style={w.mimiNext}><Text style={w.mimiNextText}>{watchedTutorials.includes(video.id)?"✓ Watched":"Mark as watched"}</Text></Pressable>
+          </View>
+        </View>)}
+        <View style={w.notePanel}><Text style={w.noteTitle}>Mimi keeps it honest</Text><Text style={w.noteCopy}>Videos remain the property of their original creators and play through YouTube's embed player. Pretty Theory does not claim to have made or medically approved these videos. Skincare videos are educational, not personal medical advice. Check product labels, and speak with a qualified clinician about persistent or severe skin concerns.</Text></View>
       </View>}
       {webPage==="Beauty Playground" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY PLAYGROUND</Text><Text style={w.sectionTitle}>Your whole beauty era, in one place.</Text><Text style={w.sectionLead}>A fun little corner to experiment, learn new skills, and build your own signature style. No rules, no pressure, and no need to buy everything.</Text><View style={w.cardGrid}>{[["♡","Fragrance wardrobe","Learn fragrance families, layering basics, and how to find a scent that feels like you."],["✧","Beauty tools 101","Brushes, sponges, lash curlers, and how to clean your tools."],["☼","Body-care rituals","Shower routines, exfoliation basics, body lotion layering, and everyday care."],["✿","Nail inspiration","French tips, chrome, press-ons, nail shapes, and simple at-home care."],["〰","Lash & brow studio","Lash maps, brow styles, gentle maintenance, and everyday definition."],["💋","Lip wardrobe","Lip liner shapes, gloss combinations, lip prep, and day-to-night lip looks."]].map(([icon,title,copy])=><View key={title} style={w.topicCard}><Text style={w.topicNumber}>{icon} · THE BEAUTY EDIT</Text><Text style={w.topicTitle}>{title}</Text><Text style={w.topicCopy}>{copy}</Text><Text style={w.textLink}>Explore the beauty edit ✦</Text></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Your style, your rules</Text><Text style={w.noteCopy}>Try what sounds fun, skip what doesn't, and remember that beauty routines should feel good in your real life and fit your budget.</Text></View></View>}
       {webPage==="Makeup Map" && <MakeupMap/>}
