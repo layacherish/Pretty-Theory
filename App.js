@@ -82,6 +82,8 @@ export default function App() {
   const [accountCanResend,setAccountCanResend] = useState(false);
   const [accountError,setAccountError] = useState("");
   const [signupBirthday,setSignupBirthday] = useState("");
+  const [signupStep,setSignupStep] = useState("birthday");
+  const [notificationPrefsLoaded,setNotificationPrefsLoaded] = useState(false);
   const [onboardingPrefs,setOnboardingPrefs] = useState({skinInterests:[],makeupExperience:"Beginner",favoriteStyle:"Natural everyday",budget:"Under $25",favoriteArtists:"",city:"",state:"",country:"United States"});
   const [onboardingStep,setOnboardingStep] = useState("preferences");
   const [onboardingNotice,setOnboardingNotice] = useState("");
@@ -255,12 +257,16 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem("pretty-theory-notification-preferences").then(raw=>{if(active&&raw){const saved=JSON.parse(raw);setNotificationPrefs(current=>({...current,...saved}));}}).catch(()=>{});
+    AsyncStorage.getItem("pretty-theory-notification-preferences").then(raw=>{if(active&&raw){const saved=JSON.parse(raw);setNotificationPrefs(current=>({...current,...saved}));}}).catch(()=>{}).finally(()=>{if(active)setNotificationPrefsLoaded(true);});
     return () => { active=false; };
   }, []);
   useEffect(() => {
-    if(authUser?.id) AsyncStorage.setItem("pretty-theory-notification-preferences",JSON.stringify(notificationPrefs)).catch(()=>{});
-  },[notificationPrefs,authUser?.id]);
+    if(notificationPrefsLoaded&&authUser?.id) AsyncStorage.setItem("pretty-theory-notification-preferences",JSON.stringify(notificationPrefs)).catch(()=>{});
+  },[notificationPrefs,notificationPrefsLoaded,authUser?.id]);
+  useEffect(() => {
+    const saved=authUser?.user_metadata?.beauty_preferences;
+    if(saved&&typeof saved==="object") setOnboardingPrefs(current=>({...current,...saved}));
+  },[authUser?.id]);
 
   useEffect(() => {
     let active = true;
@@ -320,6 +326,15 @@ export default function App() {
       setAccountPassword("");
     } catch (error) { setAccountError(error?.message || "We couldn't complete that. Please try again."); }
     finally { setAccountBusy(false); }
+  };
+  const continueFromBirthday = () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(signupBirthday)) { setAccountError("Please enter your birthday in YYYY-MM-DD format."); return; }
+    const dob=new Date(signupBirthday+"T00:00:00");
+    if(Number.isNaN(dob.getTime())||dob.toISOString().slice(0,10)!==signupBirthday){setAccountError("Please enter a valid birthday.");return;}
+    const now=new Date();let age=now.getFullYear()-dob.getFullYear();const beforeBirthday=now.getMonth()<dob.getMonth()||(now.getMonth()===dob.getMonth()&&now.getDate()<dob.getDate());if(beforeBirthday)age--;
+    if(age<13){setAccountError("Pretty Theory accounts are available for ages 13 and up.");return;}
+    if(age>120||dob>now){setAccountError("Please check the birthday you entered.");return;}
+    setAccountError("");setSignupStep("account");
   };
   const saveOnboardingPreferences = async () => {
     setOnboardingNotice("");
@@ -989,8 +1004,9 @@ export default function App() {
           <Pressable style={[w.primaryButton,{marginTop:18}]} onPress={()=>setWebPage("Explore")}><Text style={w.primaryButtonText}>Explore everything →</Text></Pressable>
           <Pressable style={[w.secondaryButton,{marginTop:12}]} onPress={signOutAccount}><Text style={w.secondaryButtonText}>Log out</Text></Pressable>
         </View> : <View style={[w.guidePanel,isNarrowScreen&&w.guidePanelMobile]}>
-          <Text style={w.sectionLead}>{accountMode==="signup"?"Start with your birthday, then create your Pretty Theory account.":"Log in to your Pretty Theory account."}</Text>
-          {accountMode==="signup" ? <><Text style={w.guideHeading}>YOUR BIRTHDAY</Text><WebTextInput value={signupBirthday} onChangeText={setSignupBirthday} placeholder="YYYY-MM-DD" autoCapitalize="none" style={{marginBottom:15}}/><Text style={w.guideCopy}>Pretty Theory is for members ages 13 and up. Your birthday is private and won't appear on your public profile.</Text></> : null}
+          <Text style={w.sectionLead}>{accountMode==="signup"?"Create your account in a couple of quick steps.":"Log in to your Pretty Theory account."}</Text>
+          {accountMode==="signup" && signupStep==="birthday" ? <View><Text style={w.guideHeading}>FIRST, YOUR BIRTHDAY</Text><WebTextInput value={signupBirthday} onChangeText={setSignupBirthday} placeholder="YYYY-MM-DD" autoCapitalize="none" style={{marginBottom:15}}/><Text style={w.guideCopy}>Pretty Theory is for members ages 13 and up. Your birthday is private and won't appear on your public profile.</Text>{accountError?<Text style={w.errorText}>{accountError}</Text>:null}<Pressable style={[w.primaryButton,{marginTop:16}]} onPress={continueFromBirthday}><Text style={w.primaryButtonText}>Continue to sign up →</Text></Pressable><Pressable style={{marginTop:18}} onPress={()=>{setAccountMode("login");setSignupStep("account");setAccountError("");}}><Text style={w.textLink}>Already a member? Log in</Text></Pressable></View> : <View>
+          {accountMode==="signup" ? <View style={{backgroundColor:C.pale,borderRadius:12,padding:12,marginBottom:14}}><Text style={w.guideCopy}>Birthday saved: {signupBirthday} · Next, create your login.</Text></View> : null}
           <Text style={w.guideHeading}>EMAIL</Text>
           <WebTextInput value={accountEmail} onChangeText={setAccountEmail} placeholder="Enter your email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={{marginBottom:15}}/>
           <Text style={w.guideHeading}>PASSWORD</Text>
@@ -999,7 +1015,9 @@ export default function App() {
           {accountNotice ? <View style={[w.notePanel,{flexDirection:"row",alignItems:"center",gap:10}]}><Text style={[w.noteCopy,{flex:1}]}>{accountNotice}</Text><Pressable onPress={()=>setAccountNotice("")}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View> : null}
           {accountCanResend && accountMode==="signup" ? <Pressable disabled={accountBusy} style={{marginTop:10,alignSelf:"flex-start"}} onPress={resendConfirmation}><Text style={w.textLink}>{accountBusy?"Sending…":"Resend verification email"}</Text></Pressable> : null}
           <Pressable disabled={accountBusy} style={[w.primaryButton,{marginTop:16,opacity:accountBusy?0.6:1}]} onPress={submitAccount}><Text style={w.primaryButtonText}>{accountBusy?"Please wait…":accountMode==="signup"?"Create my free account ♡":"Log in →"}</Text></Pressable>
-          <Pressable style={{marginTop:18}} onPress={()=>{setAccountMode(v=>v==="signup"?"login":"signup");setAccountError("");setAccountNotice("");}}><Text style={w.textLink}>{accountMode==="signup"?"Already have an account? Log in":"New here? Create a free account"}</Text></Pressable>
+          <Pressable style={{marginTop:18}} onPress={()=>{setAccountMode(v=>v==="signup"?"login":"signup");setSignupStep("birthday");setAccountError("");setAccountNotice("");}}><Text style={w.textLink}>{accountMode==="signup"?"Already have an account? Log in":"New here? Create a free account"}</Text></Pressable>
+          {accountMode==="signup" ? <Pressable style={{marginTop:12}} onPress={()=>setSignupStep("birthday")}><Text style={w.textLink}>← Change birthday</Text></Pressable> : null}
+          </View>}
         </View>}
         {authUser ? <View style={w.notePanel}><Text style={w.noteTitle}>Your account settings</Text><Text style={w.noteCopy}>Update your beauty preferences, manage notifications, or review your membership anytime.</Text><View style={{flexDirection:"row",gap:8,flexWrap:"wrap",marginTop:12}}><Pressable onPress={()=>setWebPage("My Preferences")}><Text style={w.textLink}>Edit preferences →</Text></Pressable><Pressable onPress={()=>setWebPage("Notifications")}><Text style={w.textLink}>Notifications →</Text></Pressable><Pressable onPress={()=>setWebPage("Membership")}><Text style={w.textLink}>Membership →</Text></Pressable></View></View> : null}
       </View>}
