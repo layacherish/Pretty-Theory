@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
+import PrettyTheoryHub from "./PrettyTheoryHub";
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, TextInput, Image,
   StyleSheet, StatusBar, Platform, useWindowDimensions
@@ -129,6 +130,8 @@ export default function App() {
   const [productError, setProductError] = useState("");
   const [webSkinConcerns, setWebSkinConcerns] = useState([]);
   const [webSkinBudget, setWebSkinBudget] = useState("Under $25");
+  const [makeupFinishPref,setMakeupFinishPref] = useState("Not sure");
+  const [makeupCoveragePref,setMakeupCoveragePref] = useState("Not sure");
   const [complexionDepth, setComplexionDepth] = useState("Medium");
   const [faceShape, setFaceShape] = useState("Not sure");
   const [eyeShape, setEyeShape] = useState("Not sure");
@@ -995,7 +998,7 @@ export default function App() {
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home","Explore","Event Edit","Community","Mimi's Studio","Pretty Scan","Membership","Notifications","Account"];
+  const webNav = ["Home","Explore","Event Edit","Community","Mimi's Studio","Pretty Scan","Skin Rituals","My Beauty Shelf","Beauty Calendar","Membership","Notifications","Account"];
   const visibleWebNav = authUser ? webNav : ["Home","Account"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
@@ -1145,10 +1148,10 @@ export default function App() {
       {webPage==="Explore" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Explore your beauty space.</Text><Text style={w.sectionLead}>A clean little directory for every feature — choose what you want to learn or do next.</Text>
         {[
-          ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan"],
+          ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan","My Beauty Shelf","Beauty Calendar"],
           ["MAKEUP STUDIO","Makeup","Makeup Map","Feature Match"],
           ["EVENTS & INSPIRATION","Event Edit"],
-          ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground"],
+          ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground","Beauty Journal","Moodboard","Beauty Cam"],
           ["COMMUNITY & MORE","Community","Mimi's Studio","Product Guide","Membership","About"]
         ].map(([heading,...items])=><View key={heading} style={{marginBottom:22}}><Text style={w.sectionKicker}>{heading}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}>{items.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,minWidth:isNarrowScreen?"46%":180,flexGrow:1}}><Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>{item}</Text><Text style={{fontSize:10,color:C.muted,marginTop:4}}>Explore feature  ↗</Text></Pressable>)}</View></View>)}
       </View>}
@@ -1169,7 +1172,23 @@ export default function App() {
           <Text style={w.guideHeading}>04 · WHAT WOULD YOU LIKE HELP WITH?</Text><View style={w.tagWrap}>{["Oily or shiny","Dry or tight","Combination","Balanced","Not sure yet"].map(v=><Pressable key={v} onPress={()=>setWebSkinType(v)} style={[w.tag,webSkinType===v&&w.selectedTag]}><Text style={[w.tagText,webSkinType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
           <Text style={w.guideHeading}>05 · WHAT WOULD YOU LIKE HELP WITH?</Text><View style={w.tagWrap}>{["Breakouts","Dryness","Oiliness","Uneven tone","Texture","Sensitivity","Redness","Dark spots"].map(v=><Pressable key={v} onPress={()=>setWebSkinConcerns(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])} style={[w.tag,webSkinConcerns.includes(v)&&w.selectedTag]}><Text style={[w.tagText,webSkinConcerns.includes(v)&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
           <Text style={w.guideHeading}>06 · YOUR BUDGET</Text><View style={w.tagWrap}>{["Under $15","Under $25","$25–$50","Flexible"].map(v=><Pressable key={v} onPress={()=>setWebSkinBudget(v)} style={[w.tag,webSkinBudget===v&&w.selectedTag]}><Text style={[w.tagText,webSkinBudget===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
-
+          <View style={{backgroundColor:"#F7ECEA",borderWidth:1,borderColor:C.line,borderRadius:16,padding:15,marginTop:16}}>
+            <Text style={w.guideHeading}>MIMI'S LITTLE BEAUTY DICTIONARY ♡</Text>
+            <Text style={w.guideTitle}>Not sure about a beauty term?</Text>
+            <Text style={w.guideCopy}>You're in the right place. Mimi explains it here, without sending you to another feature.</Text>
+            <Text style={w.guideHeading}>MAKEUP FINISH · HOW YOUR MAKEUP LOOKS</Text>
+            <Text style={w.guideCopy}>Dewy = glowy; matte = less shine; natural = looks like your skin. It's okay to choose Not sure.</Text>
+            <View style={w.tagWrap}>{["Dewy","Matte","Natural","Not sure"].map(v=><Pressable key={v} onPress={()=>setMakeupFinishPref(v)} style={[w.tag,makeupFinishPref===v&&w.selectedTag]}><Text style={[w.tagText,makeupFinishPref===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+            <Text style={w.guideHeading}>COVERAGE · HOW MUCH YOUR BASE COVERS</Text>
+            <Text style={w.guideCopy}>Light lets more natural skin show; medium covers a little more; full gives more coverage. None is better than another.</Text>
+            <View style={w.tagWrap}>{["Light","Medium","Full","Not sure"].map(v=><Pressable key={v} onPress={()=>setMakeupCoveragePref(v)} style={[w.tag,makeupCoveragePref===v&&w.selectedTag]}><Text style={[w.tagText,makeupCoveragePref===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+            <Text style={w.guideHeading}>UNDER-EYE COVERAGE · FOR EVERYONE</Text>
+            <Text style={w.guideCopy}>Dark circles, puffiness, hollowness, folds, and discoloration are all normal. Mimi can show gentle concealer placement, thin layering, and color-corrector options for different skin depths and undertones. Makeup can soften shadows, but it cannot remove physical puffiness.</Text>
+            <Text style={w.guideHeading}>MIMI CAN HELP RIGHT HERE</Text>
+            <Text style={w.guideCopy}>If you choose Not sure, read the explanation here. If you're still unsure, leave it unknown. Your profile will never guess for you.</Text>
+          </View>
+          <Pressable style={w.primaryButton} onPress={async()=>{try{const {data:{user}}=await supabase.auth.getUser();const prior=user?.user_metadata?.pretty_theory_memory||{};const {error}=await supabase.auth.updateUser({data:{pretty_theory_memory:{version:1,products:[],rituals:{completed:[],points:0,unlocked:[]},looks:[],calendar:[],journal:[],moodboard:[],...prior,skinProfile:{skinType:skinTypeAssessment,selfDescribedType:webSkinType,concerns:webSkinConcerns,budget:webSkinBudget,makeupFinish:makeupFinishPref,makeupCoverage:makeupCoveragePref,updatedAt:new Date().toISOString()}}}});if(error)throw error;setSkinAnalysisError("Your Pretty Scanner profile is saved to your account ♡");}catch(e){setSkinAnalysisError("We couldn't save your profile yet. Please try again.");}}}><Text style={w.primaryButtonText}>Save my beauty profile ♡</Text></Pressable>
+          {skinAnalysisError?<Text style={w.guideCopy}>{skinAnalysisError}</Text>:null}
         </View>
         <View style={w.notePanel}><Text style={w.noteTitle}>Your skin profile estimate</Text><Text style={w.noteCopy}>Based on your answers: {skinTypeAssessment}. Your self-described skin feel: {webSkinType}. Focus: {webSkinConcerns.length?webSkinConcerns.join(", "):"still exploring"}. Budget: {webSkinBudget}. {skinTypeAssessment==="Not enough information yet"?"Answer all three questions above for a clearer estimate.": "Use this as a starting point, not a permanent label."} A gentle cleanser, moisturizer, and broad-spectrum SPF 30+ are a practical foundation; add targeted products one at a time.</Text><Text style={w.textLink} onPress={()=>setWebPage("Product Guide")}>See affordable skincare picks →</Text></View>
       </View>}
@@ -1250,37 +1269,8 @@ export default function App() {
         <View style={w.notePanel}><Text style={w.noteTitle}>How we label professional recommendations</Text><Text style={w.noteCopy}>Vanicream Gentle Facial Cleanser is included in a published affordable-skincare list by a licensed esthetician. The mineral sunscreen choices are identified by their active ingredients (zinc oxide and/or titanium dioxide) and supported by professional dermatology guidance. We do not claim that every product has been individually tested or personally approved by an aesthetician. Pretty Theory does not diagnose skin conditions. Patch-test, check ingredients, and seek a qualified clinician for persistent or painful concerns.</Text></View>
         <Text style={w.smallHeading}>PROFESSIONAL REFERENCE LINKS</Text><Text style={w.textLink} onPress={()=>window.open("https://benable.com/hannaharris/affordable-skincare-i-recommend-as-a-licensed-esthetician-02","_blank","noopener,noreferrer")}>Licensed esthetician's affordable skincare picks ↗</Text><Text style={w.textLink} onPress={()=>window.open("https://www.nytimes.com/wirecutter/","_blank","noopener,noreferrer")}>Wirecutter skincare testing and recommendations ↗</Text>
       </View>}
-      {webPage==="Skin Rituals" && <View style={w.section}><Text style={w.sectionKicker}>THE SKIN RITUAL ROOM</Text><Text style={w.sectionTitle}>A little extra care, the right way.</Text><Text style={w.sectionLead}>How-to guides for masks, lip care, eye patches, exfoliation, and weekly reset routines. Product labels always come first because timing varies by formula.</Text>
-        <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={76}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR LITTLE BEAUTY BESTIE</Text></View><Text style={w.mimiSparkle}>♡</Text></View><Text style={w.mimiBubble}>“Hey pretty! Let's wash that face together, one tiny step at a time. No rushing, okayyy? 💗”</Text><Text style={w.mimiStepCount}>FACE-WASH ROUTINE · STEP {skinBuddyStep+1} OF {skinBuddySteps.length}</Text><Text style={w.mimiStepTitle}>{skinBuddySteps[skinBuddyStep][0]}</Text><Text style={w.mimiStepCopy}>{skinBuddySteps[skinBuddyStep][1]}</Text><View style={w.mimiActions}><Pressable style={w.mimiBack} onPress={()=>setSkinBuddyStep(v=>Math.max(0,v-1))}><Text style={w.mimiBackText}>Back</Text></Pressable><Pressable style={w.mimiNext} onPress={()=>setSkinBuddyStep(v=>v>=skinBuddySteps.length-1?0:v+1)}><Text style={w.mimiNextText}>{skinBuddyStep===skinBuddySteps.length-1?"Start again ♡":"Next step →"}</Text></Pressable></View><Text style={w.mimiFoot}>Mimi's tip: use products made for your skin and follow each label. If something stings or burns, rinse it off and stop using it.</Text></View>
-        <View style={w.dailyGame}>
-          <View style={w.gameTop}><View><Text style={w.gameKicker}>✦ YOUR DAILY BEAUTY BREAK</Text><Text style={w.gameTitle}>Mimi's Glow Club</Text></View><Text style={w.gameCrown}>♡</Text></View>
-          <Text style={w.gameCopy}>Little real-life missions, quick beauty games, and gentle progress. Mimi is here to play along — no pressure, no perfect-skin rules.</Text>
-          <View style={{flexDirection:"row",gap:10,marginBottom:16}}>
-            <View style={{flex:1,backgroundColor:"#F5E8E5",borderRadius:14,padding:13}}><Text style={w.gameKicker}>GLOW POINTS</Text><Text style={{fontSize:24,color:C.wine,fontFamily:"Georgia"}}>{ritualPoints} ✦</Text></View>
-            <View style={{flex:1,backgroundColor:"#F5E8E5",borderRadius:14,padding:13}}><Text style={w.gameKicker}>GENTLE STREAK</Text><Text style={{fontSize:24,color:C.wine,fontFamily:"Georgia"}}>{ritualStreak} days ♡</Text></View>
-          </View>
-          <View style={w.gameProgress}><Text style={w.gameProgressText}>TODAY'S LITTLE WINS</Text><Text style={w.gameProgressText}>{glowDone.length} / 3 complete</Text></View>
-          <View style={w.gameBar}><View style={[w.gameBarFill,{width:(glowDone.length/3*100)+"%"}]}/></View>
-          {[["☀","AM glow","Cleanse gently, moisturize, and finish with broad-spectrum SPF 30+."],["♡","Your skin's mood","Choose one optional, skin-comfortable ritual. Follow the product label."],["☾","PM reset","Remove makeup if worn, cleanse gently, and moisturize."]].map(([icon,title,copy])=><Pressable key={title} onPress={()=>toggleGlowTask(title)} style={[w.gameTask,glowDone.includes(title)&&w.gameTaskDone]}><Text style={w.gameTaskIcon}>{glowDone.includes(title)?"✓":icon}</Text><View style={{flex:1}}><Text style={w.gameTaskTitle}>{title}</Text><Text style={w.gameTaskCopy}>{copy}</Text></View><Text style={w.gameLock}>{glowDone.includes(title)?"✦":"＋"}</Text></Pressable>)}
-          <View style={w.gameReward}><Text style={w.gameRewardTitle}>Mimi's Ingredient Detective ✧</Text><Text style={w.gameRewardCopy}>Quick question: your face feels tight after washing. What's the gentlest next move?</Text>
-            {[[ "gentle","Use a gentle cleanser and a comfortable moisturizer" ],["scrub","Scrub until your skin feels squeaky-clean"],["strong","Layer several strong exfoliating products"]].map(([value,label])=><Pressable key={value} onPress={()=>answerRitualQuiz(value)} style={{backgroundColor:ritualQuizChoice===value?"#F4E1E1":C.white,borderWidth:1,borderColor:ritualQuizChoice===value?C.rose:C.line,borderRadius:12,padding:12,marginTop:8}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}
-            {!!ritualQuizMessage&&<Text style={w.reminderStatus}>{ritualQuizMessage}</Text>}
-            {ritualQuizDone&&<Text style={{fontSize:10,color:C.rose,fontWeight:"800",marginTop:8}}>TODAY'S MINI GAME COMPLETE · +10 ✦</Text>}
-          </View>
-          <View style={w.gameReward}><Text style={w.gameRewardTitle}>Your little milestones ✧</Text><Text style={w.gameRewardCopy}>Earn points for showing up, build gentle streaks, and unlock mini-guides and badges as you go. Progress is encouragement, not a skin score.</Text></View>
-          <View style={w.reminderPanel}><Text style={w.noteTitle}>A gentle nudge, at your time ♡</Text><Text style={w.noteCopy}>Choose a daily reminder for your little self-care moment.</Text><View style={w.reminderControls}><WebTextInput value={reminderTime} onChangeText={setReminderTime} placeholder="20:00" style={w.reminderInput}/><Pressable onPress={enableGlowReminder} style={w.reminderButton}><Text style={w.reminderButtonText}>{remindersEnabled?"Reminder on ✓":"Set browser reminder ♡"}</Text></Pressable></View>{!!reminderMessage&&<Text style={w.reminderStatus}>{reminderMessage}</Text>}<Text style={w.reminderFine}>Browser reminders only work while this page remains open and notifications are allowed.</Text></View>
-        </View>
-        <View style={w.reminderPanel}>
-          <Text style={w.noteTitle}>Pretty Theory email notes ♡</Text>
-          <Text style={w.noteCopy}>Choose the updates you actually want. Account security emails stay on for everyone.</Text>
-          {[[ "product_updates","Beauty updates, new tutorials & launches" ],["skin_ritual_reminders","Skin Ritual reminders by email" ],["welcome_back_emails","Occasional Mimi welcome-back notes" ]].map(([key,label])=><Pressable key={key} onPress={()=>saveEmailPreferences({...emailPreferences,[key]:!emailPreferences[key]})} style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={{flex:1,fontSize:12,color:C.wine}}>{label}</Text><View style={{width:42,height:24,borderRadius:14,backgroundColor:emailPreferences[key]?C.wine:"#E7DAD7",justifyContent:"center",padding:3,alignItems:emailPreferences[key]?"flex-end":"flex-start"}}><View style={{width:18,height:18,borderRadius:10,backgroundColor:C.white}}/></View></Pressable>)}
-          <Text style={{fontSize:10,color:C.muted,marginTop:12}}>Email reminder time</Text>
-          <WebTextInput value={emailPreferences.reminder_time} onChangeText={v=>setEmailPreferences(p=>({...p,reminder_time:v}))} placeholder="20:00" style={w.reminderInput}/>
-          <Pressable onPress={()=>saveEmailPreferences(emailPreferences)} style={w.reminderButton}><Text style={w.reminderButtonText}>Save email preferences ♡</Text></Pressable>
-          {!!emailPreferenceMessage&&<Text style={w.reminderStatus}>{emailPreferenceMessage}</Text>}
-          <Text style={w.reminderFine}>You can change these choices any time. Email campaigns and scheduled reminders will activate once Pretty Theory's mail delivery is connected.</Text>
-        </View>
-        <View style={w.guidePanel}><Text style={w.guideHeading}>YOUR GENTLE WEEKLY RESET</Text>{[["Daily","Cleanse gently, moisturize, and use broad-spectrum SPF 30+ in the morning."],["Optional weekly treatment","Choose one mask based on how your skin feels. Avoid stacking multiple active treatments."],["As needed","Use a lip mask or eye patches according to their package directions; these are optional extras."],["After any mask","Rinse if directed, pat dry, moisturize, and skip other irritating products if skin feels sensitive."]].map(([t,d])=><View key={t} style={w.guideRow}><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Remember</Text><Text style={w.noteCopy}>There is no universal mask timer. Follow the exact product label; leaving a rinse-off mask on longer can irritate skin. Keep products out of the eye itself and stop if you feel burning, swelling, or significant irritation.</Text></View></View>}
+      {webPage==="Skin Rituals" && <PrettyTheoryHub user={authUser} supabase={supabase} initialSection="Skin Rituals" onSectionChange={setWebPage}/>}
+      {["My Beauty Shelf","Beauty Calendar","Beauty Journal","Moodboard","Beauty Cam"].includes(webPage) && <PrettyTheoryHub user={authUser} supabase={supabase} initialSection={webPage} onSectionChange={setWebPage}/>}
       {webPage==="Mimi's Studio" && <View style={w.section}>
         <Text style={w.sectionKicker}>MEET MIMI · YOUR BEAUTY GUIDE</Text>
         <View style={w.mimiCoach}><View style={w.mimiTop}><MimiMascot size={88}/><View style={{flex:1}}><Text style={w.mimiName}>Mimi</Text><Text style={w.mimiRole}>YOUR CALM BEAUTY COMPANION</Text></View></View><Text style={w.mimiBubble}>“Hey! Tell me what we're working on. I'll show you one little step at a time. No pressure, no complicated beauty words.”</Text></View>
