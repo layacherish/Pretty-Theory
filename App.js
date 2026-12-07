@@ -1102,62 +1102,73 @@ export default function App() {
     </ScrollView>;
   };
   const VelvetMemberPreview = () => {
-    const [view,setView] = useState("Feed");
-    const [liked,setLiked] = useState([]);
-    const [following,setFollowing] = useState([]);
-    const demoPosts = [
-      {id:"mimi-guide",name:"Mimi ♡",handle:"@mimisglowclub",official:true,category:"WELCOME",caption:"Your first time in the Velvet Lounge? 🎀\n\nHiii pretty! I'm so happy you're here. This is your little beauty corner to meet other girls, share what you're loving, and learn from each other.\n\n01 · Make your profile yours — add your name, username, bio, and a little personality.\n02 · Find your beauty people — search members and follow the ones whose posts you enjoy.\n03 · Share a post — choose a category, write a caption, and add a photo or video.\n04 · Show some love — like posts and leave kind comments.\n05 · Keep it safe & sweet — be kind, protect your privacy, and report anything that feels wrong.\n\nWith love, Mimi ♡",likes:842,comments:214},
-      {id:"post1",name:"Sofia",handle:"@sofiasglow",category:"Skincare",caption:"Finally found a simple night routine that I can actually stick to. Cleanser, moisturizer, and done ♡",likes:28,comments:6},
-      {id:"post2",name:"Jade",handle:"@jadebeauty",category:"Makeup look",caption:"Soft rosy makeup for today 🎀 still learning but having fun with it!",likes:46,comments:9}
-    ];
-    return <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
-      <Text style={w.sectionKicker}>THE VELVET LOUNGE · MEMBER PREVIEW</Text>
-      <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Your beauty girls, your little corner.</Text>
-      <Text style={w.sectionLead}>You're viewing a sample member experience. This is a private preview mode for review only — no account is created and no changes are saved.</Text>
-      <View style={{backgroundColor:"#451321",borderRadius:20,padding:20,marginBottom:18}}>
-        <Text style={{color:"#E7C4C7",fontSize:10,letterSpacing:2}}>PRETTY THEORY</Text>
-        <Text style={{color:"#FFF8F2",fontSize:29,fontFamily:"Georgia",fontStyle:"italic",marginTop:8}}>Velvet Lounge ♡</Text>
-        <Text style={{color:"#EBC3CD",fontSize:11,marginTop:6}}>A LITTLE SPACE FOR ALL THINGS PRETTY 🎀</Text>
+    const [screen,setScreen] = useState("Profile");
+    const [profileTab,setProfileTab] = useState("Posts");
+    const [name,setName] = useState("Beauty Bestie");
+    const [username,setUsername] = useState("beautybestie_demo");
+    const [bio,setBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");
+    const [banner,setBanner] = useState("Bow");
+    const [frame,setFrame] = useState("Gold sparkle");
+    const [nameplate,setNameplate] = useState("Velvet Lounge");
+    const [saved,setSaved] = useState(false);
+    const [following,setFollowing] = useState(false);
+    const choices = (title,items,value,setter) => <View style={{marginTop:18}}>
+      <Text style={{fontSize:11,letterSpacing:1.7,color:"#7D3448",fontWeight:"800",marginBottom:10}}>{title}</Text>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{items.map(item=><Pressable key={item} onPress={()=>setter(item)} style={{paddingVertical:10,paddingHorizontal:13,borderRadius:18,borderWidth:1,borderColor:value===item?"#6B1F35":"#E8D8D2",backgroundColor:value===item?"#6B1F35":"#FFFDFC"}}><Text style={{fontSize:11,fontWeight:"700",color:value===item?"#FFF8F2":"#633044"}}>{item}</Text></Pressable>)}</View>
+    </View>;
+    const top = <View style={{alignItems:"center",paddingTop:8,paddingBottom:17}}>
+      <Text style={{fontFamily:"Georgia",fontStyle:"italic",fontSize:28,color:"#642039"}}>Pretty Theory <Text style={{color:"#A66B72"}}>✦</Text></Text>
+      <Text style={{fontSize:8,letterSpacing:2.5,color:"#94616A",marginTop:2}}>BEAUTY, MADE PERSONAL</Text>
+    </View>;
+    const nav = <View style={{flexDirection:"row",justifyContent:"space-around",borderTopWidth:1,borderColor:"#E9DCD5",paddingTop:12,marginTop:18}}>
+      {["Home","Learn","Glowy","Velvet Lounge","Profile"].map((item,i)=><Pressable key={item} onPress={()=>setScreen(item==="Profile"?"Profile":"Profile")} style={{alignItems:"center",flex:1}}><Text style={{fontSize:17,color:item==="Velvet Lounge"?"#6B1F35":"#9B7B7B"}}>{["⌂","✧","♡","🎀","◉"][i]}</Text><Text style={{fontSize:8,color:item==="Velvet Lounge"?"#6B1F35":"#8E7776",fontWeight:item==="Velvet Lounge"?"800":"500",marginTop:4}}>{item}</Text></Pressable>)}
+    </View>;
+    return <View style={[w.section,isNarrowScreen&&w.sectionMobile,{backgroundColor:"#FBF5F0",paddingTop:12,paddingBottom:28}]}>
+      <View style={{alignSelf:"center",backgroundColor:"#F3E4E0",borderWidth:1,borderColor:"#E5CBC6",borderRadius:20,paddingHorizontal:13,paddingVertical:7,marginBottom:12}}><Text style={{fontSize:9,letterSpacing:1.5,color:"#713247",fontWeight:"800"}}>PRIVATE MEMBER PREVIEW · SAMPLE DATA</Text></View>
+      {top}
+      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:15}}>
+        <Text style={{fontSize:18,color:"#78364B"}}>⌕</Text><Text style={{fontSize:18,color:"#78364B"}}>♧</Text>
       </View>
-      <View style={{flexDirection:"row",gap:8,flexWrap:"wrap",marginBottom:16}}>
-        {["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>setView(v)} style={[w.tag,view===v&&w.selectedTag]}><Text style={[w.tagText,view===v&&w.selectedTagText]}>{v}</Text></Pressable>)}
+      <View style={{backgroundColor:"#FFFDFC",borderRadius:23,borderWidth:1,borderColor:"#EADBD4",padding:16,overflow:"hidden"}}>
+        <View style={{position:"absolute",top:3,left:12}}><Text style={{fontSize:24,color:"#9A5367"}}>🎀</Text></View>
+        <View style={{position:"absolute",top:3,right:12}}><Text style={{fontSize:24,color:"#9A5367"}}>🎀</Text></View>
+        <View style={{alignItems:"center",paddingTop:14}}>
+          <View style={{width:88,height:88,borderRadius:48,backgroundColor:"#F2DDE0",borderWidth:3,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:30,color:"#6B1F35",fontFamily:"Georgia"}}>{screen==="Mimi"?"M":"BB"}</Text></View>
+          <Text style={{fontFamily:"Georgia",fontSize:26,color:"#642039",marginTop:9}}>{screen==="Mimi"?"Mimi ♡":name+" ♡"}</Text>
+          <Text style={{fontSize:11,color:"#956A70",marginTop:2}}>@{screen==="Mimi"?"mimisglowclub":username}</Text>
+          <View style={{backgroundColor:"#F2E3DF",borderRadius:15,paddingHorizontal:10,paddingVertical:5,marginTop:8}}><Text style={{fontSize:9,color:"#713247",fontWeight:"800"}}>{screen==="Mimi"?"✦ OFFICIAL PRETTY THEORY":nameplate.toUpperCase()}</Text></View>
+          <Text style={{fontSize:12,lineHeight:19,color:"#775F61",textAlign:"center",marginTop:11,maxWidth:290}}>{screen==="Mimi"?"Your beauty bestie 💋\nSkincare, makeup & all things pretty ♡":bio}</Text>
+          {screen==="Mimi"?<Pressable onPress={()=>setFollowing(v=>!v)} style={{marginTop:12,backgroundColor:following?"#F4E6E3":"#6B1F35",borderRadius:20,paddingHorizontal:25,paddingVertical:10}}><Text style={{fontSize:11,color:following?"#6B1F35":"#FFF8F2",fontWeight:"800"}}>{following?"Following ✓":"Follow Mimi ♡"}</Text></Pressable>:<Pressable onPress={()=>setScreen("Edit Profile")} style={{marginTop:12,backgroundColor:"#6B1F35",borderRadius:20,paddingHorizontal:24,paddingVertical:10}}><Text style={{fontSize:11,color:"#FFF8F2",fontWeight:"800"}}>Edit Profile ✧</Text></Pressable>}
+        </View>
+        <View style={{flexDirection:"row",justifyContent:"space-around",borderTopWidth:1,borderBottomWidth:1,borderColor:"#EADBD4",paddingVertical:14,marginTop:17}}>
+          {(screen==="Mimi"?[["842","LIKES"],["214","COMMENTS"],["12.5K","FOLLOWERS"],["98","FOLLOWING"]]:[["2","POSTS"],["18","FOLLOWERS"],["24","FOLLOWING"]]).map(([n,l])=><View key={l} style={{alignItems:"center",flex:1}}><Text style={{fontSize:17,color:"#642039",fontWeight:"800"}}>{n}</Text><Text style={{fontSize:8,letterSpacing:1,color:"#9A7777",marginTop:3}}>{l}</Text></View>)}
+        </View>
+        <View style={{flexDirection:"row",justifyContent:"space-around",paddingVertical:14}}>
+          {["Posts","About","Favorites","Glow Bank"].map(item=><Pressable key={item} onPress={()=>setProfileTab(item)}><Text style={{fontSize:10,color:profileTab===item?"#6B1F35":"#997E7B",fontWeight:profileTab===item?"800":"500"}}>{item}</Text>{profileTab===item?<View style={{height:2,backgroundColor:"#6B1F35",marginTop:5}}/>:null}</Pressable>)}
+        </View>
+        {screen==="Edit Profile"?<View style={{paddingTop:4}}>
+          <View style={{alignItems:"center",marginBottom:15}}><View style={{width:76,height:76,borderRadius:40,backgroundColor:"#F1DDE0",borderWidth:2,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:26,color:"#6B1F35"}}>BB</Text></View><Text style={{fontSize:10,color:"#7B3A4E",fontWeight:"700",marginTop:7}}>Change profile photo · ♡</Text></View>
+          <View style={{backgroundColor:"#F7EAE7",borderRadius:15,padding:13,marginBottom:15,flexDirection:"row",gap:10,alignItems:"center"}}><Text style={{fontSize:25}}>🎀</Text><View style={{flex:1}}><Text style={{fontFamily:"Georgia",fontSize:16,color:"#642039"}}>Make it so you! ♡</Text><Text style={{fontSize:10,lineHeight:15,color:"#876B6B"}}>Customize your profile and make it feel like yours.</Text></View></View>
+          {[["Name",name,setName],["Username",username,setUsername],["Bio",bio,setBio]].map(([label,value,setter])=><View key={label} style={{marginBottom:12}}><Text style={{fontSize:10,letterSpacing:1.3,color:"#7D3448",fontWeight:"800",marginBottom:6}}>{label.toUpperCase()}</Text><TextInput value={value} onChangeText={setter} multiline={label==="Bio"} style={{backgroundColor:"#FFFDFC",borderWidth:1,borderColor:"#E7D7D0",borderRadius:12,padding:12,fontSize:12,color:"#56313D",minHeight:label==="Bio"?75:42,textAlignVertical:"top"}}/></View>)}
+          <Text style={{fontSize:9,color:"#9A7777",lineHeight:14}}>Name and username changes may be limited to once every 30 days.</Text>
+          {choices("PROFILE BANNER",["Bow","Wave","Floral"],banner,setBanner)}
+          {choices("PROFILE FRAME",["None","Gold sparkle","Bow","Pearls","Wreath","Scalloped"],frame,setFrame)}
+          {choices("BADGE / NAMEPLATE",["None","Velvet Lounge","Bow","Crown","Heart"],nameplate,setNameplate)}
+          <Pressable onPress={()=>{setSaved(true);setScreen("Profile");}} style={{backgroundColor:"#6B1F35",borderRadius:22,paddingVertical:14,alignItems:"center",marginTop:22}}><Text style={{fontSize:12,color:"#FFF8F2",fontWeight:"800"}}>Save Changes ♡</Text></Pressable>
+          {saved?<Text style={{fontSize:10,color:"#6B1F35",textAlign:"center",marginTop:9}}>Preview changes saved for this session only ♡</Text>:null}
+          <Pressable onPress={()=>setScreen("Profile")} style={{alignItems:"center",padding:12}}><Text style={{fontSize:11,color:"#7D3448"}}>Cancel</Text></Pressable>
+        </View>:<View style={{paddingBottom:6}}>
+          {screen==="Mimi"?<View style={{backgroundColor:"#6B1F35",borderRadius:18,padding:18,marginBottom:13,alignItems:"center"}}><Text style={{fontFamily:"Georgia",fontSize:25,color:"#FFF8F2",fontStyle:"italic"}}>Velvet Lounge ♡</Text><Text style={{fontSize:10,color:"#F1DADD",marginTop:5,letterSpacing:1}}>A LITTLE SPACE FOR ALL THINGS PRETTY</Text><Text style={{fontSize:24,marginTop:7}}>🎀</Text></View>:<View style={{backgroundColor:"#6B1F35",borderRadius:18,padding:17,marginBottom:13,alignItems:"center"}}><Text style={{fontFamily:"Georgia",fontSize:23,color:"#FFF8F2",fontStyle:"italic"}}>Velvet Lounge ♡</Text><Text style={{fontSize:20,marginTop:4}}>🎀</Text></View>}
+          {profileTab==="Posts"?<View style={{flexDirection:"row",flexWrap:"wrap",gap:7}}>
+            {["🌹","🧴","💄","👁️"].map((art,i)=><View key={i} style={{width:"48.5%",aspectRatio:1,backgroundColor:["#EBD5D5","#E8DCD1","#E7C9C9","#E8D9D4"][i],borderRadius:12,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#E4CFCB"}}><Text style={{fontSize:37}}>{art}</Text><Text style={{fontSize:9,color:"#6B1F35",marginTop:7}}>{["little blooms ♡","skin favorites","soft glam","details matter"][i]}</Text></View>)}
+          </View>:<View style={{backgroundColor:"#FAF0EC",borderRadius:13,padding:14}}><Text style={{fontSize:11,color:"#6B1F35",lineHeight:18}}>{profileTab==="About"?"A little about this beauty bestie ♡":profileTab==="Favorites"?"Favorite looks, products, and little discoveries ♡":"Your Glow Bank points and rewards will appear here ♡"}</Text></View>}
+        </View>}
       </View>
-      {view==="My profile" ? <View style={w.guidePanel}>
-        <View style={{alignItems:"center",paddingVertical:14}}>
-          <View style={{width:82,height:82,borderRadius:44,backgroundColor:"#641D32",borderWidth:3,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:27,color:"#FFF8F2",fontWeight:"700"}}>BB</Text></View>
-          <Text style={{fontSize:24,color:"#641D32",fontFamily:"Georgia",marginTop:10}}>Beauty Bestie ♡</Text>
-          <Text style={w.guideCopy}>@beautybestie_demo</Text>
-          <Text style={[w.guideCopy,{textAlign:"center",marginTop:8}]}>Beauty lover · sharing looks, routines & little discoveries ♡</Text>
-        </View>
-        <View style={{flexDirection:"row",justifyContent:"space-around",paddingVertical:15,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line}}>
-          {[["2","POSTS"],["18","FOLLOWERS"],["24","FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:19,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={w.priceHint}>{l}</Text></View>)}
-        </View>
-        <Text style={[w.guideCopy,{marginTop:15}]}>Posts · About · Favorites · Glow Bank</Text>
-        <Text style={[w.guideCopy,{marginTop:8}]}>This sample profile shows what a member profile looks like. Editing and uploads are disabled in this walkthrough.</Text>
-      </View> : <>
-        <View style={w.guidePanel}>
-          <Text style={w.guideHeading}>WELCOME FROM MIMI ♡ · OFFICIAL</Text>
-          <Text style={{fontSize:21,lineHeight:28,color:C.wine,fontFamily:"Georgia",marginBottom:10}}>Your first time in the Velvet Lounge? 🎀</Text>
-          <Text style={w.guideCopy}>{demoPosts[0].caption}</Text>
-          <View style={{flexDirection:"row",gap:18,marginTop:14}}>
-            <Text style={w.priceHint}>♡ {demoPosts[0].likes} likes</Text><Text style={w.priceHint}>☷ {demoPosts[0].comments} comments</Text>
-          </View>
-        </View>
-        <Text style={[w.sectionTitle,{fontSize:24,marginBottom:12}]}>The Lounge feed</Text>
-        {demoPosts.slice(1).filter(p=>view!=="Following"||following.includes(p.id)).map(p=><View key={p.id} style={[w.guidePanel,{marginBottom:12}]}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-            <View><Text style={w.topicTitle}>{p.name}</Text><Text style={w.guideCopy}>{p.handle} · {p.category}</Text></View>
-            <Pressable onPress={()=>setFollowing(old=>old.includes(p.id)?old.filter(x=>x!==p.id):[...old,p.id])} style={w.secondaryButton}><Text style={w.secondaryButtonText}>{following.includes(p.id)?"Following":"Follow"}</Text></Pressable>
-          </View>
-          <Text style={w.guideCopy}>{p.caption}</Text>
-          <View style={{flexDirection:"row",gap:18,marginTop:14}}>
-            <Pressable onPress={()=>setLiked(old=>old.includes(p.id)?old.filter(x=>x!==p.id):[...old,p.id])}><Text style={w.textLink}>{liked.includes(p.id)?"♥ Liked":"♡ Like"} · {p.likes+(liked.includes(p.id)?1:0)}</Text></Pressable>
-            <Text style={w.priceHint}>Comments · {p.comments}</Text>
-          </View>
-        </View>)}
-        {view==="Following"&&following.length===0?<View style={w.notePanel}><Text style={w.noteCopy}>Follow a member in the For you feed and their posts will appear here. ♡</Text></View>:null}
-      </>}
-      <View style={w.notePanel}><Text style={w.noteTitle}>Demo-only member view</Text><Text style={w.noteCopy}>Likes and follows here are just sample interactions in this browser session. They do not touch member accounts, posts, or the live Pretty Theory website.</Text></View>
+      <View style={{flexDirection:"row",justifyContent:"center",gap:8,marginTop:15,flexWrap:"wrap"}}>
+        {["Mimi","Profile","Edit Profile"].map(item=><Pressable key={item} onPress={()=>setScreen(item)} style={{paddingHorizontal:15,paddingVertical:9,borderRadius:18,backgroundColor:screen===item?"#6B1F35":"#F1E2DE",borderWidth:1,borderColor:"#E2C9C5"}}><Text style={{fontSize:10,color:screen===item?"#FFF8F2":"#6B1F35",fontWeight:"800"}}>{item==="Mimi"?"Mimi's Profile":item}</Text></Pressable>)}
+      </View>
+      {nav}
+      <Text style={{fontSize:9,color:"#9B7D7A",textAlign:"center",lineHeight:14,marginTop:12}}>Sample member preview only · no real member data is changed. ♡</Text>
     </View>;
   };
 
