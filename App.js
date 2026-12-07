@@ -993,6 +993,26 @@ export default function App() {
         <Text style={{fontFamily:"Georgia",fontSize:31,fontStyle:"italic",color:"#F9E5EA",textAlign:"center"}}>Velvet Lounge ♡</Text>
         <Text style={{fontSize:11,color:"#EBC3CD",marginTop:5,letterSpacing:1}}>A LITTLE SPACE FOR ALL THINGS PRETTY</Text>
       </View>
+      <View style={{backgroundColor:"#FFF9F7",borderRadius:20,padding:16,marginBottom:16,borderWidth:1,borderColor:"#E7C9C8",shadowColor:"#641D32",shadowOpacity:0.05,shadowRadius:8,shadowOffset:{width:0,height:3}}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:13}}>
+          <View style={{width:42,height:42,borderRadius:24,backgroundColor:"#F8E1E5",borderWidth:2,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center",overflow:"hidden"}}><MimiMascot size={38}/></View>
+          <View style={{flex:1}}>
+            <View style={{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:6}}><Text style={{fontSize:14,color:"#641D32",fontFamily:"Georgia",fontWeight:"700"}}>Mimi ♡</Text><Text style={{fontSize:9,color:"#FFF8F2",backgroundColor:"#76213D",paddingHorizontal:8,paddingVertical:4,borderRadius:10}}>OFFICIAL</Text></View>
+            <Text style={{fontSize:10,color:"#9B6870",marginTop:3}}>@mimisglowclub · Welcome post</Text>
+          </View>
+          <Text style={{fontSize:21,color:"#B97882"}}>♡</Text>
+        </View>
+        <Text style={{fontSize:23,lineHeight:29,color:"#641D32",fontFamily:"Georgia",marginBottom:8}}>Your first time in the Velvet Lounge? 🎀</Text>
+        <Text style={{fontSize:12,lineHeight:19,color:"#806D70",marginBottom:14}}>Hiii pretty! I'm so happy you're here. Think of this as your little beauty corner to meet other girls, share what you're loving, and learn from each other. Here's how to get comfy:</Text>
+        {[["01","Make your profile yours","Tap My profile to add your name, username, bio, and a little personality."],["02","Find your beauty people","Search members and tap Follow to keep up with their posts."],["03","Share a post","Choose a category, write a caption, and add a photo or video. You can post with your profile or anonymously."],["04","Show some love","Like posts and leave kind comments. Your Following feed helps you catch up with the members you follow."],["05","Keep it safe & sweet","Only message members when you both follow each other and both follow me. Never share private details, and report anything that doesn't feel right."]].map(([n,title,copy])=><View key={n} style={{flexDirection:"row",gap:11,marginBottom:12,alignItems:"flex-start"}}>
+          <View style={{width:29,height:29,borderRadius:16,backgroundColor:"#F2E1E0",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:10,color:"#76213D",fontWeight:"800"}}>{n}</Text></View>
+          <View style={{flex:1}}><Text style={{fontSize:12,color:"#641D32",fontWeight:"800",marginBottom:3}}>{title}</Text><Text style={{fontSize:11,lineHeight:17,color:"#806D70"}}>{copy}</Text></View>
+        </View>)}
+        <View style={{backgroundColor:"#F6E9E7",borderRadius:13,padding:12,marginTop:2}}>
+          <Text style={{fontSize:12,lineHeight:18,color:"#641D32",fontStyle:"italic"}}>A little reminder: be kind, give credit when sharing someone else's work, and remember that real skin and real life don't have to be perfect. This space is better with you in it. 💋</Text>
+        </View>
+        <Text style={{fontSize:10,color:"#A0787C",marginTop:12}}>With love, Mimi ♡</Text>
+      </View>
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",gap:8,marginBottom:16,flexWrap:"wrap"}}>{["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>{setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
         {communityView==="My profile"?<View style={{backgroundColor:"#FBF5F1",borderRadius:24,padding:web?22:16,borderWidth:1,borderColor:"#EAD8D2",overflow:"hidden"}}>
