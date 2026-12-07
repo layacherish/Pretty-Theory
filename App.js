@@ -81,6 +81,13 @@ export default function App() {
   const [accountNotice,setAccountNotice] = useState("");
   const [accountCanResend,setAccountCanResend] = useState(false);
   const [accountError,setAccountError] = useState("");
+  const [signupBirthday,setSignupBirthday] = useState("");
+  const [onboardingPrefs,setOnboardingPrefs] = useState({skinInterests:[],makeupExperience:"Beginner",favoriteStyle:"Natural everyday",budget:"Under $25",favoriteArtists:"",city:"",state:"",country:"United States"});
+  const [onboardingStep,setOnboardingStep] = useState("preferences");
+  const [onboardingNotice,setOnboardingNotice] = useState("");
+  const [membershipNotice,setMembershipNotice] = useState("");
+  const [welcomeNotice,setWelcomeNotice] = useState("");
+  const [notificationPrefs,setNotificationPrefs] = useState({community:true,mimi:true,skinRituals:true,membership:true});
   const [authUser,setAuthUser] = useState(null);
   const [tab, setTab] = useState("Home");
   const [webPage, setWebPage] = useState("Home");
@@ -171,8 +178,8 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(({data}) => { if(mounted) setAuthUser(data.session?.user || null); }).catch(() => {});
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => setAuthUser(session?.user || null));
+    supabase.auth.getSession().then(({data}) => { if(mounted) { const user=data.session?.user||null; setAuthUser(user); if(user?.user_metadata?.onboarding_complete===false) setWebPage("Onboarding"); } }).catch(() => {});
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => { const user=session?.user||null; setAuthUser(user); if(user?.user_metadata?.onboarding_complete===false) setWebPage("Onboarding"); });
     return () => { mounted = false; subscription.unsubscribe(); };
   }, [supabase]);
 
@@ -278,23 +285,74 @@ export default function App() {
     setAccountError(""); setAccountNotice(""); setAccountCanResend(false);
     const email = accountEmail.trim().toLowerCase();
     if (!email || !accountPassword) { setAccountError("Please enter your email and password."); return; }
-    if (accountMode === "signup" && accountPassword.length < 6) { setAccountError("Please use a password with at least 6 characters."); return; }
+    if (accountMode === "signup") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(signupBirthday)) { setAccountError("Please enter your birthday in YYYY-MM-DD format."); return; }
+      const dob=new Date(signupBirthday+"T00:00:00");
+      if (Number.isNaN(dob.getTime()) || dob.toISOString().slice(0,10)!==signupBirthday) { setAccountError("Please enter a valid birthday."); return; }
+      const now=new Date(); let age=now.getFullYear()-dob.getFullYear(); const beforeBirthday=now.getMonth()<dob.getMonth()||(now.getMonth()===dob.getMonth()&&now.getDate()<dob.getDate()); if(beforeBirthday) age--;
+      if(age<13) { setAccountError("Pretty Theory accounts are available for ages 13 and up."); return; }
+      if(age>120 || dob>now) { setAccountError("Please check the birthday you entered."); return; }
+      if (accountPassword.length < 6) { setAccountError("Please use a password with at least 6 characters."); return; }
+    }
     setAccountBusy(true);
     try {
       if (accountMode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password:accountPassword,options:{emailRedirectTo:"https://prettytheory.me"}});
+        const {data,error} = await supabase.auth.signUp({email,password:accountPassword,options:{emailRedirectTo:"https://prettytheory.me",data:{birthday:signupBirthday,onboarding_complete:false}}});
         if (error) throw error;
         setAccountCanResend(!data.session);
-        setAccountNotice(data.session ? "Your account is ready. Welcome to Pretty Theory! ♡" : "Your signup was received. Check your inbox and spam folder for the confirmation email. ♡");
+        if(data.session){setAccountNotice("");setOnboardingStep("preferences");setWebPage("Onboarding");}
+        else setAccountNotice("Your account was created. Check your email to verify it, then log in to finish setting up your beauty space. ♡");
       } else {
         const {error} = await supabase.auth.signInWithPassword({email,password:accountPassword});
         if (error) throw error;
-        setAccountNotice("You're logged in. Welcome back! ♡");
+        setAccountNotice("You are logged in. Welcome back! ♡");
+        setWebPage("Home");
       }
       setAccountPassword("");
     } catch (error) { setAccountError(error?.message || "We couldn't complete that. Please try again."); }
     finally { setAccountBusy(false); }
   };
+  const saveOnboardingPreferences = async () => {
+    setOnboardingNotice("");
+    try {
+      const {error}=await supabase.auth.updateUser({data:{beauty_preferences:onboardingPrefs}});
+      if(error) throw error;
+      setOnboardingStep("membership");
+    } catch(error) { setOnboardingNotice(error?.message||"We could not save your preferences. Please try again."); }
+  };
+  const finishFreeOnboarding = async () => {
+    setOnboardingNotice("");
+    try {
+      const {error}=await supabase.auth.updateUser({data:{beauty_preferences:onboardingPrefs,onboarding_complete:true,membership_selection:"free"}});
+      if(error) throw error;
+      setWebPage("Home");
+      setWelcomeNotice("Welcome to Pretty Theory! Mimi is so happy you are here. Your beauty space is ready. ♡");
+    } catch(error) { setOnboardingNotice(error?.message||"We could not finish setting up your account. Please try again."); }
+  };
+  const startMembershipCheckout = async (plan) => {
+    setMembershipNotice("");
+    if(!authUser){setWebPage("Account");return;}
+    if(typeof window==="undefined" || !["prettytheory.me","www.prettytheory.me"].includes(window.location.hostname)){
+      setMembershipNotice("You can review the membership here, but secure checkout is only enabled on prettytheory.me. This preview will not charge you.");
+      return;
+    }
+    try {
+      const {error:profileError}=await supabase.auth.updateUser({data:{beauty_preferences:onboardingPrefs,onboarding_complete:true,selected_membership_plan:plan}});
+      if(profileError) throw profileError;
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session?.access_token) throw new Error("Please sign in again before joining.");
+      const response=await fetch("https://pretty-theory-web-production.up.railway.app/api/stripe/create-checkout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({plan,promoCode:plan==="vip"?"PRETTYVIP":""})});
+      const data=await response.json();
+      if(!response.ok||!data.url) throw new Error(data.error||"Checkout could not start. Please try again.");
+      window.location.assign(data.url);
+    } catch(error) { setMembershipNotice(error?.message||"Checkout is temporarily unavailable. Please try again."); }
+  };
+  const updateNotificationPref = (key,value) => setNotificationPrefs(current=>({...current,[key]:value}));
+  const dismissWelcomeNotice = async () => {
+    setWelcomeNotice("");
+    if(authUser?.id) try { await AsyncStorage.setItem("pretty-theory-welcome-dismissed-"+authUser.id,"true"); } catch {}
+  };
+
   const resendConfirmation = async () => {
     const email = accountEmail.trim().toLowerCase();
     if (!email) { setAccountError("Enter your email address first."); return; }
@@ -853,7 +911,7 @@ export default function App() {
           <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
           <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
           <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Save profile →</Text></Pressable>
-          {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
+          {communityNotice?<View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:10}}><Text style={[textStyle,{flex:1}]}>{communityNotice}</Text><Pressable onPress={()=>setCommunityNotice("")}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View>:null}
           <Text style={web?w.guideHeading:s.eyebrow}>YOUR POSTS</Text>{communityPosts.filter(p=>p.author_id===authUser.id).map(renderPost)}
           {communityPendingCount>0?<Text style={textStyle}>{communityPendingCount} post(s) waiting for safety review.</Text>:null}
         </View>:communityView==="Member profile"&&selectedCommunityProfile?<View style={cardStyle}>
@@ -870,7 +928,7 @@ export default function App() {
             <WebTextInput value={communityCaption} onChangeText={setCommunityCaption} placeholder="What's the look, routine, or tip?…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
             <Pressable onPress={pickCommunityMedia} style={web?w.uploadBox:s.actionCard}><Text style={web?w.uploadTitle:s.actionTitle}>{communityMedia?"✓ "+(communityMedia.type==="video"?"Video":"Photo")+" selected":"＋ Add photo or video"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Share a beauty look, tutorial, or product moment.</Text></Pressable>
             {communityMedia?.type==="image"?<Image source={{uri:communityMedia.uri}} style={web?w.photoPreview:{width:"100%",height:220,borderRadius:14,marginBottom:12}} resizeMode="cover"/>:null}
-            {communityNotice?<Text style={[textStyle,{marginBottom:10}]}>{communityNotice}</Text>:null}
+            {communityNotice?<View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:10}}><Text style={[textStyle,{flex:1}]}>{communityNotice}</Text><Pressable onPress={()=>setCommunityNotice("")}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View>:null}
             <Pressable disabled={communityBusy} onPress={publishCommunityPost} style={[web?w.primaryButton:s.darkButton,{opacity:communityBusy?0.6:1}]}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityBusy?"Sharing…":"Share post →"}</Text></Pressable>
           </View>
           <Text style={web?w.sectionTitle:s.sectionTitle}>The Lounge feed</Text>
@@ -888,7 +946,8 @@ export default function App() {
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home","Explore","Event Edit","My Preferences","Community","Mimi's Studio","Pretty Scan","Membership","Account"];
+  const webNav = ["Home","Explore","Event Edit","Community","Mimi's Studio","Pretty Scan","Membership","Notifications","Account"];
+  const visibleWebNav = authUser ? webNav : ["Home","Account"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -903,15 +962,16 @@ export default function App() {
           <Pressable style={w.headerCta} onPress={()=>setWebPage("Account")}><Text style={w.headerCtaText}>Join / Log in ♡</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={w.mobileNavScroll} contentContainerStyle={w.mobileNavContent}>
-          <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>{if(item==="Profile"){setCommunityView("My profile");setWebPage("Community");}else{if(item==="Community")setCommunityView("Feed");setWebPage(item);}}} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
+          <View style={w.nav}>{visibleWebNav.map(item=><Pressable key={item} onPress={()=>{if(item==="Profile"){setCommunityView("My profile");setWebPage("Community");}else{if(item==="Community")setCommunityView("Feed");setWebPage(item);}}} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
         </ScrollView>
       </> : <>
         <Pressable onPress={()=>setWebPage("Home")}><Text style={w.logo}>Pretty Theory <Text style={{color:C.rose}}>✦</Text></Text><Text style={w.logoTag}>BEAUTY, MADE PERSONAL</Text></Pressable>
-        <View style={w.nav}>{webNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
+        <View style={w.nav}>{visibleWebNav.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={w.navButton}><Text style={[w.navText,webPage===item&&w.navTextActive]}>{item==="Community"?"The Velvet Lounge":item}</Text></Pressable>)}</View>
         <Pressable style={w.headerCta} onPress={()=>setWebPage("Account")}><Text style={w.headerCtaText}>Join / Log in ♡</Text></Pressable>
       </>}
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent} keyboardShouldPersistTaps="always" keyboardDismissMode="on-drag">
+      {!authUser && !["Home","Account"].includes(webPage) ? <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERS</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Your beauty space is waiting.</Text><Text style={w.sectionLead}>Create your free account or log in to explore Pretty Theory, save your looks, and join the community.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Account")}><Text style={w.primaryButtonText}>Join / Log in ♡</Text></Pressable></View> : <>
       {webPage==="Account" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>PRETTY THEORY MEMBERS</Text>
         <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>{authUser ? "Welcome back, pretty." : accountMode==="signup" ? "Come on in, beauty." : "Good to see you again."}</Text>
@@ -920,24 +980,68 @@ export default function App() {
           <Pressable style={[w.primaryButton,{marginTop:18}]} onPress={()=>setWebPage("Explore")}><Text style={w.primaryButtonText}>Explore everything →</Text></Pressable>
           <Pressable style={[w.secondaryButton,{marginTop:12}]} onPress={signOutAccount}><Text style={w.secondaryButtonText}>Log out</Text></Pressable>
         </View> : <View style={[w.guidePanel,isNarrowScreen&&w.guidePanelMobile]}>
-          <Text style={w.sectionLead}>{accountMode==="signup"?"Create your free account to join the Pretty Theory community.":"Log in to your Pretty Theory account."}</Text>
+          <Text style={w.sectionLead}>{accountMode==="signup"?"Start with your birthday, then create your Pretty Theory account.":"Log in to your Pretty Theory account."}</Text>
+          {accountMode==="signup" ? <><Text style={w.guideHeading}>YOUR BIRTHDAY</Text><WebTextInput value={signupBirthday} onChangeText={setSignupBirthday} placeholder="YYYY-MM-DD" autoCapitalize="none" style={{marginBottom:15}}/><Text style={w.guideCopy}>Pretty Theory is for members ages 13 and up. Your birthday is private and won't appear on your public profile.</Text></> : null}
           <Text style={w.guideHeading}>EMAIL</Text>
           <WebTextInput value={accountEmail} onChangeText={setAccountEmail} placeholder="Enter your email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={{marginBottom:15}}/>
           <Text style={w.guideHeading}>PASSWORD</Text>
           <WebTextInput value={accountPassword} onChangeText={setAccountPassword} placeholder="At least 6 characters" secureTextEntry autoCapitalize="none" autoCorrect={false} style={{marginBottom:8}}/>
           {accountError ? <Text style={w.errorText}>{accountError}</Text> : null}
-          {accountNotice ? <View style={w.notePanel}><Text style={w.noteCopy}>{accountNotice}</Text></View> : null}
+          {accountNotice ? <View style={[w.notePanel,{flexDirection:"row",alignItems:"center",gap:10}]}><Text style={[w.noteCopy,{flex:1}]}>{accountNotice}</Text><Pressable onPress={()=>setAccountNotice("")}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View> : null}
           {accountCanResend && accountMode==="signup" ? <Pressable disabled={accountBusy} style={{marginTop:10,alignSelf:"flex-start"}} onPress={resendConfirmation}><Text style={w.textLink}>{accountBusy?"Sending…":"Resend verification email"}</Text></Pressable> : null}
           <Pressable disabled={accountBusy} style={[w.primaryButton,{marginTop:16,opacity:accountBusy?0.6:1}]} onPress={submitAccount}><Text style={w.primaryButtonText}>{accountBusy?"Please wait…":accountMode==="signup"?"Create my free account ♡":"Log in →"}</Text></Pressable>
           <Pressable style={{marginTop:18}} onPress={()=>{setAccountMode(v=>v==="signup"?"login":"signup");setAccountError("");setAccountNotice("");}}><Text style={w.textLink}>{accountMode==="signup"?"Already have an account? Log in":"New here? Create a free account"}</Text></Pressable>
         </View>}
-        <View style={w.notePanel}><Text style={w.noteTitle}>Explore before you join</Text><Text style={w.noteCopy}>Browse the beauty guides, Pretty Scan, Mimi's lessons, makeup tools, and more without creating an account.</Text><Pressable onPress={()=>setWebPage("Explore")} style={{marginTop:12}}><Text style={w.textLink}>Explore all features →</Text></Pressable></View>
+        {authUser ? <View style={w.notePanel}><Text style={w.noteTitle}>Your account settings</Text><Text style={w.noteCopy}>Update your beauty preferences, manage notifications, or review your membership anytime.</Text><View style={{flexDirection:"row",gap:8,flexWrap:"wrap",marginTop:12}}><Pressable onPress={()=>setWebPage("My Preferences")}><Text style={w.textLink}>Edit preferences →</Text></Pressable><Pressable onPress={()=>setWebPage("Notifications")}><Text style={w.textLink}>Notifications →</Text></Pressable><Pressable onPress={()=>setWebPage("Membership")}><Text style={w.textLink}>Membership →</Text></Pressable></View></View> : null}
+      </View>}
+      {webPage==="Onboarding" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>WELCOME TO PRETTY THEORY</Text>
+        <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>{onboardingStep==="preferences"?"Let's make this yours.":"Choose your membership."}</Text>
+        {onboardingStep==="preferences" ? <>
+          <Text style={w.sectionLead}>A few optional details help Mimi make your beauty space feel personal. You can change these anytime.</Text>
+          <View style={w.guidePanel}>
+            <Text style={w.guideHeading}>WHAT ARE YOU INTERESTED IN?</Text>
+            <View style={w.tagWrap}>{["Skincare","Makeup","Lashes","Brows","Body care","Nails"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,skinInterests:p.skinInterests.includes(v)?p.skinInterests.filter(x=>x!==v):[...p.skinInterests,v]}))} style={[w.tag,onboardingPrefs.skinInterests.includes(v)&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.skinInterests.includes(v)&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+            <Text style={[w.guideHeading,{marginTop:20}]}>YOUR MAKEUP EXPERIENCE</Text>
+            <View style={w.tagWrap}>{["Beginner","Some experience","Experienced"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,makeupExperience:v}))} style={[w.tag,onboardingPrefs.makeupExperience===v&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.makeupExperience===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+            <Text style={[w.guideHeading,{marginTop:20}]}>YOUR FAVORITE BEAUTY STYLE</Text>
+            <View style={w.tagWrap}>{["Natural everyday","Soft glam","Full glam","Clean girl","Bold & creative","Still figuring it out"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,favoriteStyle:v}))} style={[w.tag,onboardingPrefs.favoriteStyle===v&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.favoriteStyle===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+            <Text style={[w.guideHeading,{marginTop:20}]}>YOUR BUDGET</Text>
+            <View style={w.tagWrap}>{["Under $25","$25–$50","$50–$100","Flexible"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,budget:v}))} style={[w.tag,onboardingPrefs.budget===v&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.budget===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+            <Text style={[w.guideHeading,{marginTop:20}]}>FAVORITE ARTISTS (OPTIONAL)</Text>
+            <WebTextInput value={onboardingPrefs.favoriteArtists} onChangeText={v=>setOnboardingPrefs(p=>({...p,favoriteArtists:v}))} placeholder="Artists, albums, or tours you love" style={w.search}/>
+            <Text style={[w.guideHeading,{marginTop:8}]}>LOCATION (OPTIONAL)</Text>
+            <WebTextInput value={onboardingPrefs.city} onChangeText={v=>setOnboardingPrefs(p=>({...p,city:v}))} placeholder="City" style={w.search}/>
+            <WebTextInput value={onboardingPrefs.state} onChangeText={v=>setOnboardingPrefs(p=>({...p,state:v}))} placeholder="State / province" style={w.search}/>
+            <Text style={w.guideCopy}>Your location stays private and is never added to your public profile. You can skip these fields.</Text>
+            {onboardingNotice?<Text style={w.errorText}>{onboardingNotice}</Text>:null}
+            <View style={{flexDirection:"row",gap:10,marginTop:16,flexWrap:"wrap"}}><Pressable style={w.primaryButton} onPress={saveOnboardingPreferences}><Text style={w.primaryButtonText}>Continue to memberships →</Text></Pressable><Pressable style={w.secondaryButton} onPress={()=>{setOnboardingPrefs({skinInterests:[],makeupExperience:"Beginner",favoriteStyle:"Natural everyday",budget:"Under $25",favoriteArtists:"",city:"",state:"",country:"United States"});setOnboardingStep("membership");}}><Text style={w.secondaryButtonText}>Skip for now</Text></Pressable></View>
+          </View>
+        </> : <>
+          <Text style={w.sectionLead}>Your free account is ready. Choose how you'd like to enjoy Pretty Theory. You can start free and upgrade later.</Text>
+          <View style={w.cardGrid}>
+            <View style={w.topicCard}><Text style={w.topicNumber}>FREE · $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text><Text style={w.topicCopy}>Core beauty guides, starter routines, selected tutorials, and the community.</Text><Pressable style={w.primaryButton} onPress={finishFreeOnboarding}><Text style={w.primaryButtonText}>Continue free →</Text></Pressable></View>
+            <View style={w.topicCard}><Text style={w.topicNumber}>PLUS · $10.99 / MONTH</Text><Text style={w.topicTitle}>The Full Edit</Text><Text style={w.topicCopy}>Expanded beauty lessons, full lookbooks, Skin Rituals content, and personalized beauty plans.</Text><Pressable style={w.primaryButton} onPress={()=>startMembershipCheckout("plus")}><Text style={w.primaryButtonText}>Join Plus →</Text></Pressable></View>
+            <View style={[w.topicCard,{borderColor:C.gold,borderWidth:2}]}><Text style={w.topicNumber}>VIP · $15.99 / MONTH</Text><Text style={w.topicTitle}>The Inner Circle</Text><Text style={w.topicCopy}>Everything in Plus, plus exclusive collections, Pretty Check access, and VIP event edits.</Text><View style={w.notePanel}><Text style={w.noteTitle}>VIP welcome offer · PRETTYVIP</Text><Text style={w.noteCopy}>First 3 months free, then 50% off the VIP monthly price for as long as the subscription remains eligible and active. First-time VIP subscribers only.</Text></View><Pressable style={[w.primaryButton,{marginTop:14}]} onPress={()=>startMembershipCheckout("vip")}><Text style={w.primaryButtonText}>Join VIP →</Text></Pressable></View>
+          </View>
+          {onboardingNotice?<Text style={w.errorText}>{onboardingNotice}</Text>:null}
+          {membershipNotice?<View style={w.notePanel}><Text style={w.noteCopy}>{membershipNotice}</Text><Pressable onPress={()=>setMembershipNotice("")}><Text style={w.textLink}>Got it</Text></Pressable></View>:null}
+          <Pressable style={{marginTop:18}} onPress={()=>setOnboardingStep("preferences")}><Text style={w.textLink}>← Back to my preferences</Text></Pressable>
+        </>}
+      </View>}
+      {webPage==="Notifications" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>YOUR PRETTY THEORY INBOX</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Notifications.</Text><Text style={w.sectionLead}>Choose which updates you want to hear about. Important account and billing messages may still be sent when needed.</Text>
+        <View style={w.guidePanel}>
+          {[[ "community","Velvet Lounge","Messages, follows, likes, and comments"],["mimi","Mimi's updates","Beauty tips, announcements, and new features"],["skinRituals","Skin Rituals","New lessons and routine reminders"],["membership","Membership","Subscription and account updates"]].map(([key,title,detail])=><View key={key} style={{flexDirection:"row",alignItems:"center",paddingVertical:14,borderBottomWidth:1,borderBottomColor:C.line,gap:12}}><View style={{flex:1}}><Text style={w.guideTitle}>{title}</Text><Text style={w.guideCopy}>{detail}</Text></View><Pressable onPress={()=>updateNotificationPref(key,!notificationPrefs[key])} style={{backgroundColor:notificationPrefs[key]?C.wine:C.pale,borderRadius:18,paddingVertical:8,paddingHorizontal:13}}><Text style={{fontSize:10,fontWeight:"800",color:notificationPrefs[key]?C.white:C.wine}}>{notificationPrefs[key]?"ON":"OFF"}</Text></Pressable></View>)}
+        </View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>You're in control</Text><Text style={w.noteCopy}>This preview stores notification choices in the current session. Email and push delivery preferences will need to be connected to the notification service before launch.</Text></View>
       </View>}
       {webPage==="Community" && Community({web:true})}
-      {webPage==="Home" && <>
+      {webPage==="Home" && (authUser ? <>
         <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingTop:24}]}>
+          {welcomeNotice ? <View style={[w.notePanel,{flexDirection:"row",alignItems:"center",gap:10,marginBottom:18}]}><Text style={[w.noteCopy,{flex:1}]}>{welcomeNotice}</Text><Pressable onPress={dismissWelcomeNotice}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View> : null}
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
-            <View><Text style={w.sectionKicker}>YOUR BEAUTY SPACE</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>The daily edit.</Text></View>
+            <View><Text style={w.sectionKicker}>YOUR BEAUTY SPACE</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>The daily edit.</Text><Text style={w.guideCopy}>Welcome back{communityDisplayName ? ", "+communityDisplayName : ""} ♡</Text></View>
             <Pressable onPress={()=>{setCommunityView("My profile");setWebPage("Community");}} style={{width:42,height:42,borderRadius:22,backgroundColor:C.blush,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:19,color:C.wine}}>♡</Text></Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:15,paddingBottom:20}}>
@@ -985,13 +1089,13 @@ export default function App() {
             </View>
           </View>
         </View>
-      </>}
+      </> : <View style={[w.section,isNarrowScreen&&w.sectionMobile,{paddingVertical:70}]}><Text style={w.sectionKicker}>WELCOME TO PRETTY THEORY</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Beauty, made personal.</Text><Text style={w.sectionLead}>A thoughtful beauty space for skincare, makeup, learning, and finding your own style. Create an account to unlock your personalized experience.</Text><Pressable style={w.primaryButton} onPress={()=>{setAccountMode("signup");setWebPage("Account");}}><Text style={w.primaryButtonText}>Create my account ♡</Text></Pressable><Pressable style={{marginTop:18}} onPress={()=>{setAccountMode("login");setWebPage("Account");}}><Text style={w.textLink}>Already a member? Log in →</Text></Pressable></View>)}
       {webPage==="Explore" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Explore your beauty space.</Text><Text style={w.sectionLead}>A clean little directory for every feature — choose what you want to learn or do next.</Text>
         {[
           ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan"],
           ["MAKEUP STUDIO","Makeup","Makeup Map","Feature Match"],
-          ["EVENTS & INSPIRATION","Event Edit","My Preferences"],
+          ["EVENTS & INSPIRATION","Event Edit"],
           ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground"],
           ["COMMUNITY & MORE","Community","Mimi's Studio","Product Guide","Membership","About"]
         ].map(([heading,...items])=><View key={heading} style={{marginBottom:22}}><Text style={w.sectionKicker}>{heading}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}>{items.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,minWidth:isNarrowScreen?"46%":180,flexGrow:1}}><Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>{item}</Text><Text style={{fontSize:10,color:C.muted,marginTop:4}}>Explore feature  ↗</Text></Pressable>)}</View></View>)}
@@ -1192,9 +1296,10 @@ export default function App() {
         </View>
         <View style={w.notePanel}><Text style={w.noteTitle}>Your privacy comes first</Text><Text style={w.noteCopy}>Location is optional. You do not need to provide an exact address. Your city and time zone are private preferences and are not automatically shown on your public Velvet Lounge profile. These preview settings are saved on this device only.</Text></View>
       </View>}
-      {webPage==="Membership" && <View style={w.section}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text><Text style={w.sectionTitle}>Choose your beauty experience.</Text><Text style={w.sectionLead}>The free library stays open. Plus and VIP are planned upgrades; secure checkout is not connected yet, so no one can subscribe or be charged today.</Text><View style={w.cardGrid}><View style={w.topicCard}><Text style={w.topicNumber}>FREE · $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text><Text style={w.topicCopy}>Basic skin profile, selected tutorials, starter product guides, and a few event looks.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>PLUS · PROPOSED $4.99 / MONTH</Text><Text style={w.topicTitle}>The Full Edit</Text><Text style={w.topicCopy}>Complete makeup lookbooks, skin rituals, mask tutorials, personalized event looks, and saved beauty plans.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>VIP · FUTURE $9.99 / MONTH</Text><Text style={w.topicTitle}>The Inner Circle</Text><Text style={w.topicCopy}>Everything in Plus, Pretty Check product scanner, seasonal event edits, early access, and exclusive monthly lookbooks.</Text><Pressable style={w.mimiNext} onPress={()=>setWebPage("Pretty Check")}><Text style={w.mimiNextText}>Open Pretty Check →</Text></Pressable></View></View><View style={w.notePanel}><Text style={w.noteTitle}>Owner access</Text><Text style={w.noteCopy}>You will have a private owner/admin account that can access every paid feature without paying. It must be enforced securely on the server—not with a public button or hidden website link.</Text></View></View>}
+      {webPage==="Membership" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Choose your beauty experience.</Text><Text style={w.sectionLead}>Start free or unlock more with Plus and VIP. Your plan and billing details will be visible in your account.</Text><View style={w.cardGrid}><View style={w.topicCard}><Text style={w.topicNumber}>FREE · $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text><Text style={w.topicCopy}>Core beauty guides, starter routines, selected tutorials, and community access.</Text><Pressable style={w.primaryButton} onPress={finishFreeOnboarding}><Text style={w.primaryButtonText}>Continue free →</Text></Pressable></View><View style={w.topicCard}><Text style={w.topicNumber}>PLUS · $10.99 / MONTH</Text><Text style={w.topicTitle}>The Full Edit</Text><Text style={w.topicCopy}>Expanded beauty lessons, full lookbooks, Skin Rituals content, and personalized beauty plans.</Text><Pressable style={w.primaryButton} onPress={()=>startMembershipCheckout("plus")}><Text style={w.primaryButtonText}>Join Plus →</Text></Pressable></View><View style={[w.topicCard,{borderColor:C.gold,borderWidth:2}]}><Text style={w.topicNumber}>VIP · $15.99 / MONTH</Text><Text style={w.topicTitle}>The Inner Circle</Text><Text style={w.topicCopy}>Everything in Plus, plus exclusive collections, Pretty Check access, and VIP event edits.</Text><View style={w.notePanel}><Text style={w.noteTitle}>VIP welcome offer · PRETTYVIP</Text><Text style={w.noteCopy}>First 3 months free, then 50% off the VIP monthly price for as long as the subscription remains eligible and active. First-time VIP subscribers only.</Text></View><Pressable style={[w.primaryButton,{marginTop:14}]} onPress={()=>startMembershipCheckout("vip")}><Text style={w.primaryButtonText}>Join VIP →</Text></Pressable></View></View>{membershipNotice?<View style={w.notePanel}><Text style={w.noteCopy}>{membershipNotice}</Text><Pressable onPress={()=>setMembershipNotice("")}><Text style={w.textLink}>Got it</Text></Pressable></View>:null}<View style={w.notePanel}><Text style={w.noteTitle}>Manage anytime</Text><Text style={w.noteCopy}>You can review your membership and billing details from your account. Paid access is granted only after the payment provider confirms your subscription.</Text></View></View>}
       {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, body care, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
       <View style={w.footer}><View><Text style={w.footerLogo}>Pretty Theory ✦</Text><Text style={w.footerLine}>BEAUTY, MADE PERSONAL.</Text></View><Text style={w.footerCopy}>Thoughtful beauty education. Affordable discovery. More confidence in every routine.</Text><Text style={w.footerFine}>Prices are approximate, can change by retailer, and links are ordinary shopping links — affiliate relationships are not active unless clearly disclosed.</Text><Text style={w.footerFine}>Educational content only. Not medical advice. Product availability, prices, and suitability vary. Affiliate and sponsored relationships will be disclosed when active.</Text><Text style={w.footerFine}>© 2026 Pretty Theory</Text></View>
+      </>}
     </ScrollView>
     <View pointerEvents="none" style={w.mimiGlobal}><MimiMascot size={58}/></View>
   </View>;
