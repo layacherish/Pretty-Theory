@@ -255,6 +255,15 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    AsyncStorage.getItem("pretty-theory-notification-preferences").then(raw=>{if(active&&raw){const saved=JSON.parse(raw);setNotificationPrefs(current=>({...current,...saved}));}}).catch(()=>{});
+    return () => { active=false; };
+  }, []);
+  useEffect(() => {
+    if(authUser?.id) AsyncStorage.setItem("pretty-theory-notification-preferences",JSON.stringify(notificationPrefs)).catch(()=>{});
+  },[notificationPrefs,authUser?.id]);
+
+  useEffect(() => {
+    let active = true;
     AsyncStorage.getItem("pretty-theory-event-preferences").then(raw => {
       if (!active || !raw) return;
       const saved = JSON.parse(raw);
@@ -323,7 +332,7 @@ export default function App() {
   const finishFreeOnboarding = async () => {
     setOnboardingNotice("");
     try {
-      const {error}=await supabase.auth.updateUser({data:{beauty_preferences:onboardingPrefs,onboarding_complete:true,membership_selection:"free"}});
+      const {error}=await supabase.auth.updateUser({data:{onboarding_complete:true,membership_selection:"free"}});
       if(error) throw error;
       setWebPage("Home");
       setWelcomeNotice("Welcome to Pretty Theory! Mimi is so happy you are here. Your beauty space is ready. ♡");
@@ -337,7 +346,7 @@ export default function App() {
       return;
     }
     try {
-      const {error:profileError}=await supabase.auth.updateUser({data:{beauty_preferences:onboardingPrefs,onboarding_complete:true,selected_membership_plan:plan}});
+      const {error:profileError}=await supabase.auth.updateUser({data:{onboarding_complete:true,selected_membership_plan:plan}});
       if(profileError) throw profileError;
       const {data:{session}}=await supabase.auth.getSession();
       if(!session?.access_token) throw new Error("Please sign in again before joining.");
@@ -1278,10 +1287,20 @@ export default function App() {
         <View style={w.notePanel}><Text style={w.noteTitle}>Nationwide, not city-limited</Text><Text style={w.noteCopy}>Members can browse events across the United States, follow editions that interest them, and use My Preferences to set a city and time zone. Verified event dates and live tour listings require an events data connection; this preview does not invent dates or claim a live event feed.</Text></View>
       </View>}
       {webPage==="My Preferences" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
-        <Text style={w.sectionKicker}>MY PRETTY THEORY · PERSONALIZATION</Text>
-        <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Make your beauty space feel like yours.</Text>
-        <Text style={w.sectionLead}>Set your location and time zone so event dates, times and local recommendations can be shown in the right place. You can leave any field blank and update these preferences anytime.</Text>
+        <Text style={w.sectionKicker}>ACCOUNT SETTINGS · PERSONALIZATION</Text>
+        <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Your preferences.</Text>
+        <Text style={w.sectionLead}>Update your beauty interests, style, budget, and optional location anytime. You can leave anything blank.</Text>
         <View style={w.guidePanel}>
+          <Text style={w.guideHeading}>BEAUTY INTERESTS</Text>
+          <View style={w.tagWrap}>{["Skincare","Makeup","Lashes","Brows","Body care","Nails"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,skinInterests:p.skinInterests.includes(v)?p.skinInterests.filter(x=>x!==v):[...p.skinInterests,v]}))} style={[w.tag,onboardingPrefs.skinInterests.includes(v)&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.skinInterests.includes(v)&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={[w.guideHeading,{marginTop:18}]}>MAKEUP EXPERIENCE</Text>
+          <View style={w.tagWrap}>{["Beginner","Some experience","Experienced"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,makeupExperience:v}))} style={[w.tag,onboardingPrefs.makeupExperience===v&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.makeupExperience===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={[w.guideHeading,{marginTop:18}]}>FAVORITE STYLE</Text>
+          <View style={w.tagWrap}>{["Natural everyday","Soft glam","Full glam","Clean girl","Bold & creative","Still figuring it out"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,favoriteStyle:v}))} style={[w.tag,onboardingPrefs.favoriteStyle===v&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.favoriteStyle===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={[w.guideHeading,{marginTop:18}]}>BUDGET</Text>
+          <View style={w.tagWrap}>{["Under $25","$25–$50","$50–$100","Flexible"].map(v=><Pressable key={v} onPress={()=>setOnboardingPrefs(p=>({...p,budget:v}))} style={[w.tag,onboardingPrefs.budget===v&&w.selectedTag]}><Text style={[w.tagText,onboardingPrefs.budget===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={[w.guideHeading,{marginTop:18}]}>FAVORITE ARTISTS</Text>
+          <WebTextInput value={onboardingPrefs.favoriteArtists} onChangeText={v=>setOnboardingPrefs(p=>({...p,favoriteArtists:v}))} placeholder="Artists, albums, or tours you love" style={w.search}/>
           <Text style={w.guideHeading}>MY LOCATION</Text>
           {[["City","city","e.g. Las Vegas"],["State / province","state","e.g. Nevada"],["ZIP / postal code","postalCode","Optional"]].map(([label,key,placeholder])=><View key={key} style={{marginBottom:14}}><Text style={w.guideHeading}>{label.toUpperCase()}</Text><WebTextInput value={eventLocation[key]} onChangeText={v=>setEventLocation(current=>({...current,[key]:v}))} placeholder={placeholder} placeholderTextColor={C.muted} style={w.search}/></View>)}
           <Text style={w.guideHeading}>COUNTRY</Text>
@@ -1291,7 +1310,8 @@ export default function App() {
           <Text style={w.guideCopy}>Detected from this device when available. You can change it if you travel or prefer another time zone. Event times will be displayed in your selected time zone.</Text>
           <Text style={[w.guideHeading,{marginTop:18}]}>EVENT DISTANCE</Text>
           <View style={w.tagWrap}>{["25 miles","50 miles","100 miles","Anywhere in the country"].map(v=><Pressable key={v} onPress={()=>setEventLocation(current=>({...current,radius:v}))} style={[w.tag,eventLocation.radius===v&&w.selectedTag]}><Text style={[w.tagText,eventLocation.radius===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
-          <Pressable style={[w.primaryButton,{marginTop:20}]} onPress={saveEventPreferences}><Text style={w.primaryButtonText}>Save my preferences ♡</Text></Pressable>
+          <Pressable style={[w.primaryButton,{marginTop:20}]} onPress={async()=>{try{const {error}=await supabase.auth.updateUser({data:{beauty_preferences:onboardingPrefs}});if(error)throw error;await saveEventPreferences();setOnboardingNotice("Your beauty preferences are saved. ♡");}catch(e){setOnboardingNotice(e?.message||"We couldn't save your preferences.");}}}><Text style={w.primaryButtonText}>Save my preferences ♡</Text></Pressable>
+          {!!onboardingNotice && <Text style={[w.guideCopy,{marginTop:12,color:C.wine}]}>{onboardingNotice}</Text>}
           {!!eventPreferencesNotice && <Text style={[w.guideCopy,{marginTop:12,color:C.wine}]}>{eventPreferencesNotice}</Text>}
         </View>
         <View style={w.notePanel}><Text style={w.noteTitle}>Your privacy comes first</Text><Text style={w.noteCopy}>Location is optional. You do not need to provide an exact address. Your city and time zone are private preferences and are not automatically shown on your public Velvet Lounge profile. These preview settings are saved on this device only.</Text></View>
