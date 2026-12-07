@@ -953,7 +953,26 @@ export default function App() {
     </View>;
 
     return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined} keyboardShouldPersistTaps="always">
-      <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>A beauty community to share looks, find inspiration, and meet your beauty people.</Text>
+      <View style={{backgroundColor:C.deep,borderRadius:22,padding:22,marginBottom:16,overflow:"hidden",borderWidth:1,borderColor:C.gold}}>
+        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+          <Text style={{fontSize:9,letterSpacing:2.2,color:C.blush,fontWeight:"800"}}>PRETTY THEORY · MEMBERS CLUB</Text>
+          <Text style={{fontSize:20,color:C.gold}}>✦  ♡  ✦</Text>
+        </View>
+        <Text style={{fontSize:30,lineHeight:36,color:C.cream,fontFamily:"Georgia",marginBottom:9}}>The Velvet Lounge</Text>
+        <Text style={{fontSize:13,lineHeight:21,color:"#F1DDDF",maxWidth:560,marginBottom:17}}>Your little corner of beauty, friendship, and inspiration. Share your looks, discover new ideas, and connect with your beauty people.</Text>
+        <View style={{height:1,backgroundColor:"#C6A16B88",marginBottom:13}}/>
+        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8}}>
+          <Text style={{fontSize:10,letterSpacing:1.3,color:C.gold,fontWeight:"800"}}>BEAUTY IS BETTER TOGETHER</Text>
+          <Text style={{fontSize:11,color:C.cream}}>A community made for you ♡</Text>
+        </View>
+      </View>
+      <View style={{flexDirection:"row",gap:9,marginBottom:18,flexWrap:"wrap"}}>
+        {[["♡","THE FEED","Looks & little finds","For you"],["✧","BEAUTY BESTIES","Follow your people","Following"],["♔","YOUR SPACE","Make it yours","My profile"]].map(([mark,label,detail,target])=><Pressable key={label} onPress={()=>{if(authUser){setCommunityView(target);setSelectedCommunityProfile(null);if(target==="Following")setCommunityFilter("Following");else if(target==="Feed")setCommunityFilter("For you");}else setWebPage("Account");}} style={{flex:1,minWidth: web?145:125,backgroundColor:C.cream,borderWidth:1,borderColor:C.line,borderRadius:16,padding:13}}>
+          <Text style={{fontSize:19,color:C.rose,marginBottom:7}}>{mark}</Text>
+          <Text style={{fontSize:9,letterSpacing:1.2,color:C.wine,fontWeight:"800",marginBottom:4}}>{label}</Text>
+          <Text style={{fontSize:11,lineHeight:16,color:C.muted}}>{detail}</Text>
+        </Pressable>)}
+      </View>
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",gap:8,marginBottom:16,flexWrap:"wrap"}}>{["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>{setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
         {communityView==="My profile"?<View style={cardStyle}>
