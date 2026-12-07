@@ -1191,7 +1191,7 @@ export default function App() {
       </>}
     </View>
     <ScrollView style={w.webScroll} contentContainerStyle={w.webContent} keyboardShouldPersistTaps="always" keyboardDismissMode="on-drag">
-      {!authUser && !["Home","Account"].includes(webPage) ? <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERS</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Your beauty space is waiting.</Text><Text style={w.sectionLead}>Create your free account or log in to explore Pretty Theory, save your looks, and join the community.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Account")}><Text style={w.primaryButtonText}>Join / Log in ♡</Text></Pressable></View> : <>
+      {!authUser && !isVelvetMemberPreview && !["Home","Account"].includes(webPage) ? <View style={[w.section,isNarrowScreen&&w.sectionMobile]}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERS</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Your beauty space is waiting.</Text><Text style={w.sectionLead}>Create your free account or log in to explore Pretty Theory, save your looks, and join the community.</Text><Pressable style={w.primaryButton} onPress={()=>setWebPage("Account")}><Text style={w.primaryButtonText}>Join / Log in ♡</Text></Pressable></View> : <>
       {webPage==="Account" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
         <Text style={w.sectionKicker}>PRETTY THEORY MEMBERS</Text>
         <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>{authUser ? "Welcome back, pretty." : accountMode==="signup" ? "Come on in, beauty." : "Good to see you again."}</Text>
