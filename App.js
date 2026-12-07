@@ -953,25 +953,40 @@ export default function App() {
     </View>;
 
     return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined} keyboardShouldPersistTaps="always">
-      <View style={{backgroundColor:C.deep,borderRadius:22,padding:22,marginBottom:16,overflow:"hidden",borderWidth:1,borderColor:C.gold}}>
-        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
-          <Text style={{fontSize:9,letterSpacing:2.2,color:C.blush,fontWeight:"800"}}>PRETTY THEORY · MEMBERS CLUB</Text>
-          <Text style={{fontSize:20,color:C.gold}}>✦  ♡  ✦</Text>
+      <View style={{backgroundColor:"#F8DDE2",borderRadius:24,padding:18,marginBottom:14,overflow:"hidden",borderWidth:1,borderColor:"#E9B9C5"}}>
+        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+          <Text style={{fontFamily:"Georgia",fontSize:25,fontStyle:"italic",color:"#65152F"}}>Pretty Theory ✦</Text>
+          <Text style={{fontSize:22,color:"#65152F"}}>⌕  ♧</Text>
         </View>
-        <Text style={{fontSize:30,lineHeight:36,color:C.cream,fontFamily:"Georgia",marginBottom:9}}>The Velvet Lounge</Text>
-        <Text style={{fontSize:13,lineHeight:21,color:"#F1DDDF",maxWidth:560,marginBottom:17}}>Your little corner of beauty, friendship, and inspiration. Share your looks, discover new ideas, and connect with your beauty people.</Text>
-        <View style={{height:1,backgroundColor:"#C6A16B88",marginBottom:13}}/>
-        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8}}>
-          <Text style={{fontSize:10,letterSpacing:1.3,color:C.gold,fontWeight:"800"}}>BEAUTY IS BETTER TOGETHER</Text>
-          <Text style={{fontSize:11,color:C.cream}}>A community made for you ♡</Text>
+        <View style={{flexDirection:"row",alignItems:"center",gap:15,marginBottom:16}}>
+          <View style={{width:104,height:104,borderRadius:56,borderWidth:3,borderColor:"#C78A9A",backgroundColor:"#FCEBF0",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+            <MimiMascot size={96}/>
+          </View>
+          <View style={{flex:1}}>
+            <Text style={{fontFamily:"Georgia",fontSize:27,color:"#64152F",fontWeight:"700"}}>Mimi ♡</Text>
+            <Text style={{fontSize:12,color:"#7D4054",marginTop:2}}>@mimisglowclub</Text>
+            <View style={{alignSelf:"flex-start",backgroundColor:"#76213D",borderRadius:18,paddingHorizontal:11,paddingVertical:5,marginTop:7}}>
+              <Text style={{fontSize:10,color:"#FBE9ED"}}>♛ Official Pretty Theory</Text>
+            </View>
+            <Text style={{fontSize:12,lineHeight:18,color:"#5F273A",marginTop:7}}>Your beauty bestie 💋</Text>
+            <Text style={{fontSize:12,color:"#5F273A"}}>Skincare, makeup & all things pretty ♡</Text>
+          </View>
+        </View>
+        <View style={{flexDirection:"row",backgroundColor:"#F7E5E9",borderRadius:18,paddingVertical:10,borderWidth:1,borderColor:"#E9B9C5"}}>
+          {[[communityPosts.length,"Posts"],[communityPosts.reduce((n,p)=>n+(communityComments[p.id]||[]).length,0),"Comments"],[communityFollowerCount,"Followers"],[communityFollowingCount,"Following"]].map(([n,label],i)=><View key={label} style={{flex:1,alignItems:"center",borderRightWidth:i===3?0:1,borderRightColor:"#D7A6B3"}}>
+            <Text style={{fontSize:17,color:"#681A35",fontFamily:"Georgia",fontWeight:"700"}}>{n}</Text><Text style={{fontSize:10,color:"#71374B"}}>{label}</Text>
+          </View>)}
         </View>
       </View>
-      <View style={{flexDirection:"row",gap:9,marginBottom:18,flexWrap:"wrap"}}>
-        {[["♡","THE FEED","Looks & little finds","For you"],["✧","BEAUTY BESTIES","Follow your people","Following"],["♔","YOUR SPACE","Make it yours","My profile"]].map(([mark,label,detail,target])=><Pressable key={label} onPress={()=>{if(authUser){setCommunityView(target);setSelectedCommunityProfile(null);if(target==="Following")setCommunityFilter("Following");else if(target==="Feed")setCommunityFilter("For you");}else setWebPage("Account");}} style={{flex:1,minWidth: web?145:125,backgroundColor:C.cream,borderWidth:1,borderColor:C.line,borderRadius:16,padding:13}}>
-          <Text style={{fontSize:19,color:C.rose,marginBottom:7}}>{mark}</Text>
-          <Text style={{fontSize:9,letterSpacing:1.2,color:C.wine,fontWeight:"800",marginBottom:4}}>{label}</Text>
-          <Text style={{fontSize:11,lineHeight:16,color:C.muted}}>{detail}</Text>
+      <View style={{backgroundColor:"#F5D4DC",borderRadius:25,padding:5,flexDirection:"row",justifyContent:"space-between",marginBottom:14,borderWidth:1,borderColor:"#E8B8C5"}}>
+        {[["✦ Posts","Feed"],["About","Following"],["Favorites","My profile"],["Glow Bank","Glow Bank"]].map(([label,target])=><Pressable key={label} onPress={()=>{if(target==="Glow Bank"){setCommunityNotice("Glow Bank is being connected to this screen next. ♡");return;}setCommunityView(target);setSelectedCommunityProfile(null);if(target==="Following")setCommunityFilter("Following");else if(target==="Feed")setCommunityFilter("For you");}} style={{flex:1,alignItems:"center",paddingVertical:11,borderRadius:22,backgroundColor:communityView===target?"#76213D":"transparent"}}>
+          <Text style={{fontFamily:"Georgia",fontSize:12,color:communityView===target?"#FFF0F3":"#681A35"}}>{label}</Text>
         </Pressable>)}
+      </View>
+      <View style={{backgroundColor:"#65152F",borderRadius:17,paddingVertical:21,paddingHorizontal:18,marginBottom:14,overflow:"hidden",borderWidth:1,borderColor:"#B97C8E",alignItems:"center"}}>
+        <Text style={{fontSize:14,color:"#EBC3CD",letterSpacing:3,position:"absolute",left:14,top:10}}>✧  ♡  ✧</Text>
+        <Text style={{fontFamily:"Georgia",fontSize:31,fontStyle:"italic",color:"#F9E5EA",textAlign:"center"}}>Velvet Lounge ♡</Text>
+        <Text style={{fontSize:11,color:"#EBC3CD",marginTop:5,letterSpacing:1}}>A LITTLE SPACE FOR ALL THINGS PRETTY</Text>
       </View>
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",gap:8,marginBottom:16,flexWrap:"wrap"}}>{["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>{setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
