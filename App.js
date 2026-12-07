@@ -119,6 +119,11 @@ export default function App() {
   const [lipShape, setLipShape] = useState("Not sure");
   const [eventType, setEventType] = useState("EDC / festival");
   const [artistName, setArtistName] = useState("");
+  const [eventLocation, setEventLocation] = useState({country:"United States",state:"",city:"",postalCode:"",timeZone:(typeof Intl!=="undefined"&&Intl.DateTimeFormat().resolvedOptions().timeZone)||"America/Los_Angeles",radius:"50 miles"});
+  const [followedEventEditions, setFollowedEventEditions] = useState([]);
+  const [eventNotificationEnabled, setEventNotificationEnabled] = useState(true);
+  const [eventPreferencesLoaded, setEventPreferencesLoaded] = useState(false);
+  const [eventPreferencesNotice, setEventPreferencesNotice] = useState("");
   const [glowDone, setGlowDone] = useState([]);
   const [reminderTime, setReminderTime] = useState("20:00");
   const [remindersEnabled, setRemindersEnabled] = useState(false);
@@ -240,6 +245,34 @@ export default function App() {
     loadLounge();
     return () => { active=false; };
   }, [authUser,supabase]);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem("pretty-theory-event-preferences").then(raw => {
+      if (!active || !raw) return;
+      const saved = JSON.parse(raw);
+      if (saved.location) setEventLocation(current => ({...current,...saved.location}));
+      if (Array.isArray(saved.followed)) setFollowedEventEditions(saved.followed);
+      if (typeof saved.notifications === "boolean") setEventNotificationEnabled(saved.notifications);
+    }).catch(() => {}).finally(() => { if(active) setEventPreferencesLoaded(true); });
+    return () => { active = false; };
+  }, []);
+
+  const saveEventPreferences = async () => {
+    try {
+      await AsyncStorage.setItem("pretty-theory-event-preferences", JSON.stringify({
+        location:eventLocation, followed:followedEventEditions, notifications:eventNotificationEnabled
+      }));
+      setEventPreferencesNotice("Your event preferences are saved on this device. ♡");
+    } catch (error) {
+      setEventPreferencesNotice("We couldn't save those preferences right now. Please try again.");
+    }
+  };
+
+  const toggleEventEdition = (name) => {
+    setFollowedEventEditions(current => current.includes(name) ? current.filter(item => item !== name) : [...current,name]);
+    setEventPreferencesNotice("");
+  };
 
   const submitAccount = async () => {
     setAccountError(""); setAccountNotice(""); setAccountCanResend(false);
@@ -855,7 +888,7 @@ export default function App() {
   const Current = screens[tab] || Home;
   const nav = [["Home","⌂"],["Community","♡"],["Mimi","✦"],["Scan","◎"],["Library","▤"],["Profile","◉"]];
 
-  const webNav = ["Home","Explore","Community","Mimi's Studio","Pretty Scan","Membership","Account"];
+  const webNav = ["Home","Explore","Event Edit","My Preferences","Community","Mimi's Studio","Pretty Scan","Membership","Account"];
   const webCards = [
     {eyebrow:"SKINCARE",title:"Build a routine that makes sense",copy:"Start with the basics, understand ingredients, and create a routine you can actually stick with."},
     {eyebrow:"MAKEUP",title:"Find your everyday finish",copy:"Learn about undertones, complexion products, tools, and techniques without the overwhelm."},
@@ -957,7 +990,8 @@ export default function App() {
         <Text style={w.sectionKicker}>THE PRETTY THEORY EDIT</Text><Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Explore your beauty space.</Text><Text style={w.sectionLead}>A clean little directory for every feature — choose what you want to learn or do next.</Text>
         {[
           ["YOUR SKIN","Skin Guide","Skin Rituals","Pretty Scan"],
-          ["MAKEUP STUDIO","Makeup","Makeup Map","Feature Match","Event Edit"],
+          ["MAKEUP STUDIO","Makeup","Makeup Map","Feature Match"],
+          ["EVENTS & INSPIRATION","Event Edit","My Preferences"],
           ["BEAUTY DETAILS","Lashes & Brows","Body Care","Nails","Beauty Playground"],
           ["COMMUNITY & MORE","Community","Mimi's Studio","Product Guide","Membership","About"]
         ].map(([heading,...items])=><View key={heading} style={{marginBottom:22}}><Text style={w.sectionKicker}>{heading}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:9}}>{items.map(item=><Pressable key={item} onPress={()=>setWebPage(item)} style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,minWidth:isNarrowScreen?"46%":180,flexGrow:1}}><Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>{item}</Text><Text style={{fontSize:10,color:C.muted,marginTop:4}}>Explore feature  ↗</Text></Pressable>)}</View></View>)}
@@ -1105,7 +1139,59 @@ export default function App() {
       </View>}
       {webPage==="Beauty Playground" && <View style={w.section}><Text style={w.sectionKicker}>THE PRETTY PLAYGROUND</Text><Text style={w.sectionTitle}>Your whole beauty era, in one place.</Text><Text style={w.sectionLead}>A fun little corner to experiment, learn new skills, and build your own signature style. No rules, no pressure, and no need to buy everything.</Text><View style={w.cardGrid}>{[["♡","Fragrance wardrobe","Learn fragrance families, layering basics, and how to find a scent that feels like you."],["✧","Beauty tools 101","Brushes, sponges, lash curlers, and how to clean your tools."],["☼","Body-care rituals","Shower routines, exfoliation basics, body lotion layering, and everyday care."],["✿","Nail inspiration","French tips, chrome, press-ons, nail shapes, and simple at-home care."],["〰","Lash & brow studio","Lash maps, brow styles, gentle maintenance, and everyday definition."],["💋","Lip wardrobe","Lip liner shapes, gloss combinations, lip prep, and day-to-night lip looks."]].map(([icon,title,copy])=><View key={title} style={w.topicCard}><Text style={w.topicNumber}>{icon} · THE BEAUTY EDIT</Text><Text style={w.topicTitle}>{title}</Text><Text style={w.topicCopy}>{copy}</Text><Text style={w.textLink}>Explore the beauty edit ✦</Text></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Your style, your rules</Text><Text style={w.noteCopy}>Try what sounds fun, skip what doesn't, and remember that beauty routines should feel good in your real life and fit your budget.</Text></View></View>}
       {webPage==="Makeup Map" && <MakeupMap/>}
-      {webPage==="Event Edit" && <View style={w.section}><Text style={w.sectionKicker}>THE EVENT BEAUTY RADAR</Text><Text style={w.sectionTitle}>Get ready for the moment.</Text><Text style={w.sectionLead}>Beauty inspiration for festivals, concerts, club nights, weddings, and your favorite artists. Event dates and lineups change, so this is an inspiration studio—not a live event calendar yet.</Text><View style={w.guidePanel}><Text style={w.guideHeading}>CHOOSE YOUR EVENT VIBE</Text><View style={w.tagWrap}>{["EDC / festival","Coachella","Concert night","Club night","Prom","Wedding","Artist-inspired"].map(v=><Pressable key={v} onPress={()=>setEventType(v)} style={[w.tag,eventType===v&&w.selectedTag]}><Text style={[w.tagText,eventType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View><Text style={w.guideTitle}>Your {eventType} beauty direction</Text><Text style={w.guideCopy}>{eventType==="EDC / festival"?"Try vivid color, graphic liner, cosmetic-grade face gems, and a comfortable long-wear base. Plan for heat, sweat, and reapplication.":eventType==="Coachella"?"Try sun-washed bronze, warm shimmer, soft blush, and a light base. Keep sunscreen in your daytime plan and reapply as directed.":eventType==="Concert night"?"Build a look around the artist's visual era: choose one signature color, a matching eye look, and a lip that lasts through the show.":eventType==="Club night"?"Choose a defined eye, waterproof liner if desired, comfortable long-wear base, and a small touch-up lip product.":eventType==="Prom"?"Try polished soft glam, a balanced eye and lip, and a wear test before the big night.":eventType==="Wedding"?"Choose timeless tones, softly defined features, and products that feel comfortable through a long event.":"Use an artist's signature colors or era as inspiration. Pick one focal feature and build around it."}</Text><Text style={w.guideHeading}>FAVORITE ARTIST INSPO</Text><WebTextInput value={artistName} onChangeText={setArtistName} placeholder="Type an artist or tour name" placeholderTextColor={C.muted} style={w.search}/><Text style={w.guideCopy}>{artistName.trim().length?("For "+artistName.trim()+", start with a color palette or era you associate with their music, then pair it with one eye or lip feature."): "Enter an artist to create an inspiration prompt. A future version can connect this to verified tour dates and fresh looks."}</Text></View><View style={w.guidePanel}><Text style={w.guideHeading}>EVENT LOOK TUTORIALS</Text>{[["EDC neon liner","Use eye-safe primer, map a thin graphic line with cosmetic eyeliner, add one accent color, and keep glitter away from the waterline."],["Coachella bronze glow","Apply a light base, warm bronzer, peach blush, bronze shadow, mascara, and a glossy lip. Use sunscreen before makeup and reapply outdoors as directed."],["Concert smoky eye","Blend a mid-tone shadow through the crease, deepen the outer corner, smudge liner along the lashes, and clean the edges with a little concealer."],["Club-proof soft glam","Layer complexion products lightly, set only where needed, choose waterproof eye makeup if preferred, and pack blotting papers."]].map(([t,d],i)=><View key={t} style={w.guideRow}><Text style={w.guideNumber}>0{i+1}</Text><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}</View><View style={w.notePanel}><Text style={w.noteTitle}>Live event updates are a next-stage feature</Text><Text style={w.noteCopy}>Accurate upcoming dates, ticket links, artist tour stops, and festival announcements need a reliable events data source and regular updates. This page does not claim to live-update yet.</Text></View></View>}
+      {webPage==="Event Edit" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>MIMI'S EVENT EDITIONS</Text>
+        <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Beauty for every kind of moment.</Text>
+        <Text style={w.sectionLead}>Choose the events you love and Mimi will tailor your inspiration around them. Event editions are optional, available nationwide, and stay in your saved collection after the event.</Text>
+        <View style={w.guidePanel}>
+          <Text style={w.guideHeading}>CHOOSE YOUR EVENT EDITIONS</Text>
+          <Text style={w.guideCopy}>Follow an edition to add it to your personal event interests. You can follow more than one or change your choices anytime.</Text>
+          <View style={w.tagWrap}>{["EDC","Coachella","Lollapalooza","Rolling Loud","Governors Ball","Stagecoach","Concert tours","Favorite artists","Halloween","Valentine's Day","Christmas & New Year's","Prom & graduation","Birthdays","Weddings","Summer festivals"].map(v=><Pressable key={v} onPress={()=>toggleEventEdition(v)} style={[w.tag,followedEventEditions.includes(v)&&w.selectedTag]}><Text style={[w.tagText,followedEventEditions.includes(v)&&w.selectedTagText]}>{followedEventEditions.includes(v)?"✓ ":"＋ "}{v}</Text></Pressable>)}</View>
+          <View style={{backgroundColor:C.pale,borderRadius:14,padding:15,marginTop:18}}>
+            <Text style={w.guideTitle}>Your followed editions · {followedEventEditions.length}</Text>
+            <Text style={w.guideCopy}>{followedEventEditions.length ? followedEventEditions.join(" · ") : "You haven't followed an event edition yet. Pick any that you'd like Mimi to include."}</Text>
+          </View>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:18}}>
+            <View style={{flex:1}}><Text style={w.guideTitle}>Event reminders</Text><Text style={w.guideCopy}>Get reminders for the editions you follow.</Text></View>
+            <Pressable onPress={()=>setEventNotificationEnabled(v=>!v)} style={{backgroundColor:eventNotificationEnabled?C.wine:C.pale,borderRadius:20,paddingVertical:9,paddingHorizontal:14}}><Text style={{fontSize:10,fontWeight:"800",color:eventNotificationEnabled?C.white:C.wine}}>{eventNotificationEnabled?"ON":"OFF"}</Text></Pressable>
+          </View>
+          <Pressable style={[w.primaryButton,{marginTop:18}]} onPress={saveEventPreferences}><Text style={w.primaryButtonText}>Save my event choices ♡</Text></Pressable>
+          {!!eventPreferencesNotice && <Text style={[w.guideCopy,{marginTop:12,color:C.wine}]}>{eventPreferencesNotice}</Text>}
+        </View>
+        <View style={w.guidePanel}>
+          <Text style={w.guideHeading}>YOUR EVENT BEAUTY EDIT</Text>
+          <View style={w.tagWrap}>{["EDC / festival","Coachella","Concert night","Club night","Prom","Wedding","Artist-inspired"].map(v=><Pressable key={v} onPress={()=>setEventType(v)} style={[w.tag,eventType===v&&w.selectedTag]}><Text style={[w.tagText,eventType===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={w.guideTitle}>Your {eventType} beauty direction</Text>
+          <Text style={w.guideCopy}>{eventType==="EDC / festival"?"Try vivid color, graphic liner, cosmetic-grade face gems, and a comfortable long-wear base. Plan for heat, sweat, and reapplication.":eventType==="Coachella"?"Try sun-washed bronze, warm shimmer, soft blush, and a light base. Keep sunscreen in your daytime plan and reapply as directed.":eventType==="Concert night"?"Build a look around the artist's visual era: choose one signature color, a matching eye look, and a lip that lasts through the show.":eventType==="Club night"?"Choose a defined eye, waterproof liner if desired, comfortable long-wear base, and a small touch-up lip product.":eventType==="Prom"?"Try polished soft glam, a balanced eye and lip, and a wear test before the big night.":eventType==="Wedding"?"Choose timeless tones, softly defined features, and products that feel comfortable through a long event.":"Use an artist's signature colors or era as inspiration. Pick one focal feature and build around it."}</Text>
+          <Text style={w.guideHeading}>FAVORITE ARTIST INSPO</Text>
+          <WebTextInput value={artistName} onChangeText={setArtistName} placeholder="Type an artist, album, tour or music era" placeholderTextColor={C.muted} style={w.search}/>
+          <Text style={w.guideCopy}>{artistName.trim().length?("For "+artistName.trim()+", start with a color palette or era you associate with their music, then pair it with one eye or lip feature. Artist-inspired concepts are fan inspiration, not official collaborations."): "Search by artist, album, tour, music video or aesthetic to shape a look."}</Text>
+        </View>
+        <View style={w.guidePanel}>
+          <Text style={w.guideHeading}>WHAT EACH EVENT EDITION CAN INCLUDE</Text>
+          {[["Makeup & tutorials","Beginner-friendly looks, step-by-step recreations and artist-inspired palettes."],["Moodboard collections","Save festival, concert, seasonal and occasion inspiration to your own boards."],["Beauty checklist","Makeup, hair, nails, skincare, accessories and touch-up essentials."],["Affordable product picks","Budget-aware recommendations with product-specific shopping links when available."],["Countdown & seasonal takeover","The special edition can become featured about 30 days before its verified event date, then return to your saved collections after the event."]].map(([t,d],i)=><View key={t} style={w.guideRow}><Text style={w.guideNumber}>0{i+1}</Text><View style={{flex:1}}><Text style={w.guideTitle}>{t}</Text><Text style={w.guideCopy}>{d}</Text></View></View>)}
+        </View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Nationwide, not city-limited</Text><Text style={w.noteCopy}>Members can browse events across the United States, follow editions that interest them, and use My Preferences to set a city and time zone. Verified event dates and live tour listings require an events data connection; this preview does not invent dates or claim a live event feed.</Text></View>
+      </View>}
+      {webPage==="My Preferences" && <View style={[w.section,isNarrowScreen&&w.sectionMobile]}>
+        <Text style={w.sectionKicker}>MY PRETTY THEORY · PERSONALIZATION</Text>
+        <Text style={[w.sectionTitle,isNarrowScreen&&w.sectionTitleMobile]}>Make your beauty space feel like yours.</Text>
+        <Text style={w.sectionLead}>Set your location and time zone so event dates, times and local recommendations can be shown in the right place. You can leave any field blank and update these preferences anytime.</Text>
+        <View style={w.guidePanel}>
+          <Text style={w.guideHeading}>MY LOCATION</Text>
+          {[["City","city","e.g. Las Vegas"],["State / province","state","e.g. Nevada"],["ZIP / postal code","postalCode","Optional"]].map(([label,key,placeholder])=><View key={key} style={{marginBottom:14}}><Text style={w.guideHeading}>{label.toUpperCase()}</Text><WebTextInput value={eventLocation[key]} onChangeText={v=>setEventLocation(current=>({...current,[key]:v}))} placeholder={placeholder} placeholderTextColor={C.muted} style={w.search}/></View>)}
+          <Text style={w.guideHeading}>COUNTRY</Text>
+          <View style={w.tagWrap}>{["United States","Canada","United Kingdom","Other"].map(v=><Pressable key={v} onPress={()=>setEventLocation(current=>({...current,country:v}))} style={[w.tag,eventLocation.country===v&&w.selectedTag]}><Text style={[w.tagText,eventLocation.country===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Text style={[w.guideHeading,{marginTop:18}]}>TIME ZONE</Text>
+          <WebTextInput value={eventLocation.timeZone} onChangeText={v=>setEventLocation(current=>({...current,timeZone:v}))} placeholder="e.g. America/Los_Angeles" placeholderTextColor={C.muted} style={w.search}/>
+          <Text style={w.guideCopy}>Detected from this device when available. You can change it if you travel or prefer another time zone. Event times will be displayed in your selected time zone.</Text>
+          <Text style={[w.guideHeading,{marginTop:18}]}>EVENT DISTANCE</Text>
+          <View style={w.tagWrap}>{["25 miles","50 miles","100 miles","Anywhere in the country"].map(v=><Pressable key={v} onPress={()=>setEventLocation(current=>({...current,radius:v}))} style={[w.tag,eventLocation.radius===v&&w.selectedTag]}><Text style={[w.tagText,eventLocation.radius===v&&w.selectedTagText]}>{v}</Text></Pressable>)}</View>
+          <Pressable style={[w.primaryButton,{marginTop:20}]} onPress={saveEventPreferences}><Text style={w.primaryButtonText}>Save my preferences ♡</Text></Pressable>
+          {!!eventPreferencesNotice && <Text style={[w.guideCopy,{marginTop:12,color:C.wine}]}>{eventPreferencesNotice}</Text>}
+        </View>
+        <View style={w.notePanel}><Text style={w.noteTitle}>Your privacy comes first</Text><Text style={w.noteCopy}>Location is optional. You do not need to provide an exact address. Your city and time zone are private preferences and are not automatically shown on your public Velvet Lounge profile. These preview settings are saved on this device only.</Text></View>
+      </View>}
       {webPage==="Membership" && <View style={w.section}><Text style={w.sectionKicker}>PRETTY THEORY MEMBERSHIP</Text><Text style={w.sectionTitle}>Choose your beauty experience.</Text><Text style={w.sectionLead}>The free library stays open. Plus and VIP are planned upgrades; secure checkout is not connected yet, so no one can subscribe or be charged today.</Text><View style={w.cardGrid}><View style={w.topicCard}><Text style={w.topicNumber}>FREE · $0</Text><Text style={w.topicTitle}>The Beauty Starter</Text><Text style={w.topicCopy}>Basic skin profile, selected tutorials, starter product guides, and a few event looks.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>PLUS · PROPOSED $4.99 / MONTH</Text><Text style={w.topicTitle}>The Full Edit</Text><Text style={w.topicCopy}>Complete makeup lookbooks, skin rituals, mask tutorials, personalized event looks, and saved beauty plans.</Text></View><View style={w.topicCard}><Text style={w.topicNumber}>VIP · FUTURE $9.99 / MONTH</Text><Text style={w.topicTitle}>The Inner Circle</Text><Text style={w.topicCopy}>Everything in Plus, Pretty Check product scanner, seasonal event edits, early access, and exclusive monthly lookbooks.</Text><Pressable style={w.mimiNext} onPress={()=>setWebPage("Pretty Check")}><Text style={w.mimiNextText}>Open Pretty Check →</Text></Pressable></View></View><View style={w.notePanel}><Text style={w.noteTitle}>Owner access</Text><Text style={w.noteCopy}>You will have a private owner/admin account that can access every paid feature without paying. It must be enforced securely on the server—not with a public button or hidden website link.</Text></View></View>}
       {webPage==="About" && <View style={w.section}><Text style={w.sectionKicker}>THE IDEA BEHIND THE EDIT</Text><Text style={w.sectionTitle}>Beauty should feel helpful, not complicated.</Text><Text style={w.sectionLead}>Pretty Theory is a beauty companion concept built around approachable education, thoughtful routines, and affordable discovery.</Text><View style={w.aboutCard}><Text style={w.aboutQuote}>“Your beauty routine should work for your real life — and your real budget.”</Text><Text style={w.aboutCopy}>We're starting with skincare, makeup, lashes, brows, body care, and nails. The goal is to make it easier to understand what you're using, why you're using it, and what to consider before you buy.</Text><Text style={w.comingSoon}>IPHONE + ANDROID APP · IN DEVELOPMENT</Text></View></View>}
       <View style={w.footer}><View><Text style={w.footerLogo}>Pretty Theory ✦</Text><Text style={w.footerLine}>BEAUTY, MADE PERSONAL.</Text></View><Text style={w.footerCopy}>Thoughtful beauty education. Affordable discovery. More confidence in every routine.</Text><Text style={w.footerFine}>Prices are approximate, can change by retailer, and links are ordinary shopping links — affiliate relationships are not active unless clearly disclosed.</Text><Text style={w.footerFine}>Educational content only. Not medical advice. Product availability, prices, and suitability vary. Affiliate and sponsored relationships will be disclosed when active.</Text><Text style={w.footerFine}>© 2026 Pretty Theory</Text></View>
