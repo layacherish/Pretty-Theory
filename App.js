@@ -205,6 +205,11 @@ export default function App() {
   const [communityFollowerCount, setCommunityFollowerCount] = useState(0);
   const [communityFollowingCount, setCommunityFollowingCount] = useState(0);
   const [communityPendingCount, setCommunityPendingCount] = useState(0);
+  const [communityEditMode,setCommunityEditMode] = useState(false);
+  const [loungeBanner,setLoungeBanner] = useState("Bow ♡");
+  const [loungeFrame,setLoungeFrame] = useState("Gold sparkle");
+  const [loungeNameplate,setLoungeNameplate] = useState("Velvet Lounge");
+  const [loungProfileTab,setLoungeProfileTab] = useState("Posts");
 
 
   useEffect(() => {
@@ -990,17 +995,64 @@ export default function App() {
       </View>
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",gap:8,marginBottom:16,flexWrap:"wrap"}}>{["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>{setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
-        {communityView==="My profile"?<View style={cardStyle}>
-          <View style={{alignItems:"center",paddingVertical:16}}><View style={{width:82,height:82,borderRadius:44,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:10}}><Text style={{fontSize:27,color:C.cream,fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{communityDisplayName}</Text><Text style={textStyle}>@{communityHandle}</Text><Text style={[textStyle,{textAlign:"center",maxWidth:420}]}>{communityBio}</Text>
-            <View style={{flexDirection:"row",gap:25,marginTop:15}}>{[[communityPosts.filter(p=>p.author_id===authUser.id).length,"POSTS"],[communityFollowerCount,"FOLLOWERS"],[communityFollowingCount,"FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:20,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={web?w.priceHint:s.guideCategory}>{l}</Text></View>)}</View></View>
-          <Text style={web?w.guideHeading:s.eyebrow}>EDIT YOUR PROFILE</Text>
-          <WebTextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
-          <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
-          <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
-          <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Save profile →</Text></Pressable>
-          {communityNotice?<View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:10}}><Text style={[textStyle,{flex:1}]}>{communityNotice}</Text><Pressable onPress={()=>setCommunityNotice("")}><Text style={{fontSize:20,color:C.wine}}>×</Text></Pressable></View>:null}
-          <Text style={web?w.guideHeading:s.eyebrow}>YOUR POSTS</Text>{communityPosts.filter(p=>p.author_id===authUser.id).map(renderPost)}
-          {communityPendingCount>0?<Text style={textStyle}>{communityPendingCount} post(s) waiting for safety review.</Text>:null}
+        {communityView==="My profile"?<View style={{backgroundColor:"#FBF5F1",borderRadius:24,padding:web?22:16,borderWidth:1,borderColor:"#EAD8D2",overflow:"hidden"}}>
+          {communityEditMode ? <>
+            <View style={{backgroundColor:"#641D32",borderTopLeftRadius:20,borderTopRightRadius:20,padding:18,marginHorizontal:-(web?22:16),marginTop:-(web?22:16),marginBottom:18}}>
+              <Text style={{color:"#E8C9C8",fontSize:10,letterSpacing:2}}>PRETTY THEORY</Text>
+              <Text style={{color:"#FFF8F2",fontSize:28,fontFamily:"Georgia",fontStyle:"italic",marginTop:7}}>Edit Profile</Text>
+              <Text style={{color:"#E8C9C8",fontSize:12,marginTop:3}}>THE VELVET LOUNGE</Text>
+            </View>
+            <View style={{alignItems:"center",marginBottom:18}}>
+              <View style={{width:92,height:92,borderRadius:48,backgroundColor:"#EAD9D7",borderWidth:3,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center"}}>
+                <Text style={{fontSize:30,color:"#641D32",fontWeight:"700"}}>{initials(communityDisplayName)}</Text>
+              </View>
+              <Text style={{color:"#7D2944",fontSize:12,fontWeight:"700",marginTop:8}}>＋ Change profile photo</Text>
+              <View style={{backgroundColor:"#F1E3DE",padding:12,borderRadius:14,marginTop:12,maxWidth:380}}>
+                <Text style={{color:"#641D32",fontSize:12,textAlign:"center"}}>Customize your profile and make it so you! ♡</Text>
+              </View>
+            </View>
+            <Text style={{color:"#9B6870",fontSize:10,letterSpacing:2,fontWeight:"700",marginBottom:8}}>YOUR DETAILS</Text>
+            <Text style={{color:"#641D32",fontSize:12,fontWeight:"700",marginBottom:6}}>Name</Text>
+            <WebTextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
+            <Text style={{color:"#641D32",fontSize:12,fontWeight:"700",marginBottom:6}}>Username</Text>
+            <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
+            <Text style={{color:"#641D32",fontSize:12,fontWeight:"700",marginBottom:6}}>Bio</Text>
+            <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about you…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
+            <Text style={{color:"#806D70",fontSize:10,marginTop:-8,marginBottom:16}}>Name and username changes may be limited to once every 30 days.</Text>
+            <Text style={{color:"#9B6870",fontSize:10,letterSpacing:2,fontWeight:"700",marginBottom:10}}>PROFILE STYLE</Text>
+            <Text style={{color:"#641D32",fontSize:12,fontWeight:"700",marginBottom:8}}>Banner</Text>
+            <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:16}}>{["Bow ♡","Soft wave","Floral"].map(v=><Pressable key={v} onPress={()=>setLoungeBanner(v)} style={{paddingVertical:10,paddingHorizontal:14,borderRadius:18,backgroundColor:loungeBanner===v?"#641D32":"#FFFFFF",borderWidth:1,borderColor:loungeBanner===v?"#641D32":"#E8D9D5"}}><Text style={{fontSize:12,color:loungeBanner===v?"#FFFFFF":"#641D32"}}>{v}</Text></Pressable>)}</View>
+            <Text style={{color:"#641D32",fontSize:12,fontWeight:"700",marginBottom:8}}>Profile frame</Text>
+            <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:16}}>{["None","Gold sparkle","Bow","Pearls","Wreath","Scalloped"].map(v=><Pressable key={v} onPress={()=>setLoungeFrame(v)} style={{paddingVertical:10,paddingHorizontal:12,borderRadius:18,backgroundColor:loungeFrame===v?"#641D32":"#FFFFFF",borderWidth:1,borderColor:loungeFrame===v?"#641D32":"#E8D9D5"}}><Text style={{fontSize:12,color:loungeFrame===v?"#FFFFFF":"#641D32"}}>{v}</Text></Pressable>)}</View>
+            <Text style={{color:"#641D32",fontSize:12,fontWeight:"700",marginBottom:8}}>Nameplate</Text>
+            <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:20}}>{["None","Velvet Lounge","Bow","Crown","Heart"].map(v=><Pressable key={v} onPress={()=>setLoungeNameplate(v)} style={{paddingVertical:10,paddingHorizontal:12,borderRadius:18,backgroundColor:loungeNameplate===v?"#641D32":"#FFFFFF",borderWidth:1,borderColor:loungeNameplate===v?"#641D32":"#E8D9D5"}}><Text style={{fontSize:12,color:loungeNameplate===v?"#FFFFFF":"#641D32"}}>{v}</Text></Pressable>)}</View>
+            <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");setCommunityEditMode(false);}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={{backgroundColor:"#641D32",borderRadius:24,paddingVertical:15,alignItems:"center",marginBottom:10}}><Text style={{color:"#FFFFFF",fontSize:13,fontWeight:"700"}}>Save Changes ♡</Text></Pressable>
+            <Pressable onPress={()=>setCommunityEditMode(false)} style={{padding:10,alignItems:"center"}}><Text style={{color:"#7D2944",fontSize:12,fontWeight:"700"}}>Cancel</Text></Pressable>
+          </> : <>
+            <View style={{backgroundColor:"#451321",borderRadius:19,padding:18,marginBottom:18,overflow:"hidden"}}>
+              <Text style={{color:"#E7C4C7",fontSize:10,letterSpacing:2}}>PRETTY THEORY</Text>
+              <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:9}}>
+                <View style={{flex:1}}><Text style={{color:"#FFF8F2",fontSize:27,fontFamily:"Georgia",fontStyle:"italic"}}>Velvet Lounge ♡</Text><Text style={{color:"#EBC3CD",fontSize:10,letterSpacing:1,marginTop:5}}>A LITTLE SPACE FOR ALL THINGS PRETTY</Text></View>
+                <Text style={{fontSize:35,color:"#D8AEB5"}}>🎀</Text>
+              </View>
+            </View>
+            <View style={{alignItems:"center",paddingVertical:8}}>
+              <View style={{width:92,height:92,borderRadius:48,backgroundColor:"#641D32",borderWidth:3,borderColor:"#C6A16B",alignItems:"center",justifyContent:"center",marginBottom:10}}><Text style={{fontSize:30,color:"#FFF8F2",fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View>
+              <Text style={{fontSize:25,color:"#641D32",fontFamily:"Georgia",fontWeight:"600"}}>{communityDisplayName} ♡</Text>
+              <Text style={{fontSize:12,color:"#806D70",marginTop:3}}>@{communityHandle}</Text>
+              <View style={{backgroundColor:"#F0E0DC",paddingHorizontal:12,paddingVertical:6,borderRadius:16,marginTop:9}}><Text style={{fontSize:10,color:"#641D32",fontWeight:"700"}}>✦ VELVET LOUNGE MEMBER</Text></View>
+              <Text style={{fontSize:12,color:"#806D70",textAlign:"center",maxWidth:380,lineHeight:19,marginTop:10}}>{communityBio}</Text>
+              <Pressable onPress={()=>setCommunityEditMode(true)} style={{backgroundColor:"#641D32",borderRadius:20,paddingVertical:10,paddingHorizontal:25,marginTop:13}}><Text style={{color:"#FFFFFF",fontSize:12,fontWeight:"700"}}>Edit Profile</Text></Pressable>
+              <View style={{flexDirection:"row",justifyContent:"center",gap:26,marginTop:18,marginBottom:16}}>{[[communityPosts.filter(p=>p.author_id===authUser.id).length,"POSTS"],[communityFollowerCount,"FOLLOWERS"],[communityFollowingCount,"FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:19,color:"#641D32",fontWeight:"700"}}>{n}</Text><Text style={{fontSize:9,color:"#9B6870",letterSpacing:1.2,marginTop:3}}>{l}</Text></View>)}</View>
+            </View>
+            <View style={{flexDirection:"row",justifyContent:"space-around",borderTopWidth:1,borderBottomWidth:1,borderColor:"#E8D9D5",paddingVertical:12,marginBottom:15,flexWrap:"wrap",gap:8}}>{["Posts","About","Favorites","Glow Bank"].map(v=><Pressable key={v} onPress={()=>setLoungeProfileTab(v)}><Text style={{fontSize:12,color:loungProfileTab===v?"#641D32":"#9B8585",fontWeight:loungProfileTab===v?"800":"500"}}>{v}</Text></Pressable>)}</View>
+            {loungProfileTab==="Posts"?<>
+              <View style={{backgroundColor:"#641D32",borderRadius:15,padding:15,marginBottom:14,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><View><Text style={{color:"#FFF8F2",fontSize:18,fontFamily:"Georgia",fontStyle:"italic"}}>Velvet Lounge ♡</Text><Text style={{color:"#EBC3CD",fontSize:9,letterSpacing:1,marginTop:4}}>YOUR PRETTY LITTLE CORNER</Text></View><Text style={{fontSize:26}}>🎀</Text></View>
+              <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{communityPosts.filter(p=>p.author_id===authUser.id).map(p=><View key={p.id} style={{width:web?"31.5%":"47.5%",minWidth:0,backgroundColor:"#FFFFFF",borderRadius:13,overflow:"hidden",borderWidth:1,borderColor:"#EAD8D2",marginBottom:5}}>{p.media?.type==="image"?<Image source={{uri:p.media.uri}} style={{width:"100%",height:130}} resizeMode="cover"/>:<View style={{height:95,backgroundColor:"#F0E0DC",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:24}}>♡</Text></View>}<View style={{padding:8}}><Text numberOfLines={2} style={{fontSize:10,color:"#641D32"}}>{p.caption||p.category}</Text><Text style={{fontSize:9,color:"#9B6870",marginTop:4}}>♡ {p.likes||0}</Text></View></View>)}</View>
+              {communityPosts.filter(p=>p.author_id===authUser.id).length===0?<Text style={{fontSize:12,color:"#806D70",textAlign:"center",padding:22}}>Your pretty little posts will live here ♡</Text>:null}
+            </>:loungProfileTab==="About"?<View style={{backgroundColor:"#FFFFFF",borderRadius:15,padding:16}}><Text style={{color:"#641D32",fontSize:16,fontFamily:"Georgia",marginBottom:7}}>A little about me ♡</Text><Text style={{fontSize:12,color:"#806D70",lineHeight:20}}>{communityBio||"This member hasn't added a bio yet."}</Text></View>:loungProfileTab==="Favorites"?<View style={{backgroundColor:"#FFFFFF",borderRadius:15,padding:16}}><Text style={{color:"#641D32",fontSize:14}}>Your saved beauty favorites will appear here ♡</Text></View>:<View style={{backgroundColor:"#FFFFFF",borderRadius:15,padding:16}}><Text style={{color:"#641D32",fontSize:14}}>Your Glow Bank balance and rewards live in the Glow Bank tab ♡</Text></View>}
+            {communityNotice?<Text style={{fontSize:12,color:"#641D32",marginTop:12}}>{communityNotice}</Text>:null}
+          </>}
         </View>:communityView==="Member profile"&&selectedCommunityProfile?<View style={cardStyle}>
           <Pressable onPress={()=>setCommunityView("Feed")}><Text style={web?w.textLink:s.smallLink}>← Back to feed</Text></Pressable>
           <View style={{alignItems:"center",paddingVertical:18}}><View style={{width:78,height:78,borderRadius:40,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",marginBottom:10}}><Text style={{color:C.cream,fontSize:25}}>{initials(selectedCommunityProfile.display_name)}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{selectedCommunityProfile.display_name||"Beauty member"}</Text><Text style={textStyle}>@{selectedCommunityProfile.username}</Text><Text style={textStyle}>{selectedCommunityProfile.bio}</Text><Text style={textStyle}>{selectedCommunityProfile.followers} followers · {selectedCommunityProfile.following} following</Text>
