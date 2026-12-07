@@ -74,6 +74,7 @@ export default function App() {
   const { width: viewportWidth } = useWindowDimensions();
   const isNarrowScreen = viewportWidth < 760;
   const supabase = useMemo(() => createClient("https://qizsepqhxtymojevilyf.supabase.co","sb_publishable_RJsxeihkWxOkDmaxS7vHng_GGAf9Pil"), []);
+  const authRedirectUrl = Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "https://prettytheory.me";
   const [accountEmail,setAccountEmail] = useState("");
   const [accountPassword,setAccountPassword] = useState("");
   const [accountMode,setAccountMode] = useState("signup");
@@ -312,7 +313,7 @@ export default function App() {
     setAccountBusy(true);
     try {
       if (accountMode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password:accountPassword,options:{emailRedirectTo:"https://prettytheory.me",data:{birthday:signupBirthday,onboarding_complete:false}}});
+        const {data,error} = await supabase.auth.signUp({email,password:accountPassword,options:{emailRedirectTo:authRedirectUrl,data:{birthday:signupBirthday,onboarding_complete:false}}});
         if (error) throw error;
         setAccountCanResend(!data.session);
         if(data.session){setAccountNotice("");setOnboardingStep("preferences");setWebPage("Onboarding");}
@@ -382,7 +383,7 @@ export default function App() {
     if (!email) { setAccountError("Enter your email address first."); return; }
     setAccountBusy(true); setAccountError(""); setAccountNotice("");
     try {
-      const {error} = await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:"https://prettytheory.me"}});
+      const {error} = await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:authRedirectUrl}});
       if (error) throw error;
       setAccountNotice("A new confirmation email was requested. Check your inbox and spam folder. ♡");
     } catch (error) {
