@@ -120,7 +120,7 @@ export default function PrettyTheoryHub({ user, supabase, initialSection="Skin R
   };
   const filePicker=Platform.OS==="web"&&typeof document!=="undefined" ? React.createElement("input",{id:"pretty-theory-product-photo",type:"file",accept:"image/png,image/jpeg,image/webp",style:{display:"none"},onChange:e=>{
     const file=e.target.files?.[0];if(!file)return;
-    if(file.size>350000){setNotice("Choose a product photo under 350 KB so your saved beauty shelf stays lightweight.");return;}
+    if(file.size>150000){setNotice("Choose a product photo under 150 KB so your saved beauty shelf stays lightweight.");return;}
     const reader=new FileReader();reader.onload=()=>setProductImage(String(reader.result||""));reader.readAsDataURL(file);
   }}) : null;
 
@@ -150,7 +150,7 @@ export default function PrettyTheoryHub({ user, supabase, initialSection="Skin R
       </View>
       <View style={card}>
         <Text style={titleSmall}>Choose your world</Text>
-        <View style={row}><Choice label="Skincare World" active={game==="Skincare World"} onPress={()=>{setGame("Skincare World");setGameDone(false);setSelectedProducts([]);}}/><Choice label="Makeup World" active={game==="Makeup World"} onPress={()=>{setGame("Makeup World");setGameDone(false);setSelectedProducts([]);}}/></View>
+        <View style={row}><Choice label="Skincare World" active={game==="Skincare World"} onPress={()=>{setGame("Skincare World");setKind("Skincare");setActivity("Build a Routine");setGameDone(false);setSelectedProducts([]);}}/><Choice label="Makeup World" active={game==="Makeup World"} onPress={()=>{setGame("Makeup World");setKind("Makeup");setActivity("Create a Look");setGameDone(false);setSelectedProducts([]);}}/></View>
         <Text style={titleSmall}>Pick an activity</Text>
         <View style={row}>{activities.map(a=><Choice key={a} label={a} active={activity===a} onPress={()=>{setActivity(a);setGameDone(false);}}/>)}</View>
         <Text style={titleSmall}>Mimi's product tray · {game==="Skincare World"?"your skincare":"your makeup"}</Text>
