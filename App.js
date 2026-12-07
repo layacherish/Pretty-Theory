@@ -162,6 +162,11 @@ export default function App() {
   const [communityFollowerCount, setCommunityFollowerCount] = useState(0);
   const [communityFollowingCount, setCommunityFollowingCount] = useState(0);
   const [communityPendingCount, setCommunityPendingCount] = useState(0);
+  const [profileSection, setProfileSection] = useState("Posts");
+  const [profileEditing, setProfileEditing] = useState(false);
+  const [profileBanner, setProfileBanner] = useState("bow");
+  const [profileFrame, setProfileFrame] = useState("bow");
+  const [profileBadge, setProfileBadge] = useState("velvet");
 
 
   useEffect(() => {
@@ -812,17 +817,83 @@ export default function App() {
       <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>A beauty community to share looks, find inspiration, and meet your beauty people.</Text>
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",gap:8,marginBottom:16,flexWrap:"wrap"}}>{["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>{setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={[web?w.tag:s.pill,communityView===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityView===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
-        {communityView==="My profile"?<View style={cardStyle}>
-          <View style={{alignItems:"center",paddingVertical:16}}><View style={{width:82,height:82,borderRadius:44,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:3,borderColor:C.gold,marginBottom:10}}><Text style={{fontSize:27,color:C.cream,fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{communityDisplayName}</Text><Text style={textStyle}>@{communityHandle}</Text><Text style={[textStyle,{textAlign:"center",maxWidth:420}]}>{communityBio}</Text>
-            <View style={{flexDirection:"row",gap:25,marginTop:15}}>{[[communityPosts.filter(p=>p.author_id===authUser.id).length,"POSTS"],[communityFollowerCount,"FOLLOWERS"],[communityFollowingCount,"FOLLOWING"]].map(([n,l])=><View key={l} style={{alignItems:"center"}}><Text style={{fontSize:20,color:C.wine,fontWeight:"700"}}>{n}</Text><Text style={web?w.priceHint:s.guideCategory}>{l}</Text></View>)}</View></View>
-          <Text style={web?w.guideHeading:s.eyebrow}>EDIT YOUR PROFILE</Text>
-          <WebTextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
-          <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
-          <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
-          <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>Save profile →</Text></Pressable>
-          {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
-          <Text style={web?w.guideHeading:s.eyebrow}>YOUR POSTS</Text>{communityPosts.filter(p=>p.author_id===authUser.id).map(renderPost)}
-          {communityPendingCount>0?<Text style={textStyle}>{communityPendingCount} post(s) waiting for safety review.</Text>:null}
+        {communityView==="My profile"?<View style={web?{gap:16}:cardStyle}>
+          {profileEditing ? <View style={web?w.guidePanel:s.profileCard}>
+            <Pressable onPress={()=>setProfileEditing(false)}><Text style={web?w.textLink:s.smallLink}>← Back to profile</Text></Pressable>
+            <Text style={web?w.sectionTitle:s.pageTitle}>Edit Profile</Text>
+            <Text style={web?w.sectionLead:s.actionDetail}>The Velvet Lounge</Text>
+            <View style={{flexDirection:"row",alignItems:"center",gap:14,marginVertical:12}}>
+              <View style={{width:86,height:86,borderRadius:48,backgroundColor:"#F3D6D7",borderWidth:3,borderColor:C.gold,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:30,color:C.wine,fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View>
+              <View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>Your profile, your signature look ♡</Text><Text style={textStyle}>Choose a banner, frame and nameplate.</Text></View>
+            </View>
+            <Text style={web?w.guideHeading:s.eyebrow}>NAME</Text>
+            <WebTextInput value={communityDisplayName} onChangeText={setCommunityDisplayName} placeholder="Display name" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
+            <Text style={web?w.guideHeading:s.eyebrow}>USERNAME</Text>
+            <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
+            <Text style={web?w.guideHeading:s.eyebrow}>BIO</Text>
+            <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
+            <Text style={web?w.guideHeading:s.eyebrow}>PROFILE STYLE · BANNERS</Text>
+            <View style={{flexDirection:"row",gap:9,flexWrap:"wrap",marginBottom:14}}>
+              {[["bow","🎀 Velvet bow"],["wave","✧ Rose shimmer"],["floral","❀ Blush florals"]].map(([v,label])=><Pressable key={v} onPress={()=>setProfileBanner(v)} style={{padding:12,borderRadius:13,borderWidth:profileBanner===v?2:1,borderColor:profileBanner===v?C.wine:C.line,backgroundColor:v==="bow"?"#6D1935":v==="wave"?"#F4D8DC":"#F9E8E6"}}><Text style={{fontSize:11,color:profileBanner==="bow"&&v==="bow"?C.cream:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}
+            </View>
+            <Text style={web?w.guideHeading:s.eyebrow}>PROFILE FRAMES</Text>
+            <View style={{flexDirection:"row",gap:9,flexWrap:"wrap",marginBottom:14}}>
+              {[["none","None"],["gold","✧ Gold"],["bow","🎀 Bow"],["pearls","♡ Pearls"],["laurel","❀ Laurel"]].map(([v,label])=><Pressable key={v} onPress={()=>setProfileFrame(v)} style={{padding:12,borderRadius:30,borderWidth:profileFrame===v?2:1,borderColor:profileFrame===v?C.wine:C.line,backgroundColor:C.white}}><Text style={{fontSize:11,color:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}
+            </View>
+            <Text style={web?w.guideHeading:s.eyebrow}>BADGES / NAMEPLATES</Text>
+            <View style={{flexDirection:"row",gap:8,flexWrap:"wrap",marginBottom:16}}>
+              {[["none","None"],["velvet","The Velvet Lounge ✦"],["bow","🎀"],["crown","♛"],["heart","♡"]].map(([v,label])=><Pressable key={v} onPress={()=>setProfileBadge(v)} style={{padding:11,borderRadius:13,borderWidth:profileBadge===v?2:1,borderColor:profileBadge===v?C.wine:C.line,backgroundColor:profileBadge===v?C.wine:C.white}}><Text style={{fontSize:11,color:profileBadge===v?C.cream:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}
+            </View>
+            <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");setProfileEditing(false);}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>✓ Save Changes</Text></Pressable>
+            {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
+          </View> : <>
+            <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#EFCFD1",borderRadius:22,padding:18,overflow:"hidden",marginBottom:2}}>
+              <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:12,letterSpacing:3,textAlign:"center"}}>🎀 ✦ PRETTY THEORY ✦ 🎀</Text>
+              <Text style={{fontSize:24,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:8}}>The Velvet Lounge ♡</Text>
+            </View>
+            <View style={{backgroundColor:"#F8E4E3",borderRadius:22,padding:18,borderWidth:1,borderColor:"#E9C4C7"}}>
+              <View style={{flexDirection:"row",alignItems:"center",gap:14,flexWrap:"wrap"}}>
+                <View style={{width:112,height:112,borderRadius:60,backgroundColor:"#F4D3D4",borderWidth:profileFrame==="none"?1:4,borderColor:profileFrame==="gold"?C.gold:profileFrame==="pearls"?"#FFF8F1":profileFrame==="laurel"?"#C6A16B":C.rose,alignItems:"center",justifyContent:"center"}}>
+                  <Text style={{fontSize:36,color:C.wine,fontWeight:"700"}}>{initials(communityDisplayName)}</Text>
+                  {profileFrame==="bow"?<Text style={{position:"absolute",bottom:-8,right:-3,fontSize:22}}>🎀</Text>:null}
+                </View>
+                <View style={{flex:1,minWidth:150}}>
+                  <Text style={{fontSize:25,color:C.wine,fontFamily:"Georgia",fontWeight:"700"}}>{communityDisplayName} ♡</Text>
+                  <Text style={{fontSize:13,color:C.deep,marginTop:3}}>@{communityHandle}</Text>
+                  {communityProfile?.role==="admin"||communityProfile?.role==="moderator"?<Text style={{fontSize:11,color:C.wine,marginTop:7}}>✓ Official Pretty Theory</Text>:null}
+                  <Text style={{fontSize:13,color:C.deep,lineHeight:19,marginTop:8}}>{communityBio||"Beauty, self-care, and a little extra glam ✨"}</Text>
+                  {profileBadge!=="none"?<View style={{alignSelf:"flex-start",backgroundColor:C.wine,borderRadius:16,paddingVertical:5,paddingHorizontal:11,marginTop:8}}><Text style={{fontSize:10,color:C.cream,fontWeight:"700"}}>{profileBadge==="velvet"?"The Velvet Lounge ✦":profileBadge==="bow"?"🎀":profileBadge==="crown"?"♛": "♡"}</Text></View>:null}
+                </View>
+                <Pressable onPress={()=>setProfileEditing(true)} style={{backgroundColor:C.wine,borderRadius:22,paddingVertical:11,paddingHorizontal:16}}><Text style={{fontSize:11,color:C.cream,fontWeight:"700"}}>✎ Edit Profile</Text></Pressable>
+              </View>
+              <View style={{flexDirection:"row",justifyContent:"space-around",borderWidth:1,borderColor:"#E6BFC3",borderRadius:17,paddingVertical:13,marginTop:18,backgroundColor:"#FBEDEC"}}>
+                {[[communityPosts.filter(p=>p.author_id===authUser.id).reduce((n,p)=>n+(p.likes||0),0),"Likes"],[communityPosts.filter(p=>p.author_id===authUser.id).reduce((n,p)=>n+(communityComments[p.id]||[]).length,0),"Comments"],[communityFollowerCount,"Followers"],[communityFollowingCount,"Following"]].map(([n,label])=><View key={label} style={{alignItems:"center",flex:1}}><Text style={{fontSize:17,color:C.wine,fontWeight:"800"}}>{n}</Text><Text style={{fontSize:10,color:C.deep}}>{label}</Text></View>)}
+              </View>
+            </View>
+            <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:24,padding:4,borderWidth:1,borderColor:"#E7BFC4",justifyContent:"space-around"}}>
+              {["Posts","About","Favorites","Glow Bank"].map(v=><Pressable key={v} onPress={()=>setProfileSection(v)} style={{flex:1,alignItems:"center",paddingVertical:11,borderRadius:20,backgroundColor:profileSection===v?C.wine:"transparent"}}><Text style={{fontSize:11,color:profileSection===v?C.cream:C.wine,fontWeight:profileSection===v?"800":"600"}}>{v}</Text></Pressable>)}
+            </View>
+            {profileSection==="Posts"?<View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
+              {communityPosts.filter(p=>p.author_id===authUser.id&&p.moderation_status==="approved").length===0?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Your pretty corner starts here ♡</Text><Text style={textStyle}>Share your first beauty post and it will appear here.</Text><Pressable onPress={()=>{setCommunityView("Feed");setProfileSection("Posts");}}><Text style={web?w.textLink:s.smallLink}>Create a post →</Text></Pressable></View>:communityPosts.filter(p=>p.author_id===authUser.id&&p.moderation_status==="approved").map(post=><View key={post.id} style={{width:web?"48%":"48%",flexGrow:1,backgroundColor:C.white,borderRadius:16,overflow:"hidden",borderWidth:1,borderColor:C.line}}>
+                {post.media?.type==="image"?<Image source={{uri:post.media.uri}} style={{width:"100%",height:180}} resizeMode="cover"/>:<View style={{height:150,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:32,color:C.wine}}>♡</Text></View>}
+                <View style={{padding:10}}><Text numberOfLines={2} style={{fontSize:12,color:C.wine,fontWeight:"700"}}>{post.caption||post.category}</Text><Text style={{fontSize:10,color:C.muted,marginTop:5}}>♡ {post.likes||0}</Text></View>
+              </View>)}
+            </View>:null}
+            {profileSection==="About"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>A little about me ♡</Text><Text style={textStyle}>{communityBio||"Beauty, self-care, and a little extra glam ✨"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Member of The Velvet Lounge · Sharing beauty finds, routines and inspiration.</Text><Pressable onPress={()=>setProfileEditing(true)}><Text style={web?w.textLink:s.smallLink}>Edit your about section →</Text></Pressable></View>:null}
+            {profileSection==="Favorites"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Favorites ♡</Text><Text style={textStyle}>Your saved beauty guides and favorites will live here.</Text>{saved.length===0?<Text style={web?w.guideCopy:s.actionDetail}>You haven't saved anything yet. Explore the guides and tap save to keep your favorites close.</Text>:saved.map((item,i)=><Text key={i} style={textStyle}>♡ {String(item)}</Text>)}</View>:null}
+            {profileSection==="Glow Bank"?<View style={{gap:14}}>
+              <View style={{backgroundColor:"#F6DCDD",borderRadius:22,padding:18,overflow:"hidden",borderWidth:1,borderColor:"#E8BEC4"}}>
+                <View style={{flexDirection:"row",alignItems:"center",gap:10}}><MimiMascot size={92}/><View style={{flex:1}}><Text style={{fontSize:30,color:C.wine,fontFamily:"Georgia",fontStyle:"italic"}}>The Glow Bank ♡</Text><Text style={{fontSize:13,color:C.deep}}>Earn. Redeem. Glow.</Text></View></View>
+                <View style={{backgroundColor:"#FFF4F1",borderRadius:17,padding:15,marginTop:10,borderWidth:1,borderColor:"#E9C7C9"}}><Text style={{fontSize:12,color:C.deep}}>⭐ Your Glow Points</Text><Text style={{fontSize:27,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>{ritualPoints.toLocaleString()} GP</Text><Text style={{fontSize:11,color:C.muted}}>Keep learning to earn more! ♡</Text></View>
+              </View>
+              <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:20,padding:4}}>{["Rewards","Gift Cards","Mimi's Closet","More"].map(v=><Pressable key={v} onPress={()=>setProfileSection(v==="Gift Cards"?"Gift Cards":v==="Mimi's Closet"?"Mimi's Closet":v==="More"?"More":"Glow Bank")} style={{flex:1,alignItems:"center",paddingVertical:10,borderRadius:18,backgroundColor:(v==="Rewards"&&profileSection==="Glow Bank")||profileSection===v?C.wine:"transparent"}}><Text style={{fontSize:10,color:(v==="Rewards"&&profileSection==="Glow Bank")||profileSection===v?C.cream:C.wine,fontWeight:"700"}}>{v}</Text></Pressable>)}</View>
+              {(profileSection==="Glow Bank"||profileSection==="Gift Cards")?<><Text style={{fontSize:19,color:C.wine,fontFamily:"Georgia",fontWeight:"700"}}>✦ Gift Cards ✦</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
+                {[["SALLY BEAUTY","$10 Gift Card","1,000 GP","#F2B8CA"],["target","$25 Gift Card","2,300 GP","#F7D5D8"],["SEPHORA","$50 Gift Card","4,200 GP","#171313"]].map(([brand,value,cost,bg])=><View key={brand} style={{width:"31%",flexGrow:1,backgroundColor:C.white,borderRadius:15,padding:10,borderWidth:1,borderColor:C.line,alignItems:"center"}}><View style={{height:66,width:"100%",borderRadius:9,backgroundColor:bg,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:brand==="target"?19:12,color:brand==="SEPHORA"?"#FFFFFF":C.wine,fontWeight:"900"}}>{brand==="target"?"◎ target":brand}</Text></View><Text style={{fontSize:11,color:C.wine,fontWeight:"700",marginTop:8}}>{value}</Text><Text style={{fontSize:11,color:C.wine,marginTop:4}}>⭐ {cost}</Text></View>)}
+              </View></>:null}
+              {profileSection==="Mimi's Closet"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Mimi's Closet ♡</Text><Text style={textStyle}>A little place for profile extras, seasonal badges and pretty themes. More closet pieces will be added as the Lounge grows.</Text></View>:null}
+              {profileSection==="More"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>More from the Glow Bank ♡</Text><Text style={textStyle}>Your point history and redeemed rewards will appear here.</Text></View>:null}
+            </View>:null}
+          </>}
         </View>:communityView==="Member profile"&&selectedCommunityProfile?<View style={cardStyle}>
           <Pressable onPress={()=>setCommunityView("Feed")}><Text style={web?w.textLink:s.smallLink}>← Back to feed</Text></Pressable>
           <View style={{alignItems:"center",paddingVertical:18}}><View style={{width:78,height:78,borderRadius:40,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",marginBottom:10}}><Text style={{color:C.cream,fontSize:25}}>{initials(selectedCommunityProfile.display_name)}</Text></View><Text style={web?w.topicTitle:s.resultTitle}>{selectedCommunityProfile.display_name||"Beauty member"}</Text><Text style={textStyle}>@{selectedCommunityProfile.username}</Text><Text style={textStyle}>{selectedCommunityProfile.bio}</Text><Text style={textStyle}>{selectedCommunityProfile.followers} followers · {selectedCommunityProfile.following} following</Text>
