@@ -156,7 +156,6 @@ export default function App() {
   const [communitySearch, setCommunitySearch] = useState("");
   const [communitySearchResults, setCommunitySearchResults] = useState([]);
   const [selectedCommunityProfile, setSelectedCommunityProfile] = useState(null);
-  const [featuredProfile,setFeaturedProfile] = useState(null);
   const [communityComments, setCommunityComments] = useState({});
   const [communityCommentDrafts, setCommunityCommentDrafts] = useState({});
   const [communityLikedIds, setCommunityLikedIds] = useState([]);
@@ -961,30 +960,18 @@ export default function App() {
           {communityView==="Feed"&&<View style={{marginBottom:14}}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:9}}><View><Text style={web?w.topicNumber:s.guideCategory}>MEET THE COMMUNITY</Text><Text style={web?w.topicTitle:s.actionTitle}>Beauty people to know ♡</Text></View><Text style={{fontSize:10,color:C.rose,fontWeight:"800"}}>✦ COMMUNITY PICKS</Text></View>
           <View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
-            {sampleMembers.map(member=><Pressable key={member.handle} onPress={()=>setFeaturedProfile(member)} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:featuredProfile?.handle===member.handle?C.wine:"#E9C4C7",borderWidth:featuredProfile?.handle===member.handle?2:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
+            {sampleMembers.map(member=><Pressable key={member.handle} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:"#E9C4C7",borderWidth:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
               <Image source={{uri:member.cover}} style={{width:"100%",height:90}} resizeMode="cover"/>
               <View style={{padding:11,marginTop:-25}}>
                 <Image source={{uri:member.avatar}} style={{width:58,height:58,borderRadius:30,borderWidth:3,borderColor:"#FFF9F8",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
                 <Text style={{fontSize:13,color:C.wine,fontWeight:"800",marginTop:7}}>{member.name}</Text><Text style={{fontSize:10,color:C.muted,marginTop:1}}>@{member.handle}</Text>
                 <Text style={{fontSize:10,color:C.deep,lineHeight:15,marginTop:7}}>{member.bio}</Text>
                 <View style={{flexDirection:"row",flexWrap:"wrap",gap:5,marginTop:8}}>{member.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:10,paddingHorizontal:7,paddingVertical:4}}><Text style={{fontSize:8,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
-                <Text style={{fontSize:9,color:C.burgundy,fontWeight:"800",marginTop:9}}>VIEW PROFILE ↗</Text>
               </View>
             </Pressable>)}
           </View>
           <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:7}}>Curated community preview · Featured profiles are fictional and separate from real member accounts and activity.</Text>
-          {featuredProfile?<View style={{backgroundColor:"#FFF8F7",borderWidth:1,borderColor:"#E9C4C7",borderRadius:20,overflow:"hidden",marginTop:13}}>
-            <Image source={{uri:featuredProfile.cover}} style={{width:"100%",height:118}} resizeMode="cover"/>
-            <View style={{padding:15,alignItems:"center",marginTop:-34}}>
-              <Image source={{uri:featuredProfile.avatar}} style={{width:76,height:76,borderRadius:40,borderWidth:4,borderColor:"#FFF8F7",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
-              <Text style={{fontSize:20,color:C.wine,fontFamily:"Georgia",fontWeight:"700",marginTop:8}}>{featuredProfile.name}</Text>
-              <Text style={{fontSize:11,color:C.muted}}>@{featuredProfile.handle}</Text>
-              <Text style={{fontSize:12,color:C.deep,lineHeight:19,textAlign:"center",marginTop:8}}>{featuredProfile.bio}</Text>
-              <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"center",gap:6,marginTop:10}}>{featuredProfile.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:12,paddingHorizontal:9,paddingVertical:6}}><Text style={{fontSize:9,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
-              <Text style={{fontSize:9,color:C.muted,textAlign:"center",marginTop:12}}>Profile preview only · This is not a real member account.</Text>
-              <Pressable onPress={()=>setFeaturedProfile(null)} style={{marginTop:10,paddingVertical:9,paddingHorizontal:16,borderRadius:18,backgroundColor:C.wine}}><Text style={{fontSize:10,color:C.cream,fontWeight:"800"}}>CLOSE PREVIEW</Text></Pressable>
-            </View>
-          </View>:null}
+
         </View>}
         {communityComposerOpen?<View style={web?w.guidePanel:s.profileCard}>
             <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:12}}><View style={{flexDirection:"row",alignItems:"center",gap:10}}><View style={{width:40,height:40,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials(communityDisplayName)}</Text></View><View><Text style={web?w.topicTitle:s.actionTitle}>Create a post</Text><Text style={web?w.guideCopy:s.actionDetail}>Share something lovely with the Lounge</Text></View></View><Pressable onPress={()=>setCommunityComposerOpen(false)}><Text style={web?w.textLink:s.smallLink}>Close ✕</Text></Pressable></View>
