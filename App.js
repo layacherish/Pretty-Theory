@@ -899,7 +899,7 @@ export default function App() {
                 </View>
               </View>
               <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:22,padding:4,borderWidth:1,borderColor:"#E7BFC4"}}>
-                {["Rewards","Gift Cards","Mimi's Closet","More"].map(v=><Pressable key={v} onPress={()=>setGlowBankTab(v)} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:11,borderRadius:19,backgroundColor:glowBankTab===v?C.wine:"transparent"}}><Text style={{fontSize:web?12:10,color:glowBankTab===v?C.cream:C.wine,fontWeight:"700",textAlign:"center"}}>{v}</Text></Pressable>)}
+                {["Rewards","Mimi's Closet","More"].map(v=><Pressable key={v} onPress={()=>setGlowBankTab(v)} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:11,borderRadius:19,backgroundColor:glowBankTab===v?C.wine:"transparent"}}><Text style={{fontSize:web?12:10,color:glowBankTab===v?C.cream:C.wine,fontWeight:"700",textAlign:"center"}}>{v}</Text></Pressable>)}
               </View>
               {glowBankTab==="Rewards"?<View style={{gap:10}}>
                 <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontSize:22,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>✦ Featured Rewards ✦</Text><Text style={{fontSize:12,color:C.wine}}>See All ›</Text></View>
@@ -915,17 +915,8 @@ export default function App() {
                   <Text style={{fontSize:42}}>🎁</Text><View style={{flex:1}}><Text style={{fontSize:18,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>Your Rewards ♡</Text><Text style={{fontSize:12,color:C.deep,marginTop:4}}>Your redeemed rewards will appear here ♡</Text></View><Pressable onPress={()=>setGlowBankTab("More")}><Text style={{fontSize:12,color:C.wine,fontWeight:"700"}}>View History ›</Text></Pressable>
                 </View>
               </View>:null}
-              {glowBankTab==="Gift Cards"?<View style={{gap:10}}>
-                <Text style={{fontSize:22,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>✦ Gift Cards ✦</Text>
-                <View style={{flexDirection:"row",gap:8}}>
-                  {[["SALLY","$10 Gift Card","1,000 GP"],["target","$25 Gift Card","2,300 GP"],["SEPHORA","$50 Gift Card","4,200 GP"]].map(([brand,label,points])=><View key={brand} style={{flex:1,backgroundColor:"#F8E5E5",borderRadius:17,padding:10,alignItems:"center",borderWidth:1,borderColor:"#EAC8CB"}}><View style={{height:64,width:"100%",backgroundColor:brand==="SEPHORA"?"#171717":"#F3B8CC",alignItems:"center",justifyContent:"center",borderRadius:9}}><Text style={{fontSize:brand==="target"?13:15,color:brand==="SEPHORA"?"#FFFFFF":"#8A1538",fontWeight:"900"}}>{brand==="target"?"◎ target":brand}</Text></View><Text style={{fontSize:11,color:C.wine,fontWeight:"700",marginTop:8,textAlign:"center"}}>{label}</Text><Text style={{fontSize:10,color:C.cream,backgroundColor:C.wine,borderRadius:14,paddingHorizontal:8,paddingVertical:6,marginTop:7}}>⭐ {points}</Text></View>)}
-                </View>
-              </View>:null}
               {glowBankTab==="Mimi's Closet"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Mimi's Closet ♡</Text><Text style={textStyle}>Use your Glow Points to collect profile extras, seasonal badges and pretty themes.</Text></View>:null}
               {glowBankTab==="More"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Your Reward History ♡</Text><Text style={textStyle}>Your redeemed rewards and point activity will appear here.</Text></View>:null}
-            </View>:null}}
-              {glowBankTab==="Mimi's Closet"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Mimi's Closet ♡</Text><Text style={textStyle}>A little place for profile extras, seasonal badges and pretty themes. More closet pieces will be added as the Lounge grows.</Text></View>:null}
-              {glowBankTab==="More"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>More from the Glow Bank ♡</Text><Text style={textStyle}>Your point history and redeemed rewards will appear here.</Text></View>:null}
             </View>:null}
           </>}
         </View>:communityView==="Member profile"&&selectedCommunityProfile?<View style={cardStyle}>
