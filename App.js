@@ -156,6 +156,7 @@ export default function App() {
   const [communitySearch, setCommunitySearch] = useState("");
   const [communitySearchResults, setCommunitySearchResults] = useState([]);
   const [selectedCommunityProfile, setSelectedCommunityProfile] = useState(null);
+  const [featuredProfile,setFeaturedProfile] = useState(null);
   const [communityComments, setCommunityComments] = useState({});
   const [communityCommentDrafts, setCommunityCommentDrafts] = useState({});
   const [communityLikedIds, setCommunityLikedIds] = useState([]);
@@ -783,7 +784,6 @@ export default function App() {
   };
 
   const Community = ({web=false}) => {
-    const [featuredProfile,setFeaturedProfile]=useState(null);
     const mainCategories=["Makeup look","Tutorial","Skincare"],extraCategories=["Product review","Lashes & brows","Nails"];
     const initials=(name)=>((name||"Beauty Bestie").trim().split(/\s+/).map(x=>x[0]).join("").slice(0,2)||"B").toUpperCase();
     const cardStyle=web?w.topicCard:s.guideCard,textStyle=web?w.topicCopy:s.actionDetail;
