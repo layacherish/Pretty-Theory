@@ -156,6 +156,7 @@ export default function App() {
   const [communitySearch, setCommunitySearch] = useState("");
   const [communitySearchResults, setCommunitySearchResults] = useState([]);
   const [selectedCommunityProfile, setSelectedCommunityProfile] = useState(null);
+  const [featuredProfile,setFeaturedProfile] = useState(null);
   const [communityComments, setCommunityComments] = useState({});
   const [communityCommentDrafts, setCommunityCommentDrafts] = useState({});
   const [communityLikedIds, setCommunityLikedIds] = useState([]);
@@ -960,17 +961,30 @@ export default function App() {
           {communityView==="Feed"&&<View style={{marginBottom:14}}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:9}}><View><Text style={web?w.topicNumber:s.guideCategory}>MEET THE COMMUNITY</Text><Text style={web?w.topicTitle:s.actionTitle}>Beauty people to know ♡</Text></View><Text style={{fontSize:10,color:C.rose,fontWeight:"800"}}>✦ COMMUNITY PICKS</Text></View>
           <View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
-            {sampleMembers.map(member=><Pressable key={member.handle} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:"#E9C4C7",borderWidth:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
+            {sampleMembers.map(member=><Pressable key={member.handle} onPress={()=>setFeaturedProfile(member)} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:featuredProfile?.handle===member.handle?C.wine:"#E9C4C7",borderWidth:featuredProfile?.handle===member.handle?2:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
               <Image source={{uri:member.cover}} style={{width:"100%",height:90}} resizeMode="cover"/>
               <View style={{padding:11,marginTop:-25}}>
                 <Image source={{uri:member.avatar}} style={{width:58,height:58,borderRadius:30,borderWidth:3,borderColor:"#FFF9F8",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
                 <Text style={{fontSize:13,color:C.wine,fontWeight:"800",marginTop:7}}>{member.name}</Text><Text style={{fontSize:10,color:C.muted,marginTop:1}}>@{member.handle}</Text>
                 <Text style={{fontSize:10,color:C.deep,lineHeight:15,marginTop:7}}>{member.bio}</Text>
+                <Text style={{fontSize:9,color:C.burgundy,fontWeight:"800",marginTop:9}}>VIEW PROFILE ↗</Text>
                 <View style={{flexDirection:"row",flexWrap:"wrap",gap:5,marginTop:8}}>{member.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:10,paddingHorizontal:7,paddingVertical:4}}><Text style={{fontSize:8,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
               </View>
             </Pressable>)}
           </View>
           <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:7}}>Curated community preview · Featured profiles are fictional and separate from real member accounts and activity.</Text>
+          {featuredProfile?<View style={{backgroundColor:"#FFF8F7",borderWidth:1,borderColor:"#E9C4C7",borderRadius:20,overflow:"hidden",marginTop:13}}>
+            <Image source={{uri:featuredProfile.cover}} style={{width:"100%",height:118}} resizeMode="cover"/>
+            <View style={{padding:15,alignItems:"center",marginTop:-34}}>
+              <Image source={{uri:featuredProfile.avatar}} style={{width:76,height:76,borderRadius:40,borderWidth:4,borderColor:"#FFF8F7",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
+              <Text style={{fontSize:20,color:C.wine,fontFamily:"Georgia",fontWeight:"700",marginTop:8}}>{featuredProfile.name}</Text>
+              <Text style={{fontSize:11,color:C.muted}}>@{featuredProfile.handle}</Text>
+              <Text style={{fontSize:12,color:C.deep,lineHeight:19,textAlign:"center",marginTop:8}}>{featuredProfile.bio}</Text>
+              <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"center",gap:6,marginTop:10}}>{featuredProfile.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:12,paddingHorizontal:9,paddingVertical:6}}><Text style={{fontSize:9,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
+              <Text style={{fontSize:9,color:C.muted,textAlign:"center",marginTop:12}}>Profile preview only · This is not a real member account.</Text>
+              <Pressable onPress={()=>setFeaturedProfile(null)} style={{marginTop:10,paddingVertical:9,paddingHorizontal:16,borderRadius:18,backgroundColor:C.wine}}><Text style={{fontSize:10,color:C.cream,fontWeight:"800"}}>CLOSE PREVIEW</Text></Pressable>
+            </View>
+          </View>:null}
 
         </View>}
         {communityComposerOpen?<View style={web?w.guidePanel:s.profileCard}>
@@ -983,7 +997,7 @@ export default function App() {
             {communityMedia?.type==="image"?<Image source={{uri:communityMedia.uri}} style={web?w.photoPreview:{width:"100%",height:220,borderRadius:14,marginBottom:12}} resizeMode="cover"/>:null}
             {communityNotice?<Text style={[textStyle,{marginBottom:10}]}>{communityNotice}</Text>:null}
             <Pressable disabled={communityBusy} onPress={publishCommunityPost} style={[web?w.primaryButton:s.darkButton,{opacity:communityBusy?0.6:1}]}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityBusy?"Sharing…":"Share post →"}</Text></Pressable>
-          </View>:<Pressable onPress={()=>setCommunityComposerOpen(true)} style={[web?w.guidePanel:s.profileCard,{flexDirection:"row",alignItems:"center",justifyContent:"space-between",padding:15,marginBottom:12}]}><View><Text style={web?w.topicTitle:s.actionTitle}>＋ Share a beauty moment</Text><Text style={web?w.guideCopy:s.actionDetail}>Create a post for your community</Text></View><Text style={{fontSize:22,color:C.wine}}>♡</Text></Pressable>}
+          </View>:<View style={{height:0}} />}
           <Text style={web?w.sectionTitle:s.sectionTitle}>{communityView==="Following"?"People you follow":"Latest looks & beauty notes"}</Text>
           <View style={{flexDirection:"row",gap:8,marginVertical:12,flexWrap:"wrap"}}>{["For you","Following","Makeup looks","Tutorials","Skincare"].map(v=><Pressable key={v} onPress={()=>setCommunityFilter(v)} style={[web?w.tag:s.pill,communityFilter===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityFilter===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
           <View style={{flexDirection:"row",gap:8,marginBottom:14}}><View style={{flex:1}}><WebTextInput value={communitySearch} onChangeText={setCommunitySearch} placeholder="Find members by name or username…" placeholderTextColor={C.muted} style={web?w.search:s.search}/></View><Pressable onPress={searchCommunityMembers} style={web?w.secondaryButton:s.outlineButton}><Text style={web?w.secondaryButtonText:s.outlineText}>Search</Text></Pressable></View>
