@@ -783,6 +783,7 @@ export default function App() {
   };
 
   const Community = ({web=false}) => {
+    const [featuredProfile,setFeaturedProfile]=useState(null);
     const mainCategories=["Makeup look","Tutorial","Skincare"],extraCategories=["Product review","Lashes & brows","Nails"];
     const initials=(name)=>((name||"Beauty Bestie").trim().split(/\s+/).map(x=>x[0]).join("").slice(0,2)||"B").toUpperCase();
     const cardStyle=web?w.topicCard:s.guideCard,textStyle=web?w.topicCopy:s.actionDetail;
@@ -960,17 +961,30 @@ export default function App() {
           {communityView==="Feed"&&<View style={{marginBottom:14}}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:9}}><View><Text style={web?w.topicNumber:s.guideCategory}>MEET THE COMMUNITY</Text><Text style={web?w.topicTitle:s.actionTitle}>Beauty people to know ♡</Text></View><Text style={{fontSize:10,color:C.rose,fontWeight:"800"}}>✦ COMMUNITY PICKS</Text></View>
           <View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
-            {sampleMembers.map(member=><View key={member.handle} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:"#E9C4C7",borderWidth:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
-              <Image source={{uri:member.cover}} style={{width:"100%",height:76}} resizeMode="cover"/>
+            {sampleMembers.map(member=><Pressable key={member.handle} onPress={()=>setFeaturedProfile(member)} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:featuredProfile?.handle===member.handle?C.wine:"#E9C4C7",borderWidth:featuredProfile?.handle===member.handle?2:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
+              <Image source={{uri:member.cover}} style={{width:"100%",height:90}} resizeMode="cover"/>
               <View style={{padding:11,marginTop:-25}}>
-                <Image source={{uri:member.avatar}} style={{width:54,height:54,borderRadius:30,borderWidth:3,borderColor:"#FFF9F8",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
+                <Image source={{uri:member.avatar}} style={{width:58,height:58,borderRadius:30,borderWidth:3,borderColor:"#FFF9F8",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
                 <Text style={{fontSize:13,color:C.wine,fontWeight:"800",marginTop:7}}>{member.name}</Text><Text style={{fontSize:10,color:C.muted,marginTop:1}}>@{member.handle}</Text>
                 <Text style={{fontSize:10,color:C.deep,lineHeight:15,marginTop:7}}>{member.bio}</Text>
                 <View style={{flexDirection:"row",flexWrap:"wrap",gap:5,marginTop:8}}>{member.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:10,paddingHorizontal:7,paddingVertical:4}}><Text style={{fontSize:8,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
+                <Text style={{fontSize:9,color:C.burgundy,fontWeight:"800",marginTop:9}}>VIEW PROFILE ↗</Text>
               </View>
-            </View>)}
+            </Pressable>)}
           </View>
-          <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:7}}>A curated preview of the kind of beauty community you can build here. These featured profiles are illustrative and separate from member accounts and activity.</Text>
+          <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:7}}>Curated community preview · Featured profiles are fictional and separate from real member accounts and activity.</Text>
+          {featuredProfile?<View style={{backgroundColor:"#FFF8F7",borderWidth:1,borderColor:"#E9C4C7",borderRadius:20,overflow:"hidden",marginTop:13}}>
+            <Image source={{uri:featuredProfile.cover}} style={{width:"100%",height:118}} resizeMode="cover"/>
+            <View style={{padding:15,alignItems:"center",marginTop:-34}}>
+              <Image source={{uri:featuredProfile.avatar}} style={{width:76,height:76,borderRadius:40,borderWidth:4,borderColor:"#FFF8F7",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
+              <Text style={{fontSize:20,color:C.wine,fontFamily:"Georgia",fontWeight:"700",marginTop:8}}>{featuredProfile.name}</Text>
+              <Text style={{fontSize:11,color:C.muted}}>@{featuredProfile.handle}</Text>
+              <Text style={{fontSize:12,color:C.deep,lineHeight:19,textAlign:"center",marginTop:8}}>{featuredProfile.bio}</Text>
+              <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"center",gap:6,marginTop:10}}>{featuredProfile.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:12,paddingHorizontal:9,paddingVertical:6}}><Text style={{fontSize:9,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
+              <Text style={{fontSize:9,color:C.muted,textAlign:"center",marginTop:12}}>Profile preview only · This is not a real member account.</Text>
+              <Pressable onPress={()=>setFeaturedProfile(null)} style={{marginTop:10,paddingVertical:9,paddingHorizontal:16,borderRadius:18,backgroundColor:C.wine}}><Text style={{fontSize:10,color:C.cream,fontWeight:"800"}}>CLOSE PREVIEW</Text></Pressable>
+            </View>
+          </View>:null}
         </View>}
         {communityComposerOpen?<View style={web?w.guidePanel:s.profileCard}>
             <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:12}}><View style={{flexDirection:"row",alignItems:"center",gap:10}}><View style={{width:40,height:40,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials(communityDisplayName)}</Text></View><View><Text style={web?w.topicTitle:s.actionTitle}>Create a post</Text><Text style={web?w.guideCopy:s.actionDetail}>Share something lovely with the Lounge</Text></View></View><Pressable onPress={()=>setCommunityComposerOpen(false)}><Text style={web?w.textLink:s.smallLink}>Close ✕</Text></Pressable></View>
@@ -991,10 +1005,10 @@ export default function App() {
           {communityView==="Feed"&&communityFilter==="For you"&&<View style={{marginTop:18}}>
             <View style={{marginBottom:10}}><Text style={web?w.topicNumber:s.guideCategory}>FRESH BEAUTY INSPIRATION</Text><Text style={web?w.topicTitle:s.actionTitle}>A little beauty inspo ♡</Text><Text style={web?w.topicCopy:s.actionDetail}>Skincare notes, makeup looks, and tips to save for later.</Text></View>
             {samplePosts.map(post=><View key={post.handle} style={{backgroundColor:"#FFF9F8",borderWidth:1,borderColor:"#E9C4C7",borderRadius:20,padding:13,marginBottom:13,overflow:"hidden"}}>
-              <View style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:11}}><Image source={{uri:post.avatar}} style={{width:39,height:39,borderRadius:22,borderWidth:2,borderColor:"#E7BFC4"}}/><View style={{flex:1}}><Text style={{fontSize:12,color:C.wine,fontWeight:"800"}}>{post.name}</Text><Text style={{fontSize:9,color:C.muted}}>@{post.handle}</Text></View><Text style={{fontSize:10,color:C.rose,fontWeight:"800"}}>♡ Follow</Text></View>
+              <View style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:11}}><Image source={{uri:post.avatar}} style={{width:42,height:42,borderRadius:22,borderWidth:2,borderColor:"#E7BFC4"}}/><View style={{flex:1}}><Text style={{fontSize:12,color:C.wine,fontWeight:"800"}}>{post.name}</Text><Text style={{fontSize:9,color:C.muted}}>@{post.handle}</Text></View><Text style={{fontSize:8,color:C.rose,fontWeight:"800",letterSpacing:1}}>LOUNGE INSPIRATION</Text></View>
               <Image source={{uri:post.image}} style={{width:"100%",height:web?300:235,borderRadius:14,marginBottom:11,backgroundColor:"#F4DFDE"}} resizeMode="cover"/>
               <Text style={{fontSize:10,color:"#A56C7A",fontWeight:"800",letterSpacing:1,marginBottom:5}}>{post.category.toUpperCase()}</Text><Text style={{fontSize:12,color:C.deep,lineHeight:19}}>{post.caption}</Text>
-              <View style={{flexDirection:"row",gap:15,marginTop:12,borderTopWidth:1,borderTopColor:"#F0DEDE",paddingTop:10}}><Text style={{fontSize:12,color:C.wine}}>♡ Like</Text><Text style={{fontSize:12,color:C.wine}}>♡ Comment</Text><Text style={{fontSize:12,color:C.wine}}>↗ Share</Text></View>
+              <View style={{marginTop:12,borderTopWidth:1,borderTopColor:"#F0DEDE",paddingTop:10}}><Text style={{fontSize:9,color:C.muted}}>Curated beauty inspiration · Not a live member post</Text></View>
             </View>)}
           </View>}
         </>}
