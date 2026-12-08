@@ -793,7 +793,7 @@ export default function App() {
       (communityFilter==="Skincare"&&p.category==="Skincare")
     ));
     const authorLabel=(post)=>post.display_anonymous?"Anonymous beauty bestie":((post.author?.display_name||"Beauty member")+" · @"+(post.author?.username||"member"));
-    const renderPost=(post)=> <View key={post.id} style={cardStyle}>
+    const renderPost=(post)=> <View key={post.id} style={[cardStyle,{backgroundColor:"#FFF8F7",borderWidth:1,borderColor:"#E9C4C7",borderRadius:22,padding:16,marginBottom:16,shadowColor:C.wine,shadowOpacity:0.05,shadowRadius:10,shadowOffset:{width:0,height:3}}]}>
       <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:12}}>
         <View style={{width:40,height:40,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:C.gold}}><Text style={{color:C.cream,fontWeight:"800"}}>{post.display_anonymous?"♡":initials(post.author?.display_name)}</Text></View>
         <View style={{flex:1}}>{post.display_anonymous?<Text style={web?w.topicNumber:s.guideCategory}>Anonymous beauty bestie</Text>:<Pressable onPress={()=>openCommunityProfile(post.author)}><Text style={web?w.topicNumber:s.guideCategory}>{authorLabel(post)}</Text></Pressable>}<Text style={web?w.priceHint:s.actionDetail}>{post.category} · {post.moderation_status==="pending"?"Pending review":new Date(post.created_at).toLocaleDateString()}</Text></View>
@@ -947,7 +947,7 @@ export default function App() {
         </View>:<>
           <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#EFCFD1",borderRadius:22,padding:18,overflow:"hidden",marginBottom:2}}>
             <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:12,letterSpacing:3,textAlign:"center"}}>🎀 ✦ PRETTY THEORY ✦ 🎀</Text>
-            <Text style={{fontSize:24,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:8}}>{communityView==="Following"?"Your Following ♡":"The Velvet Lounge ♡"}</Text>
+            <Text style={{fontSize:24,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:8}}>{communityView==="Following"?"Your Following ♡":"The Velvet Lounge ♡"}</Text><Text style={{fontSize:10,color:profileBanner==="bow"?"#F4D9DE":C.wine,letterSpacing:1.2,textAlign:"center",marginTop:6}}>YOUR BEAUTY COMMUNITY · SHARE A LITTLE GLOW</Text>
           </View>
           <View style={{backgroundColor:"#F8E4E3",borderRadius:22,padding:16,borderWidth:1,borderColor:"#E9C4C7",marginBottom:14}}>
             <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
