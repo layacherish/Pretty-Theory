@@ -146,6 +146,7 @@ export default function App() {
   const [communityFilter, setCommunityFilter] = useState("For you");
   const [blockedCreators, setBlockedCreators] = useState([]);
   const [communityView, setCommunityView] = useState("Feed");
+  const [communityComposerOpen, setCommunityComposerOpen] = useState(false);
   const [communityMoreCategories, setCommunityMoreCategories] = useState(false);
   const [communityHandle, setCommunityHandle] = useState("beautybestie");
   const [communityBio, setCommunityBio] = useState("Beauty lover · sharing looks, routines & little discoveries ♡");
@@ -816,9 +817,10 @@ export default function App() {
     </View>;
 
     return <ScrollView contentContainerStyle={web?{paddingBottom:40}:{...s.page,paddingBottom:40}} style={web?{flex:1}:undefined} keyboardShouldPersistTaps="always">
-      <Text style={web?w.sectionKicker:s.eyebrow}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={web?w.sectionTitle:s.pageTitle}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>A beauty community to share looks, find inspiration, and meet your beauty people.</Text>
+      <View style={{marginBottom:16}}><Text style={[web?w.sectionKicker:s.eyebrow,{marginBottom:5}]}>THE VELVET LOUNGE · PRETTY THEORY</Text><Text style={[web?w.sectionTitle:s.pageTitle,{marginBottom:4}]}>The Velvet Lounge</Text><Text style={web?w.sectionLead:s.body}>A beauty community to share looks, find inspiration, and meet your beauty people.</Text></View>
       {!authUser?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Join the Lounge ♡</Text><Text style={textStyle}>Log in with your existing Pretty Theory account to view member posts, create your profile, and join the conversation.</Text><Pressable style={web?w.primaryButton:s.darkButton} onPress={()=>setWebPage("Account")}><Text style={web?w.primaryButtonText:s.darkButtonText}>Log in / Create account →</Text></Pressable></View>:<>
         <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:24,padding:4,borderWidth:1,borderColor:"#E7BFC4",marginBottom:16}}>{["Feed","Following","My profile"].map(v=><Pressable key={v} onPress={()=>{setCommunityView(v);setSelectedCommunityProfile(null);if(v==="Following")setCommunityFilter("Following");else if(v==="Feed")setCommunityFilter("For you");}} style={{flex:1,alignItems:"center",paddingVertical:12,borderRadius:20,backgroundColor:communityView===v?C.wine:"transparent"}}><Text style={{fontSize:11,color:communityView===v?C.cream:C.wine,fontWeight:communityView===v?"800":"600"}}>{v}</Text></Pressable>)}</View>
+        <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#F4DFDE",borderRadius:22,padding:14,overflow:"hidden",marginBottom:14,borderWidth:1,borderColor:profileBanner==="bow"?"#9D6074":"#E7BFC4"}}><Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:10,letterSpacing:2.5,textAlign:"center"}}>🎀  ✦  PRETTY THEORY  ✦  🎀</Text><Text style={{fontSize:23,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:5}}>{communityView==="Following"?"Your Following ♡":communityView==="My profile"?"Your Beauty Profile ♡":"The Velvet Lounge ♡"}</Text><Text style={{fontSize:10,color:profileBanner==="bow"?"#F8DDE4":C.wine,letterSpacing:1.1,textAlign:"center",marginTop:5}}>YOUR BEAUTY COMMUNITY · SHARE A LITTLE GLOW</Text></View>
         {communityView==="My profile"?<View style={web?{gap:16}:cardStyle}>
           {profileEditing ? <View style={web?w.guidePanel:s.profileCard}>
             <Pressable onPress={()=>setProfileEditing(false)}><Text style={web?w.textLink:s.smallLink}>← Back to profile</Text></Pressable>
@@ -850,12 +852,7 @@ export default function App() {
             {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
             </View>
           </View> : <>
-            <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#F4DFDE",borderRadius:24,padding:19,overflow:"hidden",marginBottom:4,borderWidth:1,borderColor:profileBanner==="bow"?"#9D6074":"#E7BFC4"}}>
-              <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:11,letterSpacing:3,textAlign:"center"}}>✧ ･ﾟ: * PRETTY THEORY * :ﾟ･ ✧</Text>
-              <Text style={{fontSize:25,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:9}}>The Velvet Lounge ♡</Text>
-              <Text style={{fontSize:13,color:profileBanner==="bow"?"#F8DDE4":C.wine,textAlign:"center",marginTop:7}}>˚₊‧꒰ა your beauty community ໒꒱ ‧₊˚</Text>
-              <Text style={{fontSize:13,color:profileBanner==="bow"?"#F8DDE4":C.wine,textAlign:"center",marginTop:8}}>♡  🎀  ✦  ♡  ✦  🎀  ♡</Text>
-            </View>
+            
             <View style={{backgroundColor:"#F8E4E3",borderRadius:22,padding:18,borderWidth:1,borderColor:"#E9C4C7"}}>
               <View style={{flexDirection:"row",alignItems:"center",gap:14,flexWrap:"wrap"}}>
                 <View style={{width:112,height:112,borderRadius:60,backgroundColor:"#F4D3D4",borderWidth:profileFrame==="none"?1:4,borderColor:profileFrame==="gold"?C.gold:profileFrame==="pearls"?"#FFF8F1":profileFrame==="laurel"?"#C6A16B":C.rose,alignItems:"center",justifyContent:"center"}}>
@@ -945,22 +942,9 @@ export default function App() {
             <Pressable onPress={()=>followCommunityMember(selectedCommunityProfile.id)} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityFollowIds.includes(selectedCommunityProfile.id)?"Following · Unfollow":"Follow"}</Text></Pressable>
           </View><Text style={web?w.guideHeading:s.eyebrow}>PUBLIC POSTS</Text>{(selectedCommunityProfile.posts||[]).map(p=><View key={p.id} style={{marginBottom:16}}>{p.media?.type==="image"?<Image source={{uri:p.media.uri}} style={{width:"100%",height:240,borderRadius:12}} resizeMode="cover"/>:null}<Text style={textStyle}>{p.caption}</Text><Text style={web?w.priceHint:s.guideCategory}>{p.category}</Text></View>)}
         </View>:<>
-          <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#EFCFD1",borderRadius:22,padding:18,overflow:"hidden",marginBottom:2}}>
-            <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:12,letterSpacing:3,textAlign:"center"}}>🎀 ✦ PRETTY THEORY ✦ 🎀</Text>
-            <Text style={{fontSize:24,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:8}}>{communityView==="Following"?"Your Following ♡":"The Velvet Lounge ♡"}</Text><Text style={{fontSize:10,color:profileBanner==="bow"?"#F4D9DE":C.wine,letterSpacing:1.2,textAlign:"center",marginTop:6}}>YOUR BEAUTY COMMUNITY · SHARE A LITTLE GLOW</Text>
-          </View>
-          <View style={{backgroundColor:"#F8E4E3",borderRadius:22,padding:16,borderWidth:1,borderColor:"#E9C4C7",marginBottom:14}}>
-            <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
-              <View style={{width:62,height:62,borderRadius:34,backgroundColor:"#F4D3D4",borderWidth:3,borderColor:profileFrame==="gold"?C.gold:C.rose,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:23,color:C.wine,fontWeight:"700"}}>{initials(communityDisplayName)}</Text>{profileFrame==="bow"?<Text style={{position:"absolute",bottom:-6,right:-3,fontSize:16}}>🎀</Text>:null}</View>
-              <View style={{flex:1}}><Text style={{fontSize:20,color:C.wine,fontFamily:"Georgia",fontWeight:"700"}}>{communityDisplayName} ♡</Text><Text style={{fontSize:11,color:C.deep,marginTop:2}}>@{communityHandle}</Text><Text style={{fontSize:11,color:C.deep,marginTop:5}}>{communityBio||"Beauty, self-care, and a little extra glam ✨"}</Text></View>
-              <Pressable onPress={()=>setCommunityView("My profile")} style={{backgroundColor:C.wine,borderRadius:20,paddingVertical:9,paddingHorizontal:12}}><Text style={{fontSize:10,color:C.cream,fontWeight:"700"}}>My profile ↗</Text></Pressable>
-            </View>
-            <View style={{flexDirection:"row",justifyContent:"space-around",borderWidth:1,borderColor:"#E6BFC3",borderRadius:17,paddingVertical:11,marginTop:14,backgroundColor:"#FBEDEC"}}>
-              {[[communityPosts.filter(p=>p.author_id===authUser.id).length,"Posts"],[communityFollowerCount,"Followers"],[communityFollowingCount,"Following"]].map(([n,label])=><View key={label} style={{alignItems:"center",flex:1}}><Text style={{fontSize:16,color:C.wine,fontWeight:"800"}}>{n}</Text><Text style={{fontSize:10,color:C.deep}}>{label}</Text></View>)}
-            </View>
-          </View>
-          <View style={web?w.guidePanel:s.profileCard}>
-            <View style={{flexDirection:"row",alignItems:"center",gap:10,marginBottom:12}}><View style={{width:40,height:40,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials(communityDisplayName)}</Text></View><View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>{communityDisplayName}</Text><Text style={web?w.guideCopy:s.actionDetail}>@{communityHandle}</Text></View><Pressable onPress={()=>setCommunityView("My profile")}><Text style={web?w.textLink:s.smallLink}>My profile ↗</Text></Pressable></View>
+          
+          {communityComposerOpen?<View style={web?w.guidePanel:s.profileCard}>
+            <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:12}}><View style={{flexDirection:"row",alignItems:"center",gap:10}}><View style={{width:40,height:40,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials(communityDisplayName)}</Text></View><View><Text style={web?w.topicTitle:s.actionTitle}>Create a post</Text><Text style={web?w.guideCopy:s.actionDetail}>Share something lovely with the Lounge</Text></View></View><Pressable onPress={()=>setCommunityComposerOpen(false)}><Text style={web?w.textLink:s.smallLink}>Close ✕</Text></Pressable></View>
             <Text style={web?w.guideHeading:s.eyebrow}>SHARE A POST</Text>
             <View style={{flexDirection:"row",gap:8,marginBottom:12}}>{["Public profile","Anonymous"].map(v=><Pressable key={v} onPress={()=>setCommunityIdentity(v)} style={[web?w.tag:s.pill,communityIdentity===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityIdentity===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
             <Text style={web?w.guideHeading:s.eyebrow}>CATEGORY</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:7,marginBottom:10}}>{[...mainCategories,...(communityMoreCategories?extraCategories:[])].map(v=><Pressable key={v} onPress={()=>setCommunityCategory(v)} style={[web?w.tag:s.pill,communityCategory===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityCategory===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}<Pressable onPress={()=>setCommunityMoreCategories(v=>!v)} style={web?w.tag:s.pill}><Text style={web?w.tagText:s.pillText}>{communityMoreCategories?"Less −":"More +"}</Text></Pressable></View>
@@ -969,7 +953,7 @@ export default function App() {
             {communityMedia?.type==="image"?<Image source={{uri:communityMedia.uri}} style={web?w.photoPreview:{width:"100%",height:220,borderRadius:14,marginBottom:12}} resizeMode="cover"/>:null}
             {communityNotice?<Text style={[textStyle,{marginBottom:10}]}>{communityNotice}</Text>:null}
             <Pressable disabled={communityBusy} onPress={publishCommunityPost} style={[web?w.primaryButton:s.darkButton,{opacity:communityBusy?0.6:1}]}><Text style={web?w.primaryButtonText:s.darkButtonText}>{communityBusy?"Sharing…":"Share post →"}</Text></Pressable>
-          </View>
+          </View>:<Pressable onPress={()=>setCommunityComposerOpen(true)} style={[web?w.guidePanel:s.profileCard,{flexDirection:"row",alignItems:"center",justifyContent:"space-between",padding:15,marginBottom:12}]}><View><Text style={web?w.topicTitle:s.actionTitle}>＋ Share a beauty moment</Text><Text style={web?w.guideCopy:s.actionDetail}>Create a post for your community</Text></View><Text style={{fontSize:22,color:C.wine}}>♡</Text></Pressable>}
           <Text style={web?w.sectionTitle:s.sectionTitle}>{communityView==="Following"?"People you follow":"Latest looks & beauty notes"}</Text>
           <View style={{flexDirection:"row",gap:8,marginVertical:12,flexWrap:"wrap"}}>{["For you","Following","Makeup looks","Tutorials","Skincare"].map(v=><Pressable key={v} onPress={()=>setCommunityFilter(v)} style={[web?w.tag:s.pill,communityFilter===v&&(web?w.selectedTag:s.pillActive)]}><Text style={[web?w.tagText:s.pillText,communityFilter===v&&(web?w.selectedTagText:s.pillTextActive)]}>{v}</Text></Pressable>)}</View>
           <View style={{flexDirection:"row",gap:8,marginBottom:14}}><View style={{flex:1}}><WebTextInput value={communitySearch} onChangeText={setCommunitySearch} placeholder="Find members by name or username…" placeholderTextColor={C.muted} style={web?w.search:s.search}/></View><Pressable onPress={searchCommunityMembers} style={web?w.secondaryButton:s.outlineButton}><Text style={web?w.secondaryButtonText:s.outlineText}>Search</Text></Pressable></View>
