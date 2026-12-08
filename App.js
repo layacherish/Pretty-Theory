@@ -168,6 +168,7 @@ export default function App() {
   const [profileBanner, setProfileBanner] = useState("bow");
   const [profileFrame, setProfileFrame] = useState("bow");
   const [profileBadge, setProfileBadge] = useState("velvet");
+  const [selectedGlowReward, setSelectedGlowReward] = useState(null);
 
 
   useEffect(() => {
@@ -849,9 +850,11 @@ export default function App() {
             {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
             </View>
           </View> : <>
-            <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#EFCFD1",borderRadius:22,padding:18,overflow:"hidden",marginBottom:2}}>
-              <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:12,letterSpacing:3,textAlign:"center"}}>🎀 ✦ PRETTY THEORY ✦ 🎀</Text>
-              <Text style={{fontSize:24,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:8}}>The Velvet Lounge ♡</Text>
+            <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#F4DFDE",borderRadius:24,padding:19,overflow:"hidden",marginBottom:4,borderWidth:1,borderColor:profileBanner==="bow"?"#9D6074":"#E7BFC4"}}>
+              <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:11,letterSpacing:3,textAlign:"center"}}>✧ ･ﾟ: * PRETTY THEORY * :ﾟ･ ✧</Text>
+              <Text style={{fontSize:25,color:profileBanner==="bow"?"#FFF0F0":C.wine,fontFamily:"Georgia",fontStyle:"italic",textAlign:"center",marginTop:9}}>The Velvet Lounge ♡</Text>
+              <Text style={{fontSize:13,color:profileBanner==="bow"?"#F8DDE4":C.wine,textAlign:"center",marginTop:7}}>˚₊‧꒰ა your beauty community ໒꒱ ‧₊˚</Text>
+              <Text style={{fontSize:13,color:profileBanner==="bow"?"#F8DDE4":C.wine,textAlign:"center",marginTop:8}}>♡  🎀  ✦  ♡  ✦  🎀  ♡</Text>
             </View>
             <View style={{backgroundColor:"#F8E4E3",borderRadius:22,padding:18,borderWidth:1,borderColor:"#E9C4C7"}}>
               <View style={{flexDirection:"row",alignItems:"center",gap:14,flexWrap:"wrap"}}>
@@ -901,16 +904,33 @@ export default function App() {
               <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:22,padding:4,borderWidth:1,borderColor:"#E7BFC4"}}>
                 {["Rewards","Mimi's Closet","More"].map(v=><Pressable key={v} onPress={()=>setGlowBankTab(v)} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:11,borderRadius:19,backgroundColor:glowBankTab===v?C.wine:"transparent"}}><Text style={{fontSize:web?12:10,color:glowBankTab===v?C.cream:C.wine,fontWeight:"700",textAlign:"center"}}>{v}</Text></Pressable>)}
               </View>
-              {glowBankTab==="Rewards"?<View style={{gap:10}}>
-                <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontSize:22,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>✦ Featured Rewards ✦</Text><Text style={{fontSize:12,color:C.wine}}>See All ›</Text></View>
-                <View style={{flexDirection:"row",gap:10}}>
-                  <View style={{flex:1,backgroundColor:"#F8E5E5",borderRadius:20,padding:13,borderWidth:1,borderColor:"#EAC8CB",alignItems:"center"}}>
-                    <Text style={{fontSize:38}}>🎀</Text><Text style={{fontSize:14,color:C.wine,fontWeight:"800",textAlign:"center"}}>Beauty Treat</Text><Text style={{fontSize:11,color:C.deep,textAlign:"center"}}>Mimi's surprise reward</Text><View style={{backgroundColor:C.wine,borderRadius:18,paddingVertical:7,paddingHorizontal:13,marginTop:9}}><Text style={{fontSize:12,color:C.cream,fontWeight:"800"}}>⭐ 1,500 GP</Text></View>
-                  </View>
-                  <View style={{flex:1,backgroundColor:"#F8E5E5",borderRadius:20,padding:13,borderWidth:1,borderColor:"#EAC8CB",alignItems:"center"}}>
-                    <Text style={{fontSize:38}}>💄</Text><Text style={{fontSize:14,color:C.wine,fontWeight:"800",textAlign:"center"}}>Ulta Beauty</Text><Text style={{fontSize:11,color:C.deep,textAlign:"center"}}>Beauty reward · $25 value</Text><View style={{backgroundColor:C.wine,borderRadius:18,paddingVertical:7,paddingHorizontal:13,marginTop:9}}><Text style={{fontSize:12,color:C.cream,fontWeight:"800"}}>⭐ 2,300 GP</Text></View>
-                  </View>
+              {glowBankTab==="Rewards"?<View style={{gap:12}}>
+                <View style={{backgroundColor:"#F8E7E6",borderRadius:22,padding:16,borderWidth:1,borderColor:"#E8C3C7"}}>
+                  <Text style={{fontSize:21,color:C.wine,fontFamily:"Georgia",fontWeight:"800",textAlign:"center"}}>✦ Little treats, big glow ✦</Text>
+                  <Text style={{fontSize:12,color:C.deep,textAlign:"center",marginTop:5}}>Tap a reward to see its full preview before you spend your points.</Text>
                 </View>
+                <View style={{flexDirection:"row",gap:10}}>
+                  {[
+                    {id:"beauty",name:"Beauty Treat",detail:"Mimi's surprise reward",cost:"1,500 GP",emoji:"🎀",bg:"#6D1935",fg:"#FFF1F0",description:"A Pretty Theory surprise selected by Mimi. The exact reward details will be shown here before redemption."},
+                    {id:"ulta",name:"Ulta Beauty",detail:"Beauty reward · $25 value",cost:"2,300 GP",emoji:"💄",bg:"#E9C2C9",fg:"#671A35",description:"A $25 Ulta Beauty reward. Review the reward details and availability before redeeming."}
+                  ].map(reward=><Pressable key={reward.id} onPress={()=>setSelectedGlowReward(reward)} style={{flex:1,backgroundColor:"#FFF8F6",borderRadius:20,padding:10,borderWidth:selectedGlowReward?.id===reward.id?2:1,borderColor:selectedGlowReward?.id===reward.id?C.wine:"#EAC8CB"}}>
+                    <View style={{height:104,borderRadius:14,backgroundColor:reward.bg,alignItems:"center",justifyContent:"center",padding:8}}>
+                      <Text style={{fontSize:12,color:reward.fg,letterSpacing:2}}>✦ PRETTY THEORY ✦</Text><Text style={{fontSize:32,marginVertical:3}}>{reward.emoji}</Text><Text style={{fontSize:15,color:reward.fg,fontFamily:"Georgia",fontWeight:"800"}}>{reward.name}</Text><Text style={{fontSize:10,color:reward.fg}}>A little glow for you ♡</Text>
+                    </View>
+                    <Text style={{fontSize:14,color:C.wine,fontWeight:"800",textAlign:"center",marginTop:9}}>{reward.name}</Text><Text style={{fontSize:11,color:C.deep,textAlign:"center",marginTop:3}}>{reward.detail}</Text>
+                    <View style={{backgroundColor:C.wine,borderRadius:18,paddingVertical:7,paddingHorizontal:8,marginTop:9}}><Text style={{fontSize:11,color:C.cream,fontWeight:"800",textAlign:"center"}}>⭐ {reward.cost}</Text></View>
+                    <Text style={{fontSize:10,color:C.wine,textAlign:"center",marginTop:7,fontWeight:"700"}}>Tap to preview ›</Text>
+                  </Pressable>)}
+                </View>
+                {selectedGlowReward?<View style={{backgroundColor:"#FFF7F4",borderRadius:22,padding:15,borderWidth:1,borderColor:"#E5BEC3",gap:9}}>
+                  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={{fontSize:18,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>Your reward preview ♡</Text><Pressable onPress={()=>setSelectedGlowReward(null)}><Text style={{fontSize:12,color:C.wine,fontWeight:"700"}}>Close ✕</Text></Pressable></View>
+                  <View style={{backgroundColor:selectedGlowReward.bg,borderRadius:18,padding:22,alignItems:"center"}}>
+                    <Text style={{fontSize:12,color:selectedGlowReward.fg,letterSpacing:3}}>✦ PRETTY THEORY ✦</Text><Text style={{fontSize:48,marginVertical:7}}>{selectedGlowReward.emoji}</Text><Text style={{fontSize:24,color:selectedGlowReward.fg,fontFamily:"Georgia",fontWeight:"800"}}>{selectedGlowReward.name}</Text><Text style={{fontSize:12,color:selectedGlowReward.fg,marginTop:5}}>A little glow, just for you ♡</Text>
+                  </View>
+                  <Text style={{fontSize:13,color:C.deep,lineHeight:20}}>{selectedGlowReward.description}</Text>
+                  <Text style={{fontSize:13,color:C.wine,fontWeight:"800"}}>Point cost: ⭐ {selectedGlowReward.cost}</Text>
+                  <Text style={{fontSize:11,color:C.muted}}>This is a preview only. No points are spent by opening it.</Text>
+                </View>:null}
                 <View style={{backgroundColor:"#F8E5E5",borderRadius:22,padding:16,borderWidth:1,borderColor:"#EAC8CB",flexDirection:"row",alignItems:"center",gap:12}}>
                   <Text style={{fontSize:42}}>🎁</Text><View style={{flex:1}}><Text style={{fontSize:18,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>Your Rewards ♡</Text><Text style={{fontSize:12,color:C.deep,marginTop:4}}>Your redeemed rewards will appear here ♡</Text></View><Pressable onPress={()=>setGlowBankTab("More")}><Text style={{fontSize:12,color:C.wine,fontWeight:"700"}}>View History ›</Text></Pressable>
                 </View>
