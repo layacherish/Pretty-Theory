@@ -795,17 +795,17 @@ export default function App() {
     ));
 
     const sampleMembers=[
-      {name:"Sofia Rose",handle:"sofiaglow",bio:"Skincare lover · glowy makeup · product finds ✨",initials:"SR",posts:"12"},
-      {name:"Jade Marie",handle:"glambyjade",bio:"Makeup looks, tutorials & everyday glam 💄",initials:"JM",posts:"8"},
-      {name:"Amara Belle",handle:"amarasbeauty",bio:"Learning beauty one routine at a time 🎀",initials:"AB",posts:"15"},
-      {name:"Nia Skye",handle:"niaskinnotes",bio:"Sensitive-skin friendly routines & honest reviews 🌷",initials:"NS",posts:"6"},
-      {name:"Bella June",handle:"bellajune.beauty",bio:"Lashes, brows, and soft glam moments ♡",initials:"BJ",posts:"10"},
-      {name:"Mila Hart",handle:"madebymilah",bio:"Beginner-friendly makeup and little tips ✨",initials:"MH",posts:"9"}
+      {name:"Sofia Rose",handle:"sofiaglow",bio:"Skincare lover · glowy makeup · product finds ✨",initials:"SR",avatar:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&h=240&fit=crop&crop=faces",cover:"https://images.unsplash.com/photo-1611930022073-b7a4ba5fcccd?w=700&h=360&fit=crop",interests:["Skincare","SPF","Glow"]},
+      {name:"Jade Marie",handle:"glambyjade",bio:"Makeup looks, tutorials & everyday glam 💄",initials:"JM",avatar:"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=240&h=240&fit=crop&crop=faces",cover:"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=700&h=360&fit=crop",interests:["Soft glam","Lashes","Makeup"]},
+      {name:"Amara Belle",handle:"amarasbeauty",bio:"Learning beauty one routine at a time 🎀",initials:"AB",avatar:"https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=240&h=240&fit=crop&crop=faces",cover:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&h=360&fit=crop",interests:["Beginner tips","Makeup","Beauty"]},
+      {name:"Nia Skye",handle:"niaskinnotes",bio:"Sensitive-skin friendly routines & honest reviews 🌷",initials:"NS",avatar:"https://images.unsplash.com/photo-1508215751196-bcfd4ca60f91?w=240&h=240&fit=crop&crop=faces",cover:"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=700&h=360&fit=crop",interests:["Skin barrier","Gentle care","Reviews"]},
+      {name:"Bella June",handle:"bellajune.beauty",bio:"Lashes, brows, and soft glam moments ♡",initials:"BJ",avatar:"https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&h=240&fit=crop&crop=faces",cover:"https://images.unsplash.com/photo-1583241800698-e8ab01830a07?w=700&h=360&fit=crop",interests:["Lashes","Brows","Soft glam"]},
+      {name:"Mila Hart",handle:"madebymilah",bio:"Beginner-friendly makeup and little tips ✨",initials:"MH",avatar:"https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&h=240&fit=crop&crop=faces",cover:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&h=360&fit=crop",interests:["Easy tutorials","Everyday looks","Beauty"] }
     ];
     const samplePosts=[
-      {name:"Sofia Rose",handle:"sofiaglow",initials:"SR",category:"Skincare",caption:"A simple night routine reminder: gentle cleanse, moisturize, and give your skin time. Keeping it simple has been my favorite glow-up. 🌙",art:"🌙  ✧  SKINCARE NOTES"},
-      {name:"Jade Marie",handle:"glambyjade",initials:"JM",category:"Makeup look",caption:"Soft rosy makeup for an everyday look 🎀 A little blush, a glossy lip, and a touch of shimmer.",art:"🎀  ♡  SOFT GLAM"},
-      {name:"Amara Belle",handle:"amarasbeauty",initials:"AB",category:"Tutorial",caption:"Beginner tip: blend your eyeshadow with a light hand and build the color slowly. You can always add more! ✨",art:"✨  MAKEUP TIP"}
+      {name:"Sofia Rose",handle:"sofiaglow",initials:"SR",avatar:sampleMembers[0].avatar,image:"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=1100&h=850&fit=crop",category:"Skincare",caption:"A simple night routine reminder: gentle cleanse, moisturize, and give your skin time. Keeping it simple has been my favorite glow-up. 🌙"},
+      {name:"Jade Marie",handle:"glambyjade",initials:"JM",avatar:sampleMembers[1].avatar,image:"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=1100&h=850&fit=crop",category:"Makeup look",caption:"Soft rosy makeup for an everyday look 🎀 A little blush, a glossy lip, and a touch of shimmer."},
+      {name:"Amara Belle",handle:"amarasbeauty",initials:"AB",avatar:sampleMembers[2].avatar,image:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1100&h=850&fit=crop",category:"Tutorial",caption:"Beginner tip: blend your eyeshadow with a light hand and build the color slowly. You can always add more! ✨"}
     ];
     const authorLabel=(post)=>post.display_anonymous?"Anonymous beauty bestie":((post.author?.display_name||"Beauty member")+" · @"+(post.author?.username||"member"));
     const renderPost=(post)=> <View key={post.id} style={[cardStyle,{backgroundColor:"#FFF8F7",borderWidth:1,borderColor:"#E9C4C7",borderRadius:22,padding:16,marginBottom:16,shadowColor:C.wine,shadowOpacity:0.05,shadowRadius:10,shadowOffset:{width:0,height:3}}]}>
@@ -958,14 +958,19 @@ export default function App() {
         </View>:<>
           
           {communityView==="Feed"&&<View style={{marginBottom:14}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:9}}><View><Text style={web?w.topicNumber:s.guideCategory}>MEET THE COMMUNITY</Text><Text style={web?w.topicTitle:s.actionTitle}>A few beauty besties ♡</Text></View><Text style={{fontSize:9,color:C.muted,letterSpacing:1,fontWeight:"800"}}>SAMPLE PROFILES</Text></View>
-          <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
-            {sampleMembers.map(member=><View key={member.handle} style={{width:"48%",flexGrow:1,backgroundColor:"#FBE9E8",borderColor:"#E9C4C7",borderWidth:1,borderRadius:16,padding:11}}>
-              <View style={{flexDirection:"row",alignItems:"center",gap:8,marginBottom:7}}><View style={{width:36,height:36,borderRadius:20,backgroundColor:C.wine,borderWidth:1,borderColor:C.gold,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800",fontSize:11}}>{member.initials}</Text></View><View style={{flex:1}}><Text style={{fontSize:12,color:C.wine,fontWeight:"800"}}>{member.name}</Text><Text style={{fontSize:9,color:C.muted}}>@{member.handle}</Text></View></View>
-              <Text style={{fontSize:10,color:C.deep,lineHeight:15}}>{member.bio}</Text><Text style={{fontSize:9,color:"#9A6673",marginTop:7,fontWeight:"700"}}>{member.posts} sample posts · DEMO</Text>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:9}}><View><Text style={web?w.topicNumber:s.guideCategory}>MEET THE COMMUNITY</Text><Text style={web?w.topicTitle:s.actionTitle}>Beauty people to know ♡</Text></View><Text style={{fontSize:10,color:C.rose,fontWeight:"800"}}>✦ COMMUNITY PICKS</Text></View>
+          <View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
+            {sampleMembers.map(member=><View key={member.handle} style={{width:web?"31%":"48%",flexGrow:1,backgroundColor:"#FFF9F8",borderColor:"#E9C4C7",borderWidth:1,borderRadius:18,overflow:"hidden",marginBottom:2}}>
+              <Image source={{uri:member.cover}} style={{width:"100%",height:76}} resizeMode="cover"/>
+              <View style={{padding:11,marginTop:-25}}>
+                <Image source={{uri:member.avatar}} style={{width:54,height:54,borderRadius:30,borderWidth:3,borderColor:"#FFF9F8",backgroundColor:"#F3D7D9"}} resizeMode="cover"/>
+                <Text style={{fontSize:13,color:C.wine,fontWeight:"800",marginTop:7}}>{member.name}</Text><Text style={{fontSize:10,color:C.muted,marginTop:1}}>@{member.handle}</Text>
+                <Text style={{fontSize:10,color:C.deep,lineHeight:15,marginTop:7}}>{member.bio}</Text>
+                <View style={{flexDirection:"row",flexWrap:"wrap",gap:5,marginTop:8}}>{member.interests.map(tag=><View key={tag} style={{backgroundColor:"#F7E5E5",borderRadius:10,paddingHorizontal:7,paddingVertical:4}}><Text style={{fontSize:8,color:C.wine,fontWeight:"700"}}>{tag}</Text></View>)}</View>
+              </View>
             </View>)}
           </View>
-          <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:7}}>These are example profiles created to preview the Lounge. They are not real members and do not affect follower counts or activity.</Text>
+          <Text style={{fontSize:9,color:C.muted,lineHeight:14,marginTop:7}}>A curated preview of the kind of beauty community you can build here. These featured profiles are illustrative and separate from member accounts and activity.</Text>
         </View>}
         {communityComposerOpen?<View style={web?w.guidePanel:s.profileCard}>
             <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:12}}><View style={{flexDirection:"row",alignItems:"center",gap:10}}><View style={{width:40,height:40,borderRadius:22,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800"}}>{initials(communityDisplayName)}</Text></View><View><Text style={web?w.topicTitle:s.actionTitle}>Create a post</Text><Text style={web?w.guideCopy:s.actionDetail}>Share something lovely with the Lounge</Text></View></View><Pressable onPress={()=>setCommunityComposerOpen(false)}><Text style={web?w.textLink:s.smallLink}>Close ✕</Text></Pressable></View>
@@ -984,12 +989,12 @@ export default function App() {
           {communitySearchResults.map(member=><Pressable key={member.id} onPress={()=>openCommunityProfile(member)} style={[cardStyle,{padding:12,marginBottom:8}]}><Text style={web?w.topicTitle:s.actionTitle}>{member.display_name||"Beauty member"}</Text><Text style={textStyle}>@{member.username}</Text></Pressable>)}
           {communityBusy?<Text style={textStyle}>Loading your beauty community…</Text>:filtered.length?filtered.map(renderPost):<View style={web?w.notePanel:s.infoBox}><Text style={web?w.noteTitle:s.actionTitle}>Your feed is ready for its next look.</Text><Text style={web?w.noteCopy:s.infoText}>Approved member posts will appear here. Share the first look or follow another member to fill your feed.</Text></View>}
           {communityView==="Feed"&&communityFilter==="For you"&&<View style={{marginTop:18}}>
-            <View style={{marginBottom:10}}><Text style={web?w.topicNumber:s.guideCategory}>A LITTLE PREVIEW</Text><Text style={web?w.topicTitle:s.actionTitle}>Example posts from the Lounge</Text><Text style={web?w.topicCopy:s.actionDetail}>See the kinds of beauty moments members can share.</Text></View>
-            {samplePosts.map(post=><View key={post.handle} style={{backgroundColor:"#FFF8F7",borderWidth:1,borderColor:"#E9C4C7",borderRadius:19,padding:14,marginBottom:11}}>
-              <View style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:10}}><View style={{width:36,height:36,borderRadius:20,backgroundColor:C.wine,alignItems:"center",justifyContent:"center"}}><Text style={{color:C.cream,fontWeight:"800",fontSize:11}}>{post.initials}</Text></View><View style={{flex:1}}><Text style={{fontSize:12,color:C.wine,fontWeight:"800"}}>{post.name}</Text><Text style={{fontSize:9,color:C.muted}}>@{post.handle} · Sample member</Text></View><Text style={{fontSize:9,color:"#A56C7A",fontWeight:"800"}}>DEMO</Text></View>
-              <View style={{height:106,borderRadius:13,backgroundColor:"#F4DFDE",alignItems:"center",justifyContent:"center",marginBottom:10}}><Text style={{fontSize:17,color:C.wine,fontFamily:"Georgia",fontStyle:"italic"}}>{post.art}</Text><Text style={{fontSize:9,color:"#9B6975",letterSpacing:1,marginTop:6}}>PRETTY THEORY · EXAMPLE POST</Text></View>
+            <View style={{marginBottom:10}}><Text style={web?w.topicNumber:s.guideCategory}>FRESH BEAUTY INSPIRATION</Text><Text style={web?w.topicTitle:s.actionTitle}>A little beauty inspo ♡</Text><Text style={web?w.topicCopy:s.actionDetail}>Skincare notes, makeup looks, and tips to save for later.</Text></View>
+            {samplePosts.map(post=><View key={post.handle} style={{backgroundColor:"#FFF9F8",borderWidth:1,borderColor:"#E9C4C7",borderRadius:20,padding:13,marginBottom:13,overflow:"hidden"}}>
+              <View style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:11}}><Image source={{uri:post.avatar}} style={{width:39,height:39,borderRadius:22,borderWidth:2,borderColor:"#E7BFC4"}}/><View style={{flex:1}}><Text style={{fontSize:12,color:C.wine,fontWeight:"800"}}>{post.name}</Text><Text style={{fontSize:9,color:C.muted}}>@{post.handle}</Text></View><Text style={{fontSize:10,color:C.rose,fontWeight:"800"}}>♡ Follow</Text></View>
+              <Image source={{uri:post.image}} style={{width:"100%",height:web?300:235,borderRadius:14,marginBottom:11,backgroundColor:"#F4DFDE"}} resizeMode="cover"/>
               <Text style={{fontSize:10,color:"#A56C7A",fontWeight:"800",letterSpacing:1,marginBottom:5}}>{post.category.toUpperCase()}</Text><Text style={{fontSize:12,color:C.deep,lineHeight:19}}>{post.caption}</Text>
-              <Text style={{fontSize:9,color:C.muted,marginTop:10}}>Example content · likes and comments are not counted</Text>
+              <View style={{flexDirection:"row",gap:15,marginTop:12,borderTopWidth:1,borderTopColor:"#F0DEDE",paddingTop:10}}><Text style={{fontSize:12,color:C.wine}}>♡ Like</Text><Text style={{fontSize:12,color:C.wine}}>♡ Comment</Text><Text style={{fontSize:12,color:C.wine}}>↗ Share</Text></View>
             </View>)}
           </View>}
         </>}
