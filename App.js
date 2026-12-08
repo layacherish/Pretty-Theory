@@ -883,12 +883,46 @@ export default function App() {
             {profileSection==="About"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>A little about me ♡</Text><Text style={textStyle}>{communityBio||"Beauty, self-care, and a little extra glam ✨"}</Text><Text style={web?w.guideCopy:s.actionDetail}>Member of The Velvet Lounge · Sharing beauty finds, routines and inspiration.</Text><Pressable onPress={()=>setProfileEditing(true)}><Text style={web?w.textLink:s.smallLink}>Edit your about section →</Text></Pressable></View>:null}
             {profileSection==="Favorites"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Favorites ♡</Text><Text style={textStyle}>Your saved beauty guides and favorites will live here.</Text>{saved.length===0?<Text style={web?w.guideCopy:s.actionDetail}>You haven't saved anything yet. Explore the guides and tap save to keep your favorites close.</Text>:saved.map((item,i)=><Text key={i} style={textStyle}>♡ {String(item)}</Text>)}</View>:null}
             {profileSection==="Glow Bank"?<View style={{gap:14}}>
-              <View style={{backgroundColor:"#F6DCDD",borderRadius:22,padding:18,overflow:"hidden",borderWidth:1,borderColor:"#E8BEC4"}}>
-                <View style={{flexDirection:"row",alignItems:"center",gap:10}}><MimiMascot size={92}/><View style={{flex:1}}><Text style={{fontSize:30,color:C.wine,fontFamily:"Georgia",fontStyle:"italic"}}>The Glow Bank ♡</Text><Text style={{fontSize:13,color:C.deep}}>Earn. Redeem. Glow.</Text></View></View>
-                <View style={{backgroundColor:"#FFF4F1",borderRadius:17,padding:15,marginTop:10,borderWidth:1,borderColor:"#E9C7C9"}}><Text style={{fontSize:12,color:C.deep}}>⭐ Your Glow Points</Text><Text style={{fontSize:27,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>{ritualPoints.toLocaleString()} GP</Text><Text style={{fontSize:11,color:C.muted}}>Keep learning to earn more! ♡</Text></View>
+              <View style={{backgroundColor:"#F7DEDF",borderRadius:26,padding:16,overflow:"hidden",borderWidth:1,borderColor:"#E7B9C0"}}>
+                <View style={{flexDirection:"row",alignItems:"center",gap:10}}>
+                  <MimiMascot size={web?150:118}/>
+                  <View style={{flex:1}}>
+                    <Text style={{fontSize:web?36:29,color:C.wine,fontFamily:"Georgia",fontStyle:"italic"}}>The Glow Bank</Text>
+                    <Text style={{fontSize:14,color:C.deep,marginTop:5}}>Earn. Redeem. Glow. ♡</Text>
+                  </View>
+                </View>
+                <View style={{backgroundColor:"#FFF4F1",borderRadius:22,padding:16,marginTop:12,borderWidth:1,borderColor:"#E9C7C9"}}>
+                  <Text style={{fontSize:13,color:C.deep}}>⭐ Your Glow Points</Text>
+                  <Text style={{fontSize:30,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>{ritualPoints.toLocaleString()} GP</Text>
+                  <Text style={{fontSize:12,color:C.muted}}>Keep learning to earn more! ♡</Text>
+                </View>
               </View>
-              <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:20,padding:4}}>{["Rewards","Mimi's Closet","More"].map(v=><Pressable key={v} onPress={()=>{setProfileSection("Glow Bank");setGlowBankTab(v);}} style={{flex:1,alignItems:"center",paddingVertical:10,borderRadius:18,backgroundColor:glowBankTab===v?C.wine:"transparent"}}><Text style={{fontSize:10,color:glowBankTab===v?C.cream:C.wine,fontWeight:"700"}}>{v}</Text></Pressable>)}</View>
-              {glowBankTab==="Rewards"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>✦ Featured Rewards ✦</Text><Text style={textStyle}>New beauty rewards are coming soon. Keep learning and collecting Glow Points for future rewards! ♡</Text></View>:null}
+              <View style={{flexDirection:"row",backgroundColor:"#F3D7D9",borderRadius:22,padding:4,borderWidth:1,borderColor:"#E7BFC4"}}>
+                {["Rewards","Gift Cards","Mimi's Closet","More"].map(v=><Pressable key={v} onPress={()=>setGlowBankTab(v)} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:11,borderRadius:19,backgroundColor:glowBankTab===v?C.wine:"transparent"}}><Text style={{fontSize:web?12:10,color:glowBankTab===v?C.cream:C.wine,fontWeight:"700",textAlign:"center"}}>{v}</Text></Pressable>)}
+              </View>
+              {glowBankTab==="Rewards"?<View style={{gap:10}}>
+                <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontSize:22,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>✦ Featured Rewards ✦</Text><Text style={{fontSize:12,color:C.wine}}>See All ›</Text></View>
+                <View style={{flexDirection:"row",gap:10}}>
+                  <View style={{flex:1,backgroundColor:"#F8E5E5",borderRadius:20,padding:13,borderWidth:1,borderColor:"#EAC8CB",alignItems:"center"}}>
+                    <Text style={{fontSize:38}}>🎀</Text><Text style={{fontSize:14,color:C.wine,fontWeight:"800",textAlign:"center"}}>Beauty Treat</Text><Text style={{fontSize:11,color:C.deep,textAlign:"center"}}>Mimi's surprise reward</Text><View style={{backgroundColor:C.wine,borderRadius:18,paddingVertical:7,paddingHorizontal:13,marginTop:9}}><Text style={{fontSize:12,color:C.cream,fontWeight:"800"}}>⭐ 1,500 GP</Text></View>
+                  </View>
+                  <View style={{flex:1,backgroundColor:"#F8E5E5",borderRadius:20,padding:13,borderWidth:1,borderColor:"#EAC8CB",alignItems:"center"}}>
+                    <Text style={{fontSize:38}}>💄</Text><Text style={{fontSize:14,color:C.wine,fontWeight:"800",textAlign:"center"}}>Ulta Beauty</Text><Text style={{fontSize:11,color:C.deep,textAlign:"center"}}>Beauty reward · $25 value</Text><View style={{backgroundColor:C.wine,borderRadius:18,paddingVertical:7,paddingHorizontal:13,marginTop:9}}><Text style={{fontSize:12,color:C.cream,fontWeight:"800"}}>⭐ 2,300 GP</Text></View>
+                  </View>
+                </View>
+                <View style={{backgroundColor:"#F8E5E5",borderRadius:22,padding:16,borderWidth:1,borderColor:"#EAC8CB",flexDirection:"row",alignItems:"center",gap:12}}>
+                  <Text style={{fontSize:42}}>🎁</Text><View style={{flex:1}}><Text style={{fontSize:18,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>Your Rewards ♡</Text><Text style={{fontSize:12,color:C.deep,marginTop:4}}>Your redeemed rewards will appear here ♡</Text></View><Pressable onPress={()=>setGlowBankTab("More")}><Text style={{fontSize:12,color:C.wine,fontWeight:"700"}}>View History ›</Text></Pressable>
+                </View>
+              </View>:null}
+              {glowBankTab==="Gift Cards"?<View style={{gap:10}}>
+                <Text style={{fontSize:22,color:C.wine,fontFamily:"Georgia",fontWeight:"800"}}>✦ Gift Cards ✦</Text>
+                <View style={{flexDirection:"row",gap:8}}>
+                  {[["SALLY","$10 Gift Card","1,000 GP"],["target","$25 Gift Card","2,300 GP"],["SEPHORA","$50 Gift Card","4,200 GP"]].map(([brand,label,points])=><View key={brand} style={{flex:1,backgroundColor:"#F8E5E5",borderRadius:17,padding:10,alignItems:"center",borderWidth:1,borderColor:"#EAC8CB"}}><View style={{height:64,width:"100%",backgroundColor:brand==="SEPHORA"?"#171717":"#F3B8CC",alignItems:"center",justifyContent:"center",borderRadius:9}}><Text style={{fontSize:brand==="target"?13:15,color:brand==="SEPHORA"?"#FFFFFF":"#8A1538",fontWeight:"900"}}>{brand==="target"?"◎ target":brand}</Text></View><Text style={{fontSize:11,color:C.wine,fontWeight:"700",marginTop:8,textAlign:"center"}}>{label}</Text><Text style={{fontSize:10,color:C.cream,backgroundColor:C.wine,borderRadius:14,paddingHorizontal:8,paddingVertical:6,marginTop:7}}>⭐ {points}</Text></View>)}
+                </View>
+              </View>:null}
+              {glowBankTab==="Mimi's Closet"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Mimi's Closet ♡</Text><Text style={textStyle}>Use your Glow Points to collect profile extras, seasonal badges and pretty themes.</Text></View>:null}
+              {glowBankTab==="More"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Your Reward History ♡</Text><Text style={textStyle}>Your redeemed rewards and point activity will appear here.</Text></View>:null}
+            </View>:null}}
               {glowBankTab==="Mimi's Closet"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>Mimi's Closet ♡</Text><Text style={textStyle}>A little place for profile extras, seasonal badges and pretty themes. More closet pieces will be added as the Lounge grows.</Text></View>:null}
               {glowBankTab==="More"?<View style={web?w.guidePanel:s.profileCard}><Text style={web?w.topicTitle:s.resultTitle}>More from the Glow Bank ♡</Text><Text style={textStyle}>Your point history and redeemed rewards will appear here.</Text></View>:null}
             </View>:null}
