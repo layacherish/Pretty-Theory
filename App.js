@@ -821,8 +821,8 @@ export default function App() {
         {communityView==="My profile"?<View style={web?{gap:16}:cardStyle}>
           {profileEditing ? <View style={web?w.guidePanel:s.profileCard}>
             <Pressable onPress={()=>setProfileEditing(false)}><Text style={web?w.textLink:s.smallLink}>← Back to profile</Text></Pressable>
-            <Text style={web?w.sectionTitle:s.pageTitle}>Edit Profile</Text>
-            <Text style={web?w.sectionLead:s.actionDetail}>The Velvet Lounge</Text>
+            <Text style={[web?w.sectionTitle:s.pageTitle,{textAlign:"center",fontFamily:"Georgia",fontSize:web?34:30,color:C.wine}]}>✦ Edit Profile ✦</Text>
+            <Text style={[web?w.sectionLead:s.actionDetail,{textAlign:"center",fontStyle:"italic",color:C.wine,backgroundColor:"#F4D5D8",borderRadius:22,paddingVertical:7,alignSelf:"center",paddingHorizontal:24}]}>The Velvet Lounge</Text>
             <View style={{flexDirection:"row",alignItems:"center",gap:14,marginVertical:12}}>
               <View style={{width:86,height:86,borderRadius:48,backgroundColor:"#F3D6D7",borderWidth:3,borderColor:C.gold,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:30,color:C.wine,fontWeight:"700"}}>{initials(communityDisplayName)}</Text></View>
               <View style={{flex:1}}><Text style={web?w.topicTitle:s.actionTitle}>Your profile, your signature look ♡</Text><Text style={textStyle}>Choose a banner, frame and nameplate.</Text></View>
@@ -833,7 +833,7 @@ export default function App() {
             <WebTextInput value={communityHandle} onChangeText={v=>setCommunityHandle(v.toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,24))} placeholder="Username" placeholderTextColor={C.muted} style={web?w.search:s.search}/>
             <Text style={web?w.guideHeading:s.eyebrow}>BIO</Text>
             <WebTextInput value={communityBio} onChangeText={setCommunityBio} placeholder="A little about your beauty style…" placeholderTextColor={C.muted} multiline style={web?w.search:s.search}/>
-            <Text style={web?w.guideHeading:s.eyebrow}>PROFILE STYLE · BANNERS</Text>
+            <View style={{backgroundColor:"#FFF6EC",borderRadius:24,borderWidth:1,borderColor:C.gold,padding:14,marginTop:10}}><Text style={{fontSize:22,color:C.wine,fontFamily:"Georgia",fontWeight:"800",textAlign:"center",marginBottom:10}}>🎀 Profile Style</Text><Text style={{fontSize:12,color:C.deep,textAlign:"center",fontStyle:"italic",marginBottom:16}}>Give your profile a signature look inside Pretty Theory! ✨</Text><Text style={web?w.guideHeading:s.eyebrow}>BANNERS</Text>
             <View style={{flexDirection:"row",gap:9,flexWrap:"wrap",marginBottom:14}}>
               {[["bow","🎀 Velvet bow"],["wave","✧ Rose shimmer"],["floral","❀ Blush florals"]].map(([v,label])=><Pressable key={v} onPress={()=>setProfileBanner(v)} style={{padding:12,borderRadius:13,borderWidth:profileBanner===v?2:1,borderColor:profileBanner===v?C.wine:C.line,backgroundColor:v==="bow"?"#6D1935":v==="wave"?"#F4D8DC":"#F9E8E6"}}><Text style={{fontSize:11,color:profileBanner==="bow"&&v==="bow"?C.cream:C.wine,fontWeight:"700"}}>{label}</Text></Pressable>)}
             </View>
@@ -847,6 +847,7 @@ export default function App() {
             </View>
             <Pressable onPress={async()=>{try{const {error}=await supabase.from("profiles").update({display_name:communityDisplayName.trim(),username:communityHandle.trim(),bio:communityBio.trim(),updated_at:new Date().toISOString()}).eq("id",authUser.id);if(error)throw error;setCommunityNotice("Your profile was saved. ♡");setProfileEditing(false);}catch(e){setCommunityNotice(e.message||"Couldn't save your profile.");}}} style={web?w.primaryButton:s.darkButton}><Text style={web?w.primaryButtonText:s.darkButtonText}>✓ Save Changes</Text></Pressable>
             {communityNotice?<Text style={textStyle}>{communityNotice}</Text>:null}
+            </View>
           </View> : <>
             <View style={{backgroundColor:profileBanner==="bow"?"#671A35":profileBanner==="wave"?"#E7BFC5":"#EFCFD1",borderRadius:22,padding:18,overflow:"hidden",marginBottom:2}}>
               <Text style={{color:profileBanner==="bow"?"#FCE9E8":C.wine,fontSize:12,letterSpacing:3,textAlign:"center"}}>🎀 ✦ PRETTY THEORY ✦ 🎀</Text>
